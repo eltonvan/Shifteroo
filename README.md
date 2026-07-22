@@ -9,14 +9,29 @@ This project implements a timeclock system with compliance checking capabilities
 - Compliance validation for time entries and shifts
 - RESTful API endpoints
 
-## Structure:
-- apps/companies: Company and location management
-- apps/employees: Employee data and profile management  
-- apps/timeclock: Core time tracking functionality
-- apps/compliance: Compliance checking engine
+## Project Structure:
+```
+timeclock-app/
+├── backend/          # Django backend API
+│   ├── apps/         # Individual Django apps
+│   │   ├── companies/
+│   │   ├── employees/
+│   │   ├── timeclock/
+│   │   └── compliance/
+│   ├── manage.py
+│   ├── requirements.txt
+│   └── ...
+└── frontend/         # React frontend application
+    ├── src/
+    ├── public/
+    └── package.json
+```
 
-## Requirements:
+## Backend Requirements:
 - Python 3.6+
 - Django 6.0+
-- Django REST Framework 3.17+# timeclock
-# timeclock
+- Django REST Framework 3.17+
+
+## Frontend Requirements:
+- Node.js 14+
+- React 18+
