@@ -14,6 +14,7 @@ This project implements a timeclock system with compliance checking capabilities
 - apps/employees: Employee data and profile management  
 - apps/timeclock: Core time tracking functionality
 - apps/compliance: Compliance checking engine
+- apps/tasks: Timesheet and task management
 
 ## Requirements:
 - Python 3.6+

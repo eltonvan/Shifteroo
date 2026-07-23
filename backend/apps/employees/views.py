@@ -1,19 +1,11 @@
 from rest_framework import viewsets, status, generics
 from rest_framework.response import Response
 from django.contrib.auth.models import User
-from .models import Company, Location, EmployeeProfile, Shift, TimeEntry, AuditLog
-from .serializers import CompanySerializer, LocationSerializer, EmployeeProfileSerializer, ShiftSerializer, TimeEntrySerializer, AuditLogSerializer
-from .engine import generate_compliance_report, validate_shift_compliance, is_valid_clock_out
+from .models import EmployeeProfile, Shift, TimeEntry, AuditLog
+from .serializers import EmployeeProfileSerializer, ShiftSerializer, TimeEntrySerializer, AuditLogSerializer
+from .utils import validate_shift_compliance, is_valid_clock_out, generate_compliance_report
 from django.utils import timezone
 from datetime import datetime
-
-class CompanyViewSet(viewsets.ModelViewSet):
-    queryset = Company.objects.all()
-    serializer_class = CompanySerializer
-
-class LocationViewSet(viewsets.ModelViewSet):
-    queryset = Location.objects.all()
-    serializer_class = LocationSerializer
 
 class EmployeeProfileViewSet(viewsets.ModelViewSet):
     queryset = EmployeeProfile.objects.all()
@@ -50,8 +42,8 @@ class ShiftViewSet(viewsets.ModelViewSet):
                     )
             except Exception as e:
                 return Response(
-                    {'error': str(e)},
-                    status=status.HTTP_400_BAD_REQUEST
+                    {'error': f'Validation error: {str(e)}'},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR
                 )
         
         return super().create(request, *args, **kwargs)

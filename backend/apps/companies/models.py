@@ -21,15 +21,15 @@ class Location(models.Model):
     def __str__(self):
         return self.name
 
-# EmployeeProfile model
-class EmployeeProfile(models.Model):
+# EmployeeProfile model for companies app
+class CompanyEmployeeProfile(models.Model):
     CONTRACT_TYPES = [
         ('FULL_TIME', 'Full Time'),
         ('PART_TIME', 'Part Time'),
         ('MINIJOB', 'Minijob'),
     ]
 
-    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='company_employeeprofile')
     location = models.ForeignKey(Location, on_delete=models.CASCADE)
     contract_type = models.CharField(max_length=20, choices=CONTRACT_TYPES)
     max_hours_per_week = models.FloatField()
@@ -47,7 +47,7 @@ class Shift(models.Model):
     ]
     
     location = models.ForeignKey(Location, on_delete=models.CASCADE)
-    employee = models.ForeignKey(EmployeeProfile, on_delete=models.CASCADE)
+    employee = models.ForeignKey(CompanyEmployeeProfile, on_delete=models.CASCADE)
     start_time = models.DateTimeField()
     end_time = models.DateTimeField()
     break_minutes = models.IntegerField(default=0)
@@ -64,7 +64,7 @@ class TimeEntry(models.Model):
         ('FLAGGED', 'Flagged'),
     ]
 
-    employee = models.ForeignKey(EmployeeProfile, on_delete=models.CASCADE)
+    employee = models.ForeignKey(CompanyEmployeeProfile, on_delete=models.CASCADE)
     shift = models.ForeignKey(Shift, on_delete=models.SET_NULL, null=True, blank=True)
     clock_in = models.DateTimeField()
     clock_out = models.DateTimeField(null=True, blank=True)

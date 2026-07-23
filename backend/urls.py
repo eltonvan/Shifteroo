@@ -7,4 +7,5 @@ urlpatterns = [
     path('api/employees/', include('apps.employees.urls')),
     path('api/timeclock/', include('apps.timeclock.urls')),
     path('api/compliance/', include('apps.compliance.urls')),
+    path('api/tasks/', include('apps.tasks.urls')),
 ]
