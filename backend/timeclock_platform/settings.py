@@ -40,7 +40,6 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',
     'apps.companies',
-    'apps.employees', 
     'apps.authentication',
     'apps.locations',
     'apps.compliance',

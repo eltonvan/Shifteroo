@@ -1,7 +1,7 @@
 from rest_framework import viewsets, status
 from rest_framework.response import Response
-from .models import Company, Location, EmployeeProfile, Shift, TimeEntry, AuditLog
-from .serializers import CompanySerializer, LocationSerializer, EmployeeProfileSerializer, ShiftSerializer, TimeEntrySerializer, AuditLogSerializer
+from .models import Company, Location, CompanyEmployeeProfile, Shift, TimeEntry, AuditLog
+from .serializers import CompanySerializer, LocationSerializer, CompanyEmployeeProfileSerializer, ShiftSerializer, TimeEntrySerializer, AuditLogSerializer
 
 # ViewSets for companies app
 class CompanyViewSet(viewsets.ModelViewSet):
@@ -13,9 +13,9 @@ class LocationViewSet(viewsets.ModelViewSet):
     serializer_class = LocationSerializer
 
 # ViewSets for employees app
-class EmployeeProfileViewSet(viewsets.ModelViewSet):
-    queryset = EmployeeProfile.objects.all()
-    serializer_class = EmployeeProfileSerializer
+class CompanyEmployeeProfileViewSet(viewsets.ModelViewSet):
+    queryset = CompanyEmployeeProfile.objects.all()
+    serializer_class = CompanyEmployeeProfileSerializer
 
 # ViewSets for timeclock app
 class ShiftViewSet(viewsets.ModelViewSet):

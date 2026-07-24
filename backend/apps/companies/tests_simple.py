@@ -1,6 +1,6 @@
 from django.test import TestCase
 from django.contrib.auth.models import User
-from employees.models import EmployeeProfile
+from .models import CompanyEmployeeProfile
 
 # Test that we can import and create employee profiles
 
@@ -16,7 +16,7 @@ class SimpleEmployeeTest(TestCase):
         )
         
         # This should work without any relationship conflicts
-        profile = EmployeeProfile.objects.create(
+        profile = CompanyEmployeeProfile.objects.create(
             user=user,
             contract_type='MINIJOB',
             minijob_monthly_cap=450.00

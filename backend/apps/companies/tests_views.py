@@ -3,7 +3,7 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient
 from django.contrib.auth.models import User
-from employees.models import EmployeeProfile
+from .models import CompanyEmployeeProfile
 
 class TestEmployeeViews(TestCase):
     def setUp(self):
@@ -13,14 +13,14 @@ class TestEmployeeViews(TestCase):
             email='test@example.com',
             password='testpass123'
         )
-        self.employee_profile = EmployeeProfile.objects.create(
+        self.employee_profile = CompanyEmployeeProfile.objects.create(
             user=self.user,
             contract_type='MINIJOB',
             minijob_monthly_cap=450.00
         )
 
     def test_employee_profile_list(self):
-        url = reverse('employeeprofile-list')
+        url = reverse('companyemployeeprofile-list')
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Company, Location, EmployeeProfile, Shift, TimeEntry, AuditLog
+from .models import Company, Location, CompanyEmployeeProfile, Shift, TimeEntry, AuditLog
 from django.contrib.auth.models import User
 
 # Serializers for companies app
@@ -21,13 +21,13 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ('id', 'username', 'email', 'first_name', 'last_name')
 
-class EmployeeProfileSerializer(serializers.ModelSerializer):
+class CompanyEmployeeProfileSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
     location_name = serializers.CharField(source='location.name', read_only=True)
     contract_type_display = serializers.CharField(source='get_contract_type_display', read_only=True)
     
     class Meta:
-        model = EmployeeProfile
+        model = CompanyEmployeeProfile
         fields = '__all__'
 
 # Serializers for timeclock app

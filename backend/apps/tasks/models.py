@@ -16,7 +16,7 @@ class Task(models.Model):
     
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    assigned_to = models.ForeignKey('employees.EmployeeProfile', on_delete=models.CASCADE)
+    assigned_to = models.ForeignKey('companies.CompanyEmployeeProfile', on_delete=models.CASCADE)
     frequency = models.CharField(max_length=20, choices=FREQUENCY_CHOICES)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
     created_by = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -37,7 +37,7 @@ class TimesheetEntry(models.Model):
         ('REJECTED', 'Rejected'),
     ]
     
-    employee = models.ForeignKey('employees.EmployeeProfile', on_delete=models.CASCADE)
+    employee = models.ForeignKey('companies.CompanyEmployeeProfile', on_delete=models.CASCADE)
     week_start_date = models.DateField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='DRAFT')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -50,7 +50,7 @@ class TimesheetEntry(models.Model):
         ordering = ['-week_start_date']
 
 class TimeCard(models.Model):
-    employee = models.ForeignKey('employees.EmployeeProfile', on_delete=models.CASCADE)
+    employee = models.ForeignKey('companies.CompanyEmployeeProfile', on_delete=models.CASCADE)
     timesheet_entry = models.ForeignKey(TimesheetEntry, on_delete=models.CASCADE, related_name='timecards')
     date = models.DateField()
     hours_worked = models.DecimalField(max_digits=5, decimal_places=2)

@@ -15,8 +15,7 @@ timeclock-app/
 ├── backend/          # Django backend API
 │   ├── apps/         # Individual Django apps
 │   │   ├── companies/
-│   │   ├── employees/
-│   │   ├── timeclock/
+│   │   ├── tasks/
 │   │   └── compliance/
 │   ├── manage.py
 │   ├── requirements.txt

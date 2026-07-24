@@ -1,17 +1,33 @@
 from django.test import TestCase
 from django.contrib.auth.models import User
-from employees.models import EmployeeProfile, Shift, TimeEntry
+from .models import CompanyEmployeeProfile, Shift, TimeEntry, Location, Company
 from datetime import datetime, timedelta
 
 class TestEmployeeModels(TestCase):
     def setUp(self):
+        # Create a company and location first for the test
+        self.company = Company.objects.create(
+            name='Test Company',
+            address='123 Test St',
+            tax_id='TEST123'
+        )
+        
+        self.location = Location.objects.create(
+            company=self.company,
+            name='Test Location',
+            address='456 Test Ave',
+            geofence_radius=100.0,
+            coordinates='40.7128,-74.0060'
+        )
+        
         self.user = User.objects.create_user(
             username='testuser',
             email='test@example.com',
             password='testpass123'
         )
-        self.employee_profile = EmployeeProfile.objects.create(
+        self.employee_profile = CompanyEmployeeProfile.objects.create(
             user=self.user,
+            location=self.location,
             contract_type='MINIJOB',
             minijob_monthly_cap=450.00
         )
@@ -38,20 +54,36 @@ class TestEmployeeModels(TestCase):
 
 class TestEmployeeUtils(TestCase):
     def setUp(self):
+        # Create a company and location first for the test
+        self.company = Company.objects.create(
+            name='Test Company',
+            address='123 Test St',
+            tax_id='TEST123'
+        )
+        
+        self.location = Location.objects.create(
+            company=self.company,
+            name='Test Location',
+            address='456 Test Ave',
+            geofence_radius=100.0,
+            coordinates='40.7128,-74.0060'
+        )
+        
         self.user = User.objects.create_user(
             username='testuser',
             email='test@example.com',
             password='testpass123'
         )
-        self.employee_profile = EmployeeProfile.objects.create(
+        self.employee_profile = CompanyEmployeeProfile.objects.create(
             user=self.user,
+            location=self.location,
             contract_type='MINIJOB',
             minijob_monthly_cap=450.00
         )
 
     def test_compliance_validation(self):
         # Import the function directly since it wasn't in a proper module before
-        from employees.utils import validate_shift_compliance
+        from companies.utils import validate_shift_compliance
         
         # Simple compliance check - should not raise an exception
         result = validate_shift_compliance(
@@ -62,7 +94,7 @@ class TestEmployeeUtils(TestCase):
         self.assertEqual(result['status'], 'compliant')
 
     def test_clock_out_validation(self):
-        from employees.utils import is_valid_clock_out
+        from companies.utils import is_valid_clock_out
         
         # Create a time entry to test clock-out validation  
         time_entry = TimeEntry.objects.create(
