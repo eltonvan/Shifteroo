@@ -88,7 +88,7 @@ export default function Dashboard() {
             <p className="text-gray-500">{dateStr}</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <div className="text-center p-3 bg-blue-50 rounded-lg min-w-[100px]">
+            <div className="text-center p-3 bg-green-50 rounded-lg min-w-[100px]">
               <p className="text-xs text-gray-500">Paid Hours</p>
               <p className="text-xl font-bold text-gray-800">{totalHours.toFixed(1)}</p>
             </div>
@@ -111,14 +111,14 @@ export default function Dashboard() {
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div className="flex gap-2">
-            <span className="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium">
+            <span className="px-4 py-2 bg-green-100 text-green-600 rounded-lg text-sm font-medium">
               Now & Upcoming ({upcomingShifts.length})
             </span>
             <span className="px-4 py-2 text-gray-500 rounded-lg text-sm">
               Completed ({completedShifts.length})
             </span>
           </div>
-          <select className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          <select className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none">
             <option>Agenda View</option>
             <option>Week View</option>
             <option>Day View</option>
@@ -126,7 +126,7 @@ export default function Dashboard() {
         </div>
 
         <div className="flex gap-3 mt-4">
-          <button className="px-5 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
+          <button className="px-5 py-2.5 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-900 transition-colors">
             Build a Schedule
           </button>
           <button className="px-5 py-2.5 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors">
@@ -221,7 +221,7 @@ export default function Dashboard() {
                 ))}
               </div>
             )}
-            <button className="mt-3 text-blue-600 text-sm font-medium hover:text-blue-800 transition-colors">View All</button>
+            <button className="mt-3 text-green-600 text-sm font-medium hover:text-green-900 transition-colors">View All</button>
           </div>
 
           <div className="bg-white rounded-lg shadow p-6">
@@ -234,7 +234,7 @@ export default function Dashboard() {
                   <div key={log.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-gray-50 transition-colors">
                     <div className={`rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 shrink-0 ${
                       log.action === 'CREATE' ? 'bg-green-100 text-green-700' :
-                      log.action === 'UPDATE' ? 'bg-blue-100 text-blue-700' :
+                      log.action === 'UPDATE' ? 'bg-green-100 text-green-600' :
                       'bg-red-100 text-red-700'
                     }`}>
                       {log.action === 'CREATE' ? '+' : log.action === 'UPDATE' ? '~' : '✕'}

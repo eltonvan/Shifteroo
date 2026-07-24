@@ -55,7 +55,7 @@ export default function HROnboarding() {
 
   const statusColor = (status: NewHire['status']) => {
     if (status === 'pending') return 'bg-yellow-100 text-yellow-700'
-    if (status === 'active') return 'bg-blue-100 text-blue-700'
+    if (status === 'active') return 'bg-green-100 text-green-600'
     return 'bg-green-100 text-green-700'
   }
 
@@ -73,7 +73,7 @@ export default function HROnboarding() {
         <button
           onClick={() => setActiveTab('checklist')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            activeTab === 'checklist' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            activeTab === 'checklist' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           }`}
         >
           Onboarding Checklist
@@ -81,7 +81,7 @@ export default function HROnboarding() {
         <button
           onClick={() => setActiveTab('new-hires')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            activeTab === 'new-hires' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            activeTab === 'new-hires' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           }`}
         >
           New Hires
@@ -98,7 +98,7 @@ export default function HROnboarding() {
                 <span className="text-sm text-gray-500">{completedCount}/{tasks.filter((t) => !t.optional).length} required tasks</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
-                <div className="bg-blue-600 h-2 rounded-full transition-all" style={{ width: `${progress}%` }} />
+                <div className="bg-green-600 h-2 rounded-full transition-all" style={{ width: `${progress}%` }} />
               </div>
             </div>
 
@@ -183,7 +183,7 @@ export default function HROnboarding() {
             <p className="text-sm text-gray-500">{mockHires.length} upcoming or active hires</p>
             <button
               onClick={() => setShowAddHire(true)}
-              className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors"
+              className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm hover:bg-green-900 transition-colors"
             >
               + Add New Hire
             </button>
@@ -203,7 +203,7 @@ export default function HROnboarding() {
               {mockHires.map((hire) => (
                 <tr
                   key={hire.id}
-                  className={`hover:bg-gray-50 transition-colors cursor-pointer ${selectedHire?.id === hire.id ? 'bg-blue-50' : ''}`}
+                  className={`hover:bg-gray-50 transition-colors cursor-pointer ${selectedHire?.id === hire.id ? 'bg-green-50' : ''}`}
                   onClick={() => setSelectedHire(hire)}
                 >
                   <td className="px-4 py-3 font-medium text-gray-800">{hire.name}</td>
@@ -217,13 +217,13 @@ export default function HROnboarding() {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <div className="w-24 bg-gray-200 rounded-full h-1.5">
-                        <div className="bg-blue-600 h-1.5 rounded-full" style={{ width: `${hire.progress}%` }} />
+                        <div className="bg-green-600 h-1.5 rounded-full" style={{ width: `${hire.progress}%` }} />
                       </div>
                       <span className="text-xs text-gray-400">{hire.progress}%</span>
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <button className="text-blue-600 hover:text-blue-800 text-xs font-medium">Open</button>
+                    <button className="text-green-600 hover:text-green-900 text-xs font-medium">Open</button>
                   </td>
                 </tr>
               ))}
@@ -239,22 +239,22 @@ export default function HROnboarding() {
             <div className="space-y-3">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                <input type="text" className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                <input type="text" className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Position</label>
-                <input type="text" className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                <input type="text" className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
-                <input type="date" className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                <input type="date" className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none" />
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-6">
               <button onClick={() => setShowAddHire(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
                 Cancel
               </button>
-              <button onClick={() => setShowAddHire(false)} className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+              <button onClick={() => setShowAddHire(false)} className="px-4 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-900 transition-colors">
                 Add
               </button>
             </div>

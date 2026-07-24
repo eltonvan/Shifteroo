@@ -68,7 +68,7 @@ export default function KioskPairing() {
             <select
               value={locationId}
               onChange={(e) => setLocationId(e.target.value)}
-              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
             >
               <option value="">Standort wählen</option>
               {locations.map((loc) => (
@@ -79,7 +79,7 @@ export default function KioskPairing() {
           <button
             onClick={() => createMutation.mutate()}
             disabled={!locationId || createMutation.isPending}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-900 disabled:opacity-50 transition-colors"
           >
             {createMutation.isPending ? 'Generiere...' : 'Code generieren'}
           </button>

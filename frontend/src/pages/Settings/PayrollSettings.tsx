@@ -29,7 +29,7 @@ export default function PayrollSettingsPage() {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Pay frequency</label>
             <select value={form.frequency} onChange={(e) => setForm({ ...form, frequency: e.target.value })}
-              className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-600 focus:outline-none">
               <option value="monthly">Once a month (German standard)</option>
               <option value="biweekly">Bi-weekly</option>
               <option value="weekly">Weekly</option>
@@ -38,7 +38,7 @@ export default function PayrollSettingsPage() {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Pay day</label>
             <select value={form.payDay} onChange={(e) => setForm({ ...form, payDay: e.target.value })}
-              className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-600 focus:outline-none">
               {[...Array(28)].map((_, i) => (
                 <option key={i + 1} value={String(i + 1)}>{i + 1}. of the month</option>
               ))}
@@ -80,13 +80,13 @@ export default function PayrollSettingsPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">DATEV customer ID (Beraternummer)</label>
                   <input type="text" value={form.datevCustomerId}
                     onChange={(e) => setForm({ ...form, datevCustomerId: e.target.value })}
-                    className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                    className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-600 focus:outline-none" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Consultant ID (Mandantennummer)</label>
                   <input type="text" value={form.datevConsultantId}
                     onChange={(e) => setForm({ ...form, datevConsultantId: e.target.value })}
-                    className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                    className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-600 focus:outline-none" />
                 </div>
               </div>
             )}
@@ -99,7 +99,7 @@ export default function PayrollSettingsPage() {
             <p>Export format: DATEV LODAS CSV (AW)</p>
           </div>
           <button type="submit" disabled={saving}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors">
+            className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-900 disabled:opacity-50 transition-colors">
             {saving ? 'Saving...' : saved ? 'Saved!' : 'Save Changes'}
           </button>
         </div>

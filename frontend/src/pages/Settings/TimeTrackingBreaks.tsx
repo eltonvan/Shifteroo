@@ -36,14 +36,14 @@ export default function TimeTrackingBreaks() {
             <label className="block text-sm font-medium text-gray-700 mb-1">Break threshold (hours)</label>
             <input type="number" step="0.5" value={form.breakThreshold}
               onChange={(e) => setForm({ ...form, breakThreshold: +e.target.value })}
-              className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-600 focus:outline-none" />
             <p className="text-xs text-gray-400 mt-1">Shifts ≥ this require {form.minBreakMinutes}min break</p>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Min break duration (minutes)</label>
             <input type="number" value={form.minBreakMinutes}
               onChange={(e) => setForm({ ...form, minBreakMinutes: +e.target.value })}
-              className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-600 focus:outline-none" />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4">
@@ -51,19 +51,19 @@ export default function TimeTrackingBreaks() {
             <label className="block text-sm font-medium text-gray-700 mb-1">Long break threshold (hours)</label>
             <input type="number" step="0.5" value={form.longBreakThreshold}
               onChange={(e) => setForm({ ...form, longBreakThreshold: +e.target.value })}
-              className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-600 focus:outline-none" />
             <p className="text-xs text-gray-400 mt-1">Shifts ≥ this require {form.minLongBreakMinutes}min break</p>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Min long break (minutes)</label>
             <input type="number" value={form.minLongBreakMinutes}
               onChange={(e) => setForm({ ...form, minLongBreakMinutes: +e.target.value })}
-              className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-600 focus:outline-none" />
           </div>
         </div>
         <div className="flex justify-end">
           <button type="submit" disabled={saving}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors">
+            className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-900 disabled:opacity-50 transition-colors">
             {saving ? 'Saving...' : 'Save Changes'}
           </button>
         </div>

@@ -65,7 +65,7 @@ export default function TipsSettingsPage() {
               <div className="flex items-center gap-2">
                 <input type="number" step="0.5" value={form.tipPercentage}
                   onChange={(e) => setForm({ ...form, tipPercentage: +e.target.value })}
-                  className="w-24 border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                  className="w-24 border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-600 focus:outline-none" />
                 <span className="text-sm text-gray-500">% added to customer bill</span>
               </div>
             </div>
@@ -73,7 +73,7 @@ export default function TipsSettingsPage() {
         )}
         <div className="flex justify-end">
           <button type="submit" disabled={saving}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors">
+            className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-900 disabled:opacity-50 transition-colors">
             {saving ? 'Saving...' : 'Save Changes'}
           </button>
         </div>

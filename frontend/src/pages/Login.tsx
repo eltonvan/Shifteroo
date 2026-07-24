@@ -33,7 +33,7 @@ export default function Login() {
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-600"
               required
             />
           </div>
@@ -44,19 +44,19 @@ export default function Login() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-600"
               required
             />
           </div>
           <button
             type="submit"
-            className="w-full bg-blue-600 text-white py-2 rounded-lg font-medium hover:bg-blue-700"
+            className="w-full bg-green-600 text-white py-2 rounded-lg font-medium hover:bg-green-900"
           >
             Anmelden
           </button>
         </form>
         <p className="text-center text-sm text-gray-600 mt-4">
-          Kein Konto? <Link to="/register" className="text-blue-600 hover:underline">Registrieren</Link>
+          Kein Konto? <Link to="/register" className="text-green-600 hover:underline">Registrieren</Link>
         </p>
       </div>
     </div>

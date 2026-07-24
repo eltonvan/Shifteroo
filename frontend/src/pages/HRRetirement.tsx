@@ -42,7 +42,7 @@ export default function HRRetirement() {
         <button
           onClick={() => setSelectedTab('plans')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            selectedTab === 'plans' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            selectedTab === 'plans' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           }`}
         >
           Retirement Plans
@@ -50,7 +50,7 @@ export default function HRRetirement() {
         <button
           onClick={() => setSelectedTab('enrollment')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            selectedTab === 'enrollment' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            selectedTab === 'enrollment' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           }`}
         >
           Employee Enrollment
@@ -117,7 +117,7 @@ export default function HRRetirement() {
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <button className="text-blue-600 hover:text-blue-800 text-xs font-medium">Manage</button>
+                    <button className="text-green-600 hover:text-green-900 text-xs font-medium">Manage</button>
                   </td>
                 </tr>
               ))}

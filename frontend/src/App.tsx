@@ -30,7 +30,7 @@ import TipsSettingsPage from './pages/Settings/TipsSettings'
 
 function App() {
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen" style={{ backgroundColor: '#F9F9F7' }}>
       <Sidebar />
       <main className="ml-64 flex-1 p-8">
         <Routes>

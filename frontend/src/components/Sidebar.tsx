@@ -164,7 +164,7 @@ const Sidebar = () => {
       to={subItem.path}
       className={`block px-3 py-1.5 rounded text-sm transition-colors ${
         isActive(subItem.path)
-          ? 'bg-blue-100 text-blue-700 font-medium'
+          ? 'bg-green-100 text-green-600 font-medium'
           : 'text-gray-600 hover:bg-gray-100'
       }`}
     >
@@ -177,7 +177,7 @@ const Sidebar = () => {
       <div className="p-4 border-b">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <div className="bg-blue-600 text-white p-2 rounded-lg font-bold text-sm">TC</div>
+            <div className="bg-green-600 text-white p-2 rounded-lg font-bold text-sm">TC</div>
             <span className="font-bold text-gray-800">TimeClock</span>
           </div>
           <select className="text-xs border rounded px-2 py-1 bg-gray-50 text-gray-600">
@@ -193,11 +193,11 @@ const Sidebar = () => {
               {'path' in item ? (
                 <Link
                   to={item.path!}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                    isActive(item.path!)
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'text-gray-700 hover:bg-gray-100'
-                  }`}
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      isActive(item.path!)
+                        ? 'bg-green-100 text-green-600'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
                 >
                   <span className="text-lg">{item.icon}</span>
                   <span>{item.title}</span>
@@ -208,7 +208,7 @@ const Sidebar = () => {
                     onClick={() => toggle(item.id)}
                     className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                       isActivePrefix('/' + item.id === '/home' ? '/dashboard' : '/' + item.id)
-                        ? 'bg-blue-50 text-blue-700'
+                        ? 'bg-green-100 text-green-600'
                         : 'text-gray-700 hover:bg-gray-100'
                     }`}
                   >
@@ -236,11 +236,11 @@ const Sidebar = () => {
                             <li key={subItem.title}>
                               <button
                                 onClick={() => toggle(subKey)}
-                                className={`w-full flex items-center justify-between px-3 py-1.5 rounded text-sm transition-colors ${
-                                  isActivePrefix(subItem.subItems[0]?.path || '')
-                                    ? 'text-blue-700 font-medium'
-                                    : 'text-gray-600 hover:bg-gray-100'
-                                }`}
+                                  className={`w-full flex items-center justify-between px-3 py-1.5 rounded text-sm transition-colors ${
+                                    isActivePrefix(subItem.subItems[0]?.path || '')
+                                      ? 'text-green-600 font-medium'
+                                      : 'text-gray-600 hover:bg-gray-100'
+                                  }`}
                               >
                                 <span>{subItem.title}</span>
                                 <svg
@@ -287,7 +287,7 @@ const Sidebar = () => {
             </button>
           </div>
         ) : (
-          <Link to="/login" className="text-blue-600 hover:underline">Anmelden</Link>
+          <Link to="/login" className="text-green-600 hover:underline">Anmelden</Link>
         )}
       </div>
     </div>

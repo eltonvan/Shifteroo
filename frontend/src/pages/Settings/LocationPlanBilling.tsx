@@ -18,7 +18,7 @@ export default function LocationPlanBilling() {
             key={plan.id}
             onClick={() => setSelectedPlan(plan.id)}
             className={`bg-white rounded-lg shadow p-6 cursor-pointer border-2 transition-colors ${
-              selectedPlan === plan.id ? 'border-blue-500' : 'border-transparent'
+              selectedPlan === plan.id ? 'border-green-600' : 'border-transparent'
             }`}
           >
             <h3 className="text-lg font-bold">{plan.name}</h3>
@@ -38,7 +38,7 @@ export default function LocationPlanBilling() {
       <div className="bg-white rounded-lg shadow p-6 max-w-2xl">
         <h3 className="font-semibold mb-4">Payment Method</h3>
         <p className="text-sm text-gray-500 mb-4">No payment method on file. You are currently on the Free plan.</p>
-        <button className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+        <button className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-900 transition-colors">
           Add Payment Method
         </button>
       </div>

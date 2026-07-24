@@ -94,7 +94,7 @@ export default function Timesheets() {
                 onClick={() => setActiveTab(tab)}
                 className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                   activeTab === tab
-                    ? 'border-blue-500 text-blue-600'
+                    ? 'border-green-600 text-green-600'
                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                 }`}
               >
@@ -117,7 +117,7 @@ export default function Timesheets() {
             type="date"
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
-            className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
           />
           <button
             onClick={() => setDateFilter(new Date(new Date(dateFilter).getTime() + 86400000).toISOString().slice(0, 10))}
@@ -130,13 +130,13 @@ export default function Timesheets() {
         <div className="flex gap-2">
           <button
             onClick={() => setFilterFlagged(false)}
-            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${!filterFlagged ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${!filterFlagged ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
           >
             All ({entries.length})
           </button>
           <button
             onClick={() => setFilterFlagged(true)}
-            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${filterFlagged ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${filterFlagged ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
           >
             Needs review ({entries.filter((e) => e.status === 'FLAGGED').length})
           </button>
@@ -166,7 +166,7 @@ export default function Timesheets() {
                   <tr key={entry.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="bg-blue-100 rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold text-blue-700">
+                        <div className="bg-green-100 rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold text-green-600">
                           {initial(name)}
                         </div>
                         <span className="font-medium text-gray-800">{name}</span>
