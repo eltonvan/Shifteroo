@@ -1,16 +1,28 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import CompanyViewSet, LocationViewSet, CompanyEmployeeProfileViewSet, ShiftViewSet, TimeEntryViewSet, AuditLogViewSet
+from .views import (
+    CompanyViewSet, LocationViewSet, CompanyEmployeeProfileViewSet,
+    ShiftViewSet, TimeEntryViewSet, AuditLogViewSet,
+    DevicePairingCodeViewSet, KioskDeviceViewSet,
+    KioskPairView, KioskIdentifyView, KioskClockInView, KioskClockOutView,
+    KioskTodosView,
+)
 
-# Create routers and register our viewsets
 router = DefaultRouter()
-router.register(r'companies', CompanyViewSet)
-router.register(r'locations', LocationViewSet)
-router.register(r'employees', CompanyEmployeeProfileViewSet)
-router.register(r'shifts', ShiftViewSet)
-router.register(r'timeentries', TimeEntryViewSet)
-router.register(r'auditlogs', AuditLogViewSet)
+router.register(r'companies', CompanyViewSet, basename='company')
+router.register(r'locations', LocationViewSet, basename='location')
+router.register(r'employees', CompanyEmployeeProfileViewSet, basename='companyemployeeprofile')
+router.register(r'shifts', ShiftViewSet, basename='shift')
+router.register(r'timeentries', TimeEntryViewSet, basename='timeentry')
+router.register(r'auditlogs', AuditLogViewSet, basename='auditlog')
+router.register(r'pairing-codes', DevicePairingCodeViewSet, basename='devicepairingcode')
+router.register(r'kiosk-devices', KioskDeviceViewSet, basename='kioskdevice')
 
 urlpatterns = [
     path('', include(router.urls)),
+    path('kiosk/pair/', KioskPairView.as_view(), name='kiosk-pair'),
+    path('kiosk/identify/', KioskIdentifyView.as_view(), name='kiosk-identify'),
+    path('kiosk/clock-in/', KioskClockInView.as_view(), name='kiosk-clock-in'),
+    path('kiosk/clock-out/', KioskClockOutView.as_view(), name='kiosk-clock-out'),
+    path('kiosk/tasks/', KioskTodosView.as_view(), name='kiosk-tasks'),
 ]

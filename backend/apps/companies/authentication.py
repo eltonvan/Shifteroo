@@ -1,0 +1,32 @@
+from rest_framework.authentication import BaseAuthentication
+from rest_framework.exceptions import AuthenticationFailed
+from .models import KioskDevice
+
+
+class KioskDeviceUser:
+    is_authenticated = True
+    is_anonymous = False
+
+    def __init__(self, device):
+        self.device = device
+        self.company = device.company
+        self.location = device.location
+        self.pk = device.id
+        self.id = device.id
+
+
+class DeviceTokenAuthentication(BaseAuthentication):
+    def authenticate(self, request):
+        token = request.META.get('HTTP_X_DEVICE_TOKEN')
+        if not token:
+            raise AuthenticationFailed('X-Device-Token Header fehlt')
+
+        try:
+            device = KioskDevice.objects.get(device_token=token, is_active=True)
+        except KioskDevice.DoesNotExist:
+            raise AuthenticationFailed('Ungültiger oder deaktivierter Gerätetoken')
+
+        from django.utils import timezone
+        KioskDevice.objects.filter(pk=device.pk).update(last_seen_at=timezone.now())
+
+        return (KioskDeviceUser(device), device)

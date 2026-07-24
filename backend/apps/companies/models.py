@@ -1,27 +1,33 @@
 from django.db import models
 from django.contrib.auth.models import User
+from django.contrib.auth.hashers import make_password, check_password
+from django.utils import timezone
 
-# Company model
+
 class Company(models.Model):
     name = models.CharField(max_length=255)
     address = models.TextField()
     tax_id = models.CharField(max_length=100, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.name
 
-# Location model
+
 class Location(models.Model):
     company = models.ForeignKey(Company, on_delete=models.CASCADE)
     name = models.CharField(max_length=255)
     address = models.TextField()
     geofence_radius = models.FloatField(help_text="Radius in meters")
     coordinates = models.CharField(max_length=255, help_text="Latitude,Longitude")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.name
 
-# EmployeeProfile model for companies app
+
 class CompanyEmployeeProfile(models.Model):
     CONTRACT_TYPES = [
         ('FULL_TIME', 'Full Time'),
@@ -30,33 +36,54 @@ class CompanyEmployeeProfile(models.Model):
     ]
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='company_employeeprofile')
+    company = models.ForeignKey(Company, on_delete=models.CASCADE)
     location = models.ForeignKey(Location, on_delete=models.CASCADE)
     contract_type = models.CharField(max_length=20, choices=CONTRACT_TYPES)
     max_hours_per_week = models.FloatField(default=40.0)
     hourly_wage = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     minijob_monthly_cap = models.DecimalField(max_digits=10, decimal_places=2, default=538.00)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    pin_hash = models.CharField(max_length=128, blank=True, default='')
+    pin_set_at = models.DateTimeField(null=True, blank=True)
+
+    def set_pin(self, raw_pin: str):
+        if not raw_pin or not raw_pin.isdigit():
+            raise ValueError('PIN muss 4-6 Ziffern enthalten')
+        if len(raw_pin) < 4 or len(raw_pin) > 6:
+            raise ValueError('PIN muss 4-6 Ziffern enthalten')
+        self.pin_hash = make_password(raw_pin)
+        self.pin_set_at = timezone.now()
+
+    def check_pin(self, raw_pin: str) -> bool:
+        if not self.pin_hash:
+            return False
+        return check_password(raw_pin, self.pin_hash)
 
     def __str__(self):
-        return f"{self.user.first_name} {self.user.last_name}"
+        return f"{self.user.first_name} {self.user.last_name}".strip() or self.user.username
 
-# Shift model
+
 class Shift(models.Model):
     SHIFT_STATUS_CHOICES = [
         ('DRAFT', 'Draft'),
         ('PUBLISHED', 'Published'),
     ]
-    
+
     location = models.ForeignKey(Location, on_delete=models.CASCADE)
     employee = models.ForeignKey(CompanyEmployeeProfile, on_delete=models.CASCADE)
-    start_time = models.DateTimeField()
-    end_time = models.DateTimeField()
+    start_time = models.DateTimeField(db_index=True)
+    end_time = models.DateTimeField(db_index=True)
     break_minutes = models.IntegerField(default=0)
-    status = models.CharField(max_length=20, choices=SHIFT_STATUS_CHOICES, default='DRAFT')
-    
+    status = models.CharField(max_length=20, choices=SHIFT_STATUS_CHOICES, default='DRAFT', db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
     def __str__(self):
         return f"Shift {self.start_time} - {self.end_time}"
 
-# TimeEntry model
+
 class TimeEntry(models.Model):
     TIME_ENTRY_STATUS_CHOICES = [
         ('PENDING', 'Pending'),
@@ -66,15 +93,18 @@ class TimeEntry(models.Model):
 
     employee = models.ForeignKey(CompanyEmployeeProfile, on_delete=models.CASCADE)
     shift = models.ForeignKey(Shift, on_delete=models.SET_NULL, null=True, blank=True)
-    clock_in = models.DateTimeField()
+    clock_in = models.DateTimeField(db_index=True)
     clock_out = models.DateTimeField(null=True, blank=True)
+    break_minutes = models.IntegerField(default=0)
     approved_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
-    status = models.CharField(max_length=20, choices=TIME_ENTRY_STATUS_CHOICES, default='PENDING')
+    status = models.CharField(max_length=20, choices=TIME_ENTRY_STATUS_CHOICES, default='PENDING', db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.employee.user.first_name} {self.employee.user.last_name} - {self.clock_in}"
 
-# AuditLog model
+
 class AuditLog(models.Model):
     ACTION_CHOICES = [
         ('CREATE', 'Create'),
@@ -82,11 +112,44 @@ class AuditLog(models.Model):
         ('DELETE', 'Delete'),
     ]
 
-    time_entry = models.ForeignKey(TimeEntry, on_delete=models.CASCADE)
+    time_entry = models.ForeignKey(TimeEntry, on_delete=models.SET_NULL, null=True)
     changed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     action = models.CharField(max_length=20, choices=ACTION_CHOICES)
     payload = models.JSONField()
-    timestamp = models.DateTimeField(auto_now_add=True)
+    timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
 
     def __str__(self):
-        return f"{self.action} - {self.time_entry}"
+        return f"{self.action} - {self.time_entry_id}"
+
+
+class KioskDevice(models.Model):
+    company = models.ForeignKey(Company, on_delete=models.CASCADE)
+    location = models.ForeignKey(Location, on_delete=models.CASCADE)
+    name = models.CharField(max_length=255, blank=True, default='')
+    device_token = models.CharField(max_length=64, unique=True)
+    is_active = models.BooleanField(default=True)
+    paired_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f'{self.name or self.device_token[:12]} ({self.company.name})'
+
+
+class DevicePairingCode(models.Model):
+    company = models.ForeignKey(Company, on_delete=models.CASCADE)
+    location = models.ForeignKey(Location, on_delete=models.CASCADE)
+    code = models.CharField(max_length=8, unique=True)
+    created_by = models.ForeignKey(User, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def is_valid(self) -> bool:
+        return (
+            self.used_at is None
+            and self.expires_at > timezone.now()
+        )
+
+    def __str__(self):
+        return f'{self.code} ({self.company.name})'

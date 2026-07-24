@@ -1,226 +1,266 @@
-import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useState, useCallback } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
+
+const collapsibleState = () => ({
+  home: false,
+  team: false,
+  shifts: false,
+  hr: false,
+  operations: false,
+  kiosk: false,
+  settings: false,
+  // nested sub-menus within settings
+  settings_location: false,
+  settings_scheduling: false,
+  settings_timetracking: false,
+  settings_payroll: false,
+  settings_tips: false,
+})
 
 const Sidebar = () => {
-  const [isHomeCollapsed, setIsHomeCollapsed] = useState(false);
-  const [isTeamCollapsed, setIsTeamCollapsed] = useState(false);
-  const [isShiftsCollapsed, setIsShiftsCollapsed] = useState(false);
-  const [isHrCollapsed, setIsHrCollapsed] = useState(false);
-  const [isOperationsCollapsed, setIsOperationsCollapsed] = useState(false);
-  const [isSettingsCollapsed, setIsSettingsCollapsed] = useState(false);
-  
-  const location = useLocation();
+  const [collapsed, setCollapsed] = useState(collapsibleState)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { user, logout } = useAuth()
 
-  // Check if a route is active
-  const isActive = (path: string) => {
-    return location.pathname === path;
-  };
+  const toggle = useCallback((key: string) => {
+    setCollapsed((prev) => ({ ...prev, [key]: !prev[key as keyof typeof prev] }))
+  }, [])
+
+  const isActive = (path: string) => location.pathname === path
+  const isActivePrefix = (prefix: string) => location.pathname.startsWith(prefix)
 
   const sidebarItems = [
     {
       id: 'home',
       title: 'Home',
       icon: '🏠',
-      collapsed: isHomeCollapsed,
-      onToggle: () => setIsHomeCollapsed(!isHomeCollapsed),
       items: [
         { path: '/dashboard', title: 'Manager View' },
         { path: '/my-week', title: 'My Week' },
-      ]
+      ],
     },
     {
       id: 'team',
       title: 'Team',
       icon: '👥',
-      collapsed: isTeamCollapsed,
-      onToggle: () => setIsTeamCollapsed(!isTeamCollapsed),
       items: [
         { path: '/roster', title: 'Roster List' },
         { path: '/employees', title: 'Employee Profiles' },
         { path: '/wages', title: 'Wages' },
         { path: '/contracts', title: 'Contract Types' },
-      ]
+      ],
     },
     {
       id: 'shifts',
       title: 'Shifts',
       icon: '📅',
-      collapsed: isShiftsCollapsed,
-      onToggle: () => setIsShiftsCollapsed(!isShiftsCollapsed),
       items: [
         { path: '/schedule', title: 'Schedule' },
         { path: '/time-off', title: 'Time Off' },
         { path: '/my-availability', title: 'My Availability' },
         { path: '/team-availability', title: 'Team Availability' },
-      ]
+      ],
     },
     {
       id: 'timesheets',
       title: 'Timesheets',
       icon: '📝',
       path: '/timesheets',
-      items: []
     },
     {
       id: 'hire',
       title: 'Hire',
       icon: '👨‍💼',
       path: '/hire',
-      items: []
     },
     {
       id: 'hr',
       title: 'HR',
       icon: '📋',
-      collapsed: isHrCollapsed,
-      onToggle: () => setIsHrCollapsed(!isHrCollapsed),
       items: [
         { path: '/documents', title: 'Documents' },
         { path: '/onboarding', title: 'New Hire Onboarding' },
         { path: '/retirement', title: 'Retirement' },
         { path: '/health-insurance', title: 'Health Insurance' },
-      ]
+      ],
+    },
+
+    {
+      id: 'kiosk',
+      title: 'Kiosk',
+      icon: '📱',
+      items: [
+        { path: '/kiosk/devices', title: 'Geräte' },
+        { path: '/kiosk/pairing', title: 'Kopplungscodes' },
+      ],
     },
     {
       id: 'operations',
       title: 'Operations',
       icon: '⚙️',
-      collapsed: isOperationsCollapsed,
-      onToggle: () => setIsOperationsCollapsed(!isOperationsCollapsed),
       items: [
         { path: '/task-manager', title: 'Task Manager' },
+        { path: '/todo-templates', title: 'Checklisten' },
+        { path: '/todo-assignments', title: 'Aufgaben zuweisen' },
         { path: '/manager-log', title: 'Manager Log' },
         { path: '/reports', title: 'Reports' },
-      ]
+      ],
     },
     {
       id: 'settings',
       title: 'Settings',
       icon: '🔧',
-      collapsed: isSettingsCollapsed,
-      onToggle: () => setIsSettingsCollapsed(!isSettingsCollapsed),
       items: [
-        { 
-          path: '/settings/location', 
-          title: 'Location', 
+        {
+          title: 'Location',
+          subKey: 'settings_location',
           subItems: [
             { path: '/settings/location/basic-info', title: 'Basic info' },
             { path: '/settings/location/pos-connection', title: 'POS connection' },
             { path: '/settings/location/plan-billing', title: 'Plan & billing' },
-          ]
+          ],
         },
-        { 
-          path: '/settings/scheduling', 
-          title: 'Scheduling', 
+        {
+          title: 'Scheduling',
+          subKey: 'settings_scheduling',
           subItems: [
             { path: '/settings/scheduling/enforcement', title: 'Schedule enforcement' },
             { path: '/settings/scheduling/alerts', title: 'Alerts & permissions' },
             { path: '/settings/scheduling/events', title: 'Events & trades' },
-          ]
+          ],
         },
-        { 
-          path: '/settings/time-tracking', 
-          title: 'Time tracking', 
+        {
+          title: 'Time tracking',
+          subKey: 'settings_timetracking',
           subItems: [
             { path: '/settings/time-tracking/options', title: 'Time clock options' },
             { path: '/settings/time-tracking/overtime', title: 'Overtime' },
             { path: '/settings/time-tracking/breaks', title: 'Breaks & compliance' },
-          ]
+          ],
         },
-        { 
-          path: '/settings/payroll', 
-          title: 'Payroll', 
+        {
+          title: 'Payroll',
+          subKey: 'settings_payroll',
           subItems: [
             { path: '/settings/payroll/settings', title: 'Payroll settings' },
-          ]
+          ],
         },
-        { 
-          path: '/settings/tips', 
-          title: 'Tips', 
+        {
+          title: 'Tips',
+          subKey: 'settings_tips',
           subItems: [
             { path: '/settings/tips/settings', title: 'Tip settings' },
-          ]
-        }
-      ]
-    }
-  ];
+          ],
+        },
+      ],
+    },
+  ]
+
+  const renderSubItem = (subItem: { path: string; title: string }) => (
+    <Link
+      key={subItem.path}
+      to={subItem.path}
+      className={`block px-3 py-1.5 rounded text-sm transition-colors ${
+        isActive(subItem.path)
+          ? 'bg-blue-100 text-blue-700 font-medium'
+          : 'text-gray-600 hover:bg-gray-100'
+      }`}
+    >
+      {subItem.title}
+    </Link>
+  )
 
   return (
-    <div className="w-64 bg-white shadow-lg h-screen flex flex-col fixed">
-      {/* Header */}
+    <div className="w-64 bg-white shadow-lg h-screen flex flex-col fixed z-30">
       <div className="p-4 border-b">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <div className="bg-blue-600 text-white p-2 rounded-lg">TC</div>
-            <span className="font-bold">TimeClock</span>
+            <div className="bg-blue-600 text-white p-2 rounded-lg font-bold text-sm">TC</div>
+            <span className="font-bold text-gray-800">TimeClock</span>
           </div>
-          <select className="text-sm border rounded px-2 py-1 bg-gray-50">
+          <select className="text-xs border rounded px-2 py-1 bg-gray-50 text-gray-600">
             <option>Nhe</option>
           </select>
         </div>
       </div>
 
-      {/* Navigation */}
       <nav className="flex-1 overflow-y-auto p-2">
         <ul className="space-y-1">
           {sidebarItems.map((item) => (
             <li key={item.id}>
-              {item.path ? (
-                // Single item navigation
-                <Link 
-                  to={item.path}
-                  className={`flex items-center justify-between p-3 rounded-lg ${
-                    isActive(item.path) ? 'bg-blue-50 text-blue-600' : 'hover:bg-gray-100'
+              {'path' in item ? (
+                <Link
+                  to={item.path!}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    isActive(item.path!)
+                      ? 'bg-blue-50 text-blue-700'
+                      : 'text-gray-700 hover:bg-gray-100'
                   }`}
                 >
-                  <div className="flex items-center space-x-3">
-                    <span>{item.icon}</span>
-                    <span>{item.title}</span>
-                  </div>
+                  <span className="text-lg">{item.icon}</span>
+                  <span>{item.title}</span>
                 </Link>
               ) : (
-                // Collapsible navigation
                 <div>
-                  <button 
-                    onClick={item.onToggle}
-                    className={`w-full flex items-center justify-between p-3 rounded-lg ${
-                      isActive(item.items?.[0]?.path || '') ? 'bg-blue-50 text-blue-600' : 'hover:bg-gray-100'
+                  <button
+                    onClick={() => toggle(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      isActivePrefix('/' + item.id === '/home' ? '/dashboard' : '/' + item.id)
+                        ? 'bg-blue-50 text-blue-700'
+                        : 'text-gray-700 hover:bg-gray-100'
                     }`}
                   >
-                    <div className="flex items-center space-x-3">
-                      <span>{item.icon}</span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-lg">{item.icon}</span>
                       <span>{item.title}</span>
                     </div>
-                    <span>{item.collapsed ? '▶' : '▼'}</span>
+                    <svg
+                      className={`w-3.5 h-3.5 transition-transform text-gray-400 ${
+                        collapsed[item.id as keyof typeof collapsed] ? '' : 'rotate-90'
+                      }`}
+                      fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
                   </button>
-                  
-                  {!item.collapsed && item.items && (
-                    <ul className="ml-8 mt-1 space-y-1">
-                      {item.items.map((subItem) => {
+
+                  {!collapsed[item.id as keyof typeof collapsed] && (
+                    <ul className="ml-6 mt-1 space-y-0.5 border-l-2 border-gray-100 pl-3">
+                      {item.items?.map((subItem: any) => {
                         if (subItem.subItems) {
-                          // Nested submenu items
-                          const isSubItemActive = subItem.path === location.pathname;
+                          const subKey = subItem.subKey as keyof typeof collapsed
+                          const isExpanded = !collapsed[subKey]
                           return (
-                            <li key={subItem.path}>
-                              <Link 
-                                to={subItem.path}
-                                className={`block p-2 rounded ${isSubItemActive ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`}
+                            <li key={subItem.title}>
+                              <button
+                                onClick={() => toggle(subKey)}
+                                className={`w-full flex items-center justify-between px-3 py-1.5 rounded text-sm transition-colors ${
+                                  isActivePrefix(subItem.subItems[0]?.path || '')
+                                    ? 'text-blue-700 font-medium'
+                                    : 'text-gray-600 hover:bg-gray-100'
+                                }`}
                               >
-                                {subItem.title}
-                              </Link>
+                                <span>{subItem.title}</span>
+                                <svg
+                                  className={`w-3 h-3 transition-transform text-gray-400 ${
+                                    isExpanded ? 'rotate-90' : ''
+                                  }`}
+                                  fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                >
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                </svg>
+                              </button>
+                              {isExpanded && (
+                                <ul className="ml-3 mt-0.5 space-y-0.5">
+                                  {subItem.subItems.map(renderSubItem)}
+                                </ul>
+                              )}
                             </li>
-                          );
+                          )
                         }
-                        return (
-                          <li key={subItem.path}>
-                            <Link 
-                              to={subItem.path}
-                              className={`block p-2 rounded ${isActive(subItem.path) ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`}
-                            >
-                              {subItem.title}
-                            </Link>
-                          </li>
-                        );
+                        return renderSubItem(subItem)
                       })}
                     </ul>
                   )}
@@ -231,12 +271,27 @@ const Sidebar = () => {
         </ul>
       </nav>
 
-      {/* Footer */}
       <div className="p-4 border-t text-xs text-gray-500">
-        TimeClock v1.0
+        {user ? (
+          <div className="space-y-2">
+            <p className="font-medium text-gray-700">
+              {user.first_name || user.last_name
+                ? `${user.first_name} ${user.last_name}`.trim()
+                : user.username}
+            </p>
+            <button
+              onClick={() => { logout(); navigate('/login') }}
+              className="text-red-600 hover:text-red-800 cursor-pointer transition-colors"
+            >
+              Abmelden
+            </button>
+          </div>
+        ) : (
+          <Link to="/login" className="text-blue-600 hover:underline">Anmelden</Link>
+        )}
       </div>
     </div>
-  );
-};
+  )
+}
 
-export default Sidebar;
+export default Sidebar

@@ -1,89 +1,231 @@
+from datetime import timedelta
+from decimal import Decimal
 from rest_framework import serializers
-from .models import Company, Location, CompanyEmployeeProfile, Shift, TimeEntry, AuditLog
+from .models import Company, Location, CompanyEmployeeProfile, Shift, TimeEntry, AuditLog, KioskDevice, DevicePairingCode
 from django.contrib.auth.models import User
 
-# Serializers for companies app
+
 class CompanySerializer(serializers.ModelSerializer):
     class Meta:
         model = Company
-        fields = '__all__'
+        fields = ['id', 'name', 'address', 'tax_id', 'created_at', 'updated_at']
+
 
 class LocationSerializer(serializers.ModelSerializer):
     company_name = serializers.CharField(source='company.name', read_only=True)
-    
+
     class Meta:
         model = Location
-        fields = '__all__'
+        fields = ['id', 'company', 'company_name', 'name', 'address', 'geofence_radius', 'coordinates', 'created_at', 'updated_at']
 
-# Serializers for employees app
+
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ('id', 'username', 'email', 'first_name', 'last_name')
 
+
 class CompanyEmployeeProfileSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
+    user_id = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all(), source='user', write_only=True
+    )
     location_name = serializers.CharField(source='location.name', read_only=True)
     contract_type_display = serializers.CharField(source='get_contract_type_display', read_only=True)
-    
+
+    pin = serializers.CharField(write_only=True, required=False, allow_blank=True)
+
     class Meta:
         model = CompanyEmployeeProfile
-        fields = '__all__'
+        fields = [
+            'id', 'user', 'user_id', 'company', 'location', 'location_name',
+            'contract_type', 'contract_type_display', 'max_hours_per_week',
+            'hourly_wage', 'minijob_monthly_cap', 'pin', 'pin_set_at',
+            'created_at', 'updated_at',
+        ]
+        read_only_fields = ('pin_set_at',)
 
-# Serializers for timeclock app
+    def validate_pin(self, value):
+        if value:
+            if not value.isdigit():
+                raise serializers.ValidationError('PIN muss 4-6 Ziffern enthalten')
+            if len(value) < 4 or len(value) > 6:
+                raise serializers.ValidationError('PIN muss 4-6 Ziffern enthalten')
+        return value
+
+    def update(self, instance, validated_data):
+        pin = validated_data.pop('pin', None)
+        if pin is not None:
+            if pin:
+                instance.set_pin(pin)
+            else:
+                instance.pin_hash = ''
+                instance.pin_set_at = None
+                instance.save(update_fields=['pin_hash', 'pin_set_at'])
+        return super().update(instance, validated_data)
+
+    def validate_hourly_wage(self, value):
+        if value < Decimal('12.82'):
+            raise serializers.ValidationError(
+                "Stundenlohn darf nicht unter dem gesetzlichen Mindestlohn von "
+                "12,82 EUR liegen (MiLoG)"
+            )
+        return value
+
+
 class ShiftSerializer(serializers.ModelSerializer):
     employee_name = serializers.CharField(source='employee.user.get_full_name', read_only=True)
     location_name = serializers.CharField(source='location.name', read_only=True)
-    
+
     class Meta:
         model = Shift
-        fields = '__all__'
-        
+        fields = [
+            'id', 'location', 'location_name', 'employee', 'employee_name',
+            'start_time', 'end_time', 'break_minutes', 'status', 'created_at', 'updated_at',
+        ]
+
+    def validate_employee(self, value):
+        request = self.context.get('request')
+        if request and hasattr(request.user, 'company_employeeprofile'):
+            user_company = request.user.company_employeeprofile.company
+            if value.company != user_company:
+                raise serializers.ValidationError("Mitarbeiter gehort nicht zu Ihrem Unternehmen")
+        return value
+
     def validate(self, data):
-        # ArbZG compliance validation for break requirements
         start_time = data['start_time']
         end_time = data['end_time']
-        
-        # Calculate shift duration in hours
-        shift_duration = (end_time - start_time).total_seconds() / 3600
-        
-        # Get break minutes from data or default to zero
         break_minutes = data.get('break_minutes', 0)
-        
-        # Validate break requirements according to ArbZG §4
+
+        if end_time <= start_time:
+            raise serializers.ValidationError("Endzeit muss nach der Startzeit liegen")
+
+        shift_duration = (end_time - start_time).total_seconds() / 3600
+
+        if shift_duration > 10:
+            raise serializers.ValidationError(
+                "Die tagliche Arbeitszeit darf 10 Stunden nicht uberschreiten (ArbZG SS3)"
+            )
+
         if shift_duration > 9 and break_minutes < 45:
-            raise serializers.ValidationError("Shifts longer than 9 hours must have at least 45 minutes break (ArbZG §4)")
-        elif shift_duration >= 6 and shift_duration <= 9 and break_minutes < 30:
-            raise serializers.ValidationError("Shifts between 6-9 hours must have at least 30 minutes break (ArbZG §4)")
-        
+            raise serializers.ValidationError(
+                "Bei mehr als 9 Stunden Arbeitszeit sind mindestens 45 Minuten Pause erforderlich (ArbZG SS4)"
+            )
+        elif shift_duration >= 6 and break_minutes < 30:
+            raise serializers.ValidationError(
+                "Bei 6-9 Stunden Arbeitszeit sind mindestens 30 Minuten Pause erforderlich (ArbZG SS4)"
+            )
+
         return data
+
 
 class TimeEntrySerializer(serializers.ModelSerializer):
     employee_name = serializers.CharField(source='employee.user.get_full_name', read_only=True)
-    
+
     class Meta:
         model = TimeEntry
-        fields = '__all__'
-        
+        fields = [
+            'id', 'employee', 'employee_name', 'shift', 'clock_in', 'clock_out',
+            'break_minutes', 'approved_by', 'status', 'created_at', 'updated_at',
+        ]
+        read_only_fields = ('approved_by',)
+
+    def validate_employee(self, value):
+        request = self.context.get('request')
+        if request and hasattr(request.user, 'company_employeeprofile'):
+            user_company = request.user.company_employeeprofile.company
+            if value.company != user_company:
+                raise serializers.ValidationError("Mitarbeiter gehort nicht zu Ihrem Unternehmen")
+        return value
+
     def validate(self, data):
-        # ArbZG compliance validation for rest periods and daily limits
-        clock_in = data['clock_in']
-        clock_out = data['clock_out'] if 'clock_out' in data else None
-        
-        # Validate minimum rest period (ArbZG §5)
-        # This is a simplified version - in reality you'd need to check the previous shift
-        # For now, we'll focus on clock out time validation when it's available
+        clock_in = data.get('clock_in')
+        clock_out = data.get('clock_out')
+
         if clock_out and clock_in:
+            if clock_out <= clock_in:
+                raise serializers.ValidationError("Clock-out muss nach Clock-in liegen")
+
             duration = (clock_out - clock_in).total_seconds() / 3600
-            if duration > 10:  # Flag if exceeds 10 hours daily (ArbZG §3)
-                raise serializers.ValidationError("Daily working time exceeds 10 hours limit (ArbZG §3)")
-        
+            if duration > 10:
+                raise serializers.ValidationError(
+                    "Die tagliche Arbeitszeit darf 10 Stunden nicht uberschreiten (ArbZG SS3)"
+                )
+
+        if clock_in and self.instance is None:
+            employee = data.get('employee')
+            last_entry = TimeEntry.objects.filter(
+                employee=employee,
+                clock_out__isnull=False,
+            ).order_by('-clock_out').first()
+
+            if last_entry:
+                gap = clock_in - last_entry.clock_out
+                if gap < timedelta(hours=11):
+                    raise serializers.ValidationError(
+                        "Zwischen zwei Schichten mussen mindestens 11 Stunden Ruhezeit liegen (ArbZG SS5)"
+                    )
+
         return data
+
 
 class AuditLogSerializer(serializers.ModelSerializer):
     time_entry_id = serializers.IntegerField(source='time_entry.id', read_only=True)
     changed_by_name = serializers.CharField(source='changed_by.get_full_name', read_only=True)
-    
+
     class Meta:
         model = AuditLog
-        fields = '__all__'
+        fields = ['id', 'time_entry', 'time_entry_id', 'changed_by', 'changed_by_name', 'action', 'payload', 'timestamp']
+
+
+class KioskPairInputSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=8)
+
+
+class KioskPairResponseSerializer(serializers.Serializer):
+    device_token = serializers.CharField()
+    company_name = serializers.CharField()
+    location_name = serializers.CharField()
+    company_id = serializers.IntegerField()
+    location_id = serializers.IntegerField()
+
+
+class KioskIdentifyInputSerializer(serializers.Serializer):
+    pin = serializers.CharField(max_length=6, min_length=4)
+
+
+class KioskIdentifyResponseSerializer(serializers.Serializer):
+    employee_id = serializers.IntegerField()
+    display_name = serializers.CharField()
+    state = serializers.CharField()
+    open_entry_id = serializers.IntegerField(required=False, allow_null=True)
+    clocked_in_at = serializers.DateTimeField(required=False, allow_null=True)
+
+
+class KioskClockInputSerializer(serializers.Serializer):
+    employee_id = serializers.IntegerField()
+
+
+class KioskClockResponseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TimeEntry
+        fields = ['id', 'employee', 'clock_in', 'clock_out', 'status']
+
+
+class DevicePairingCodeSerializer(serializers.ModelSerializer):
+    location_name = serializers.CharField(source='location.name', read_only=True)
+    created_by_name = serializers.CharField(source='created_by.get_full_name', read_only=True)
+
+    class Meta:
+        model = DevicePairingCode
+        fields = ['id', 'company', 'location', 'location_name', 'code', 'created_by', 'created_by_name', 'created_at', 'expires_at', 'used_at', 'is_valid']
+        read_only_fields = ['company', 'code', 'created_by', 'expires_at', 'is_valid']
+
+
+class KioskDeviceSerializer(serializers.ModelSerializer):
+    location_name = serializers.CharField(source='location.name', read_only=True)
+
+    class Meta:
+        model = KioskDevice
+        fields = ['id', 'company', 'location', 'location_name', 'name', 'device_token', 'is_active', 'paired_at', 'last_seen_at']
+        read_only_fields = ['device_token', 'paired_at']
