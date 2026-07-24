@@ -30,7 +30,7 @@ class CompanyEmployeeProfile(models.Model):
     ]
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='company_employeeprofile')
-    location = models.ForeignKey('locations.Location', on_delete=models.CASCADE)
+    location = models.ForeignKey(Location, on_delete=models.CASCADE)
     contract_type = models.CharField(max_length=20, choices=CONTRACT_TYPES)
     max_hours_per_week = models.FloatField(default=40.0)
     hourly_wage = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)

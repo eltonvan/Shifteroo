@@ -39,6 +39,7 @@ class TestEmployeeModels(TestCase):
     def test_shift_creation(self):
         shift = Shift.objects.create(
             employee=self.employee_profile,
+            location=self.location,
             start_time=datetime.now(),
             end_time=datetime.now() + timedelta(hours=8),
             break_minutes=30
@@ -82,8 +83,7 @@ class TestEmployeeUtils(TestCase):
         )
 
     def test_compliance_validation(self):
-        # Import the function directly since it wasn't in a proper module before
-        from companies.utils import validate_shift_compliance
+        from .utils import validate_shift_compliance
         
         # Simple compliance check - should not raise an exception
         result = validate_shift_compliance(
@@ -94,7 +94,7 @@ class TestEmployeeUtils(TestCase):
         self.assertEqual(result['status'], 'compliant')
 
     def test_clock_out_validation(self):
-        from companies.utils import is_valid_clock_out
+        from .utils import is_valid_clock_out
         
         # Create a time entry to test clock-out validation  
         time_entry = TimeEntry.objects.create(
