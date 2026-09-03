@@ -1,3 +1,5 @@
+from datetime import timedelta
+from django.utils import timezone
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 from .models import KioskDevice
@@ -26,7 +28,10 @@ class DeviceTokenAuthentication(BaseAuthentication):
         except KioskDevice.DoesNotExist:
             raise AuthenticationFailed('Ungültiger oder deaktivierter Gerätetoken')
 
-        from django.utils import timezone
-        KioskDevice.objects.filter(pk=device.pk).update(last_seen_at=timezone.now())
+        now = timezone.now()
+        last = device.last_seen_at
+        if last is None or now - last > timedelta(seconds=60):
+            KioskDevice.objects.filter(pk=device.pk).update(last_seen_at=now)
 
         return (KioskDeviceUser(device), device)
+

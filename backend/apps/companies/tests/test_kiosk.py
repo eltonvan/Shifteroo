@@ -129,7 +129,7 @@ class KioskClockInTests(TestCase):
 
     def test_clock_in_success(self):
         response = self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile.id},
+            '/api/kiosk/clock-in/', {'employee_id': self.profile.id, 'pin': '1234'},
             format='json', **self._headers(),
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
@@ -139,32 +139,32 @@ class KioskClockInTests(TestCase):
 
     def test_clock_in_twice_returns_400(self):
         self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile.id},
+            '/api/kiosk/clock-in/', {'employee_id': self.profile.id, 'pin': '1234'},
             format='json', **self._headers(),
         )
         response = self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile.id},
+            '/api/kiosk/clock-in/', {'employee_id': self.profile.id, 'pin': '1234'},
             format='json', **self._headers(),
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_clock_in_for_nonexistent_employee(self):
         response = self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': 99999},
+            '/api/kiosk/clock-in/', {'employee_id': 99999, 'pin': '1234'},
             format='json', **self._headers(),
         )
-        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_clock_in_employee_from_wrong_company(self):
         response = self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile_b.id},
+            '/api/kiosk/clock-in/', {'employee_id': self.profile_b.id, 'pin': '1234'},
             format='json', **self._headers(),
         )
-        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_clock_in_without_device_token(self):
         response = self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile.id},
+            '/api/kiosk/clock-in/', {'employee_id': self.profile.id, 'pin': '1234'},
             format='json',
         )
         self.assertIn(response.status_code, [401, 403])
@@ -179,7 +179,7 @@ class KioskClockOutTests(TestCase):
         self.profile_b = ctx['profile_b']
         self.client = APIClient()
         self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile.id},
+            '/api/kiosk/clock-in/', {'employee_id': self.profile.id, 'pin': '1234'},
             format='json',
             **{'HTTP_X_DEVICE_TOKEN': self.device_token},
         )
@@ -189,7 +189,7 @@ class KioskClockOutTests(TestCase):
 
     def test_clock_out_success(self):
         response = self.client.post(
-            '/api/kiosk/clock-out/', {'employee_id': self.profile.id},
+            '/api/kiosk/clock-out/', {'employee_id': self.profile.id, 'pin': '1234'},
             format='json', **self._headers(),
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -197,21 +197,21 @@ class KioskClockOutTests(TestCase):
 
     def test_clock_out_without_open_entry(self):
         self.client.post(
-            '/api/kiosk/clock-out/', {'employee_id': self.profile.id},
+            '/api/kiosk/clock-out/', {'employee_id': self.profile.id, 'pin': '1234'},
             format='json', **self._headers(),
         )
         response = self.client.post(
-            '/api/kiosk/clock-out/', {'employee_id': self.profile.id},
+            '/api/kiosk/clock-out/', {'employee_id': self.profile.id, 'pin': '1234'},
             format='json', **self._headers(),
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_clock_out_wrong_company_employee(self):
         response = self.client.post(
-            '/api/kiosk/clock-out/', {'employee_id': self.profile_b.id},
+            '/api/kiosk/clock-out/', {'employee_id': self.profile_b.id, 'pin': '1234'},
             format='json', **self._headers(),
         )
-        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
 class KioskInactiveDeviceTests(TestCase):
@@ -233,7 +233,7 @@ class KioskInactiveDeviceTests(TestCase):
 
     def test_inactive_device_cannot_clock_in(self):
         response = self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile.id},
+            '/api/kiosk/clock-in/', {'employee_id': self.profile.id, 'pin': '1234'},
             format='json',
             **{'HTTP_X_DEVICE_TOKEN': self.device_token},
         )
@@ -258,7 +258,7 @@ class EmployeePinViaApiTests(TestCase):
 
     def test_clear_pin_via_api(self):
         self.profile.set_pin('1234')
-        self.profile.save(update_fields=['pin_hash', 'pin_set_at'])
+        self.profile.save(update_fields=['pin_hash', 'pin_lookup', 'pin_set_at'])
 
         url = f'/api/employees/{self.profile.id}/'
         response = self.client.patch(url, {'pin': ''}, format='json')

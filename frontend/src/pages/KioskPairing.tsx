@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '../services/api'
+import api, { unwrapResults } from '../services/api'
 
 interface PairingCode {
   id: number
@@ -21,12 +21,12 @@ interface Location {
 
 const fetchCodes = async (): Promise<PairingCode[]> => {
   const res = await api.get('/pairing-codes/')
-  return res.data.results ?? res.data
+  return unwrapResults<PairingCode>(res.data)
 }
 
 const fetchLocations = async (): Promise<Location[]> => {
   const res = await api.get('/locations/')
-  return res.data.results ?? res.data
+  return unwrapResults<Location>(res.data)
 }
 
 export default function KioskPairing() {

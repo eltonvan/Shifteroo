@@ -136,5 +136,5 @@ def setup_kiosk_test_context():
     ctx['device_token'] = device.device_token
     ctx['employee_with_pin'] = ctx['profile_a']
     ctx['employee_with_pin'].set_pin('1234')
-    ctx['employee_with_pin'].save(update_fields=['pin_hash', 'pin_set_at'])
+    ctx['employee_with_pin'].save(update_fields=['pin_hash', 'pin_lookup', 'pin_set_at'])
     return ctx

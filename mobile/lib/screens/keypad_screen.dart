@@ -75,6 +75,7 @@ class _KeypadScreenState extends State<KeypadScreen> {
             identifyResult: result,
             tasks: tasks,
             api: api,
+            pin: _pin.join(),
           ),
         ),
       );

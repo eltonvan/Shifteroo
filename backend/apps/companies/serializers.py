@@ -1,8 +1,9 @@
 from datetime import timedelta
 from decimal import Decimal
-from rest_framework import serializers
-from .models import Company, Location, CompanyEmployeeProfile, Shift, TimeEntry, AuditLog, KioskDevice, DevicePairingCode
 from django.contrib.auth.models import User
+from rest_framework import serializers
+from apps.authentication.serializers import UserSerializer
+from .models import Company, Location, CompanyEmployeeProfile, Shift, TimeEntry, AuditLog, KioskDevice, DevicePairingCode
 
 
 class CompanySerializer(serializers.ModelSerializer):
@@ -17,12 +18,6 @@ class LocationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Location
         fields = ['id', 'company', 'company_name', 'name', 'address', 'geofence_radius', 'coordinates', 'created_at', 'updated_at']
-
-
-class UserSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = User
-        fields = ('id', 'username', 'email', 'first_name', 'last_name')
 
 
 class CompanyEmployeeProfileSerializer(serializers.ModelSerializer):
@@ -60,8 +55,9 @@ class CompanyEmployeeProfileSerializer(serializers.ModelSerializer):
                 instance.set_pin(pin)
             else:
                 instance.pin_hash = ''
+                instance.pin_lookup = ''
                 instance.pin_set_at = None
-                instance.save(update_fields=['pin_hash', 'pin_set_at'])
+                instance.save(update_fields=['pin_hash', 'pin_lookup', 'pin_set_at'])
         return super().update(instance, validated_data)
 
     def validate_hourly_wage(self, value):
@@ -204,6 +200,7 @@ class KioskIdentifyResponseSerializer(serializers.Serializer):
 
 class KioskClockInputSerializer(serializers.Serializer):
     employee_id = serializers.IntegerField()
+    pin = serializers.CharField(max_length=6, min_length=4)
 
 
 class KioskClockResponseSerializer(serializers.ModelSerializer):

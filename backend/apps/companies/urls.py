@@ -4,6 +4,8 @@ from .views import (
     CompanyViewSet, LocationViewSet, CompanyEmployeeProfileViewSet,
     ShiftViewSet, TimeEntryViewSet, AuditLogViewSet,
     DevicePairingCodeViewSet, KioskDeviceViewSet,
+)
+from .kiosk_views import (
     KioskPairView, KioskIdentifyView, KioskClockInView, KioskClockOutView,
     KioskTodosView,
 )

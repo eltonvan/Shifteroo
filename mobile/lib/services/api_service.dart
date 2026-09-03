@@ -25,13 +25,13 @@ class ApiService {
     return IdentifyResult.fromJson(res.data as Map<String, dynamic>);
   }
 
-  Future<Map<String, dynamic>> clockIn(int employeeId) async {
-    final res = await _dio.post('/kiosk/clock-in/', data: {'employee_id': employeeId});
+  Future<Map<String, dynamic>> clockIn(int employeeId, String pin) async {
+    final res = await _dio.post('/kiosk/clock-in/', data: {'employee_id': employeeId, 'pin': pin});
     return res.data as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> clockOut(int employeeId) async {
-    final res = await _dio.post('/kiosk/clock-out/', data: {'employee_id': employeeId});
+  Future<Map<String, dynamic>> clockOut(int employeeId, String pin) async {
+    final res = await _dio.post('/kiosk/clock-out/', data: {'employee_id': employeeId, 'pin': pin});
     return res.data as Map<String, dynamic>;
   }
 

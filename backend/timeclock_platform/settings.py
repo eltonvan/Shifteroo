@@ -12,12 +12,20 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 import os
 from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-change-me-in-production')
+DJANGO_ENV = os.environ.get('DJANGO_ENV', 'development')
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 
-DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('true', '1', 'yes')
+if DJANGO_ENV == 'production':
+    if not SECRET_KEY or SECRET_KEY.startswith('django-insecure'):
+        raise ImproperlyConfigured('DJANGO_SECRET_KEY must be set in production')
+    DEBUG = False
+else:
+    SECRET_KEY = SECRET_KEY or 'django-insecure-change-me-in-production'
+    DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('true', '1', 'yes')
 
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
@@ -35,7 +43,6 @@ INSTALLED_APPS = [
     'django_filters',
     'apps.companies',
     'apps.authentication',
-    'apps.compliance',
     'apps.tasks',
     'apps.subscriptions',
 ]
@@ -86,6 +93,7 @@ REST_FRAMEWORK = {
         'anon': '20/minute',
         'user': '100/minute',
         'kiosk_identify': '10/minute',
+        'kiosk_pair': '10/minute',
     },
 }
 

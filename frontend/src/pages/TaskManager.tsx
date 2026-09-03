@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '../services/api'
+import api, { unwrapResults } from '../services/api'
 
 interface Task {
   id: number
@@ -21,7 +21,7 @@ interface Employee {
 
 const fetchTasks = async (): Promise<Task[]> => {
   const res = await api.get('/tasks/')
-  return res.data.results ?? res.data
+  return unwrapResults<Task>(res.data)
 }
 
 const createTask = async (data: { title: string; description: string; assigned_to_id: number; frequency: string }) => {
@@ -40,7 +40,7 @@ const deleteTask = async (id: number) => {
 
 const fetchEmployees = async (): Promise<Employee[]> => {
   const res = await api.get('/employees/')
-  return res.data.results ?? res.data
+  return unwrapResults<Employee>(res.data)
 }
 
 const FREQUENCIES = ['DAILY', 'WEEKLY', 'MONTHLY'] as const

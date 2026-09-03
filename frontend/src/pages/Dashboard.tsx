@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import api from '../services/api'
+import api, { unwrapResults } from '../services/api'
 
 interface TimeEntry {
   id: number
-  employee: { id: number; user: { id: number; first_name: string; last_name: string } }
+  employee: number
+  employee_name: string
   clock_in: string
   clock_out: string | null
   break_minutes: number
@@ -12,7 +13,8 @@ interface TimeEntry {
 
 interface Shift {
   id: number
-  employee: { id: number; user: { first_name: string; last_name: string } }
+  employee: number
+  employee_name: string
   start_time: string
   end_time: string
   break_minutes: number
@@ -28,17 +30,17 @@ interface AuditLog {
 
 const fetchEntries = async (): Promise<TimeEntry[]> => {
   const res = await api.get('/timeentries/')
-  return res.data.results ?? res.data
+  return unwrapResults<TimeEntry>(res.data)
 }
 
 const fetchShifts = async (): Promise<Shift[]> => {
   const res = await api.get('/shifts/')
-  return res.data.results ?? res.data
+  return unwrapResults<Shift>(res.data)
 }
 
 const fetchAuditLogs = async (): Promise<AuditLog[]> => {
   const res = await api.get('/auditlogs/')
-  return res.data.results ?? res.data
+  return unwrapResults<AuditLog>(res.data)
 }
 
 function hoursDiff(start: string, end: string | null, breakMin: number): number {
@@ -72,10 +74,7 @@ export default function Dashboard() {
   const totalHours = todayEntries.reduce((s, e) => s + hoursDiff(e.clock_in, e.clock_out, e.break_minutes), 0)
   const totalPaidMinutes = todayEntries.reduce((s, e) => s + e.break_minutes, 0)
 
-  const nameStr = (e: TimeEntry | Shift) => {
-    const emp = 'employee' in e ? e.employee : null
-    return emp ? `${emp.user.first_name} ${emp.user.last_name}`.trim() : '—'
-  }
+  const nameStr = (e: TimeEntry | Shift) => e.employee_name?.trim() || '—'
 
   const initial = (name: string) => name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?'
 

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '../services/api'
+import api, { unwrapResults } from '../services/api'
 
 interface TimeEntry {
   id: number
-  employee: { id: number; user: { id: number; first_name: string; last_name: string } }
+  employee: number
+  employee_name: string
   shift: number | null
   clock_in: string
   clock_out: string | null
@@ -15,7 +16,7 @@ interface TimeEntry {
 
 const fetchEntries = async (): Promise<TimeEntry[]> => {
   const res = await api.get('/timeentries/')
-  return res.data.results ?? res.data
+  return unwrapResults<TimeEntry>(res.data)
 }
 
 const approveEntry = async (id: number) => {
@@ -161,7 +162,7 @@ export default function Timesheets() {
             </thead>
             <tbody className="divide-y">
               {filtered.map((entry) => {
-                const name = `${entry.employee.user.first_name} ${entry.employee.user.last_name}`.trim()
+                const name = entry.employee_name?.trim() || '—'
                 return (
                   <tr key={entry.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-3">

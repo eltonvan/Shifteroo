@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '../services/api'
+import api, { unwrapResults } from '../services/api'
 
 interface Employee {
   id: number
@@ -34,17 +34,17 @@ interface TaskAssignment {
 
 const fetchAssignments = async (): Promise<TaskAssignment[]> => {
   const res = await api.get('/task-assignments/')
-  return res.data.results ?? res.data
+  return unwrapResults<TaskAssignment>(res.data)
 }
 
 const fetchEmployees = async (): Promise<Employee[]> => {
   const res = await api.get('/employees/')
-  return res.data.results ?? res.data
+  return unwrapResults<Employee>(res.data)
 }
 
 const fetchTemplates = async (): Promise<TaskTemplate[]> => {
   const res = await api.get('/task-templates/')
-  return res.data.results ?? res.data
+  return unwrapResults<TaskTemplate>(res.data)
 }
 
 export default function TodoAssignments() {

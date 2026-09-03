@@ -7,12 +7,14 @@ class ConfirmScreen extends StatefulWidget {
   final IdentifyResult identifyResult;
   final List<TaskAssignment> tasks;
   final ApiService api;
+  final String pin;
 
   const ConfirmScreen({
     super.key,
     required this.identifyResult,
     required this.tasks,
     required this.api,
+    required this.pin,
   });
 
   @override
@@ -29,13 +31,13 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
     setState(() => _loading = true);
     try {
       if (widget.identifyResult.state == ClockState.clockedOut) {
-        await widget.api.clockIn(widget.identifyResult.employeeId);
+        await widget.api.clockIn(widget.identifyResult.employeeId, widget.pin);
         setState(() {
           _resultMessage = 'EINGESTEMPELT';
           _success = true;
         });
       } else {
-        await widget.api.clockOut(widget.identifyResult.employeeId);
+        await widget.api.clockOut(widget.identifyResult.employeeId, widget.pin);
         setState(() {
           _resultMessage = 'AUSGESTEMPELT';
           _success = true;

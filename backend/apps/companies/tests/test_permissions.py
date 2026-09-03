@@ -37,6 +37,12 @@ class CompanyScopingTests(TestCase):
         token_b, _ = Token.objects.get_or_create(user=self.user_b)
         self.client_b.credentials(HTTP_AUTHORIZATION=f'Token {token_b.key}')
 
+    def test_user_sees_only_own_company(self):
+        response = self.client_a.get('/api/companies/')
+        ids = [item['id'] for item in response.json()['results']]
+        self.assertIn(self.company_a.id, ids)
+        self.assertNotIn(self.company_b.id, ids)
+
     def test_user_sees_only_own_locations(self):
         response = self.client_a.get('/api/locations/')
         ids = [item['id'] for item in response.json()['results']]

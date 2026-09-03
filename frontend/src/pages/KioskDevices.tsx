@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from '../services/api'
+import api, { unwrapResults } from '../services/api'
 
 interface KioskDevice {
   id: number
@@ -15,7 +15,7 @@ interface KioskDevice {
 
 const fetchDevices = async (): Promise<KioskDevice[]> => {
   const res = await api.get('/kiosk-devices/')
-  return res.data.results ?? res.data
+  return unwrapResults<KioskDevice>(res.data)
 }
 
 export default function KioskDevices() {

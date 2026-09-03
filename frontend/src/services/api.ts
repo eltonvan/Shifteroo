@@ -25,4 +25,8 @@ api.interceptors.response.use(
   }
 )
 
+export function unwrapResults<T>(data: { results?: T[] } | T[]): T[] {
+  return Array.isArray(data) ? data : (data.results ?? [])
+}
+
 export default api

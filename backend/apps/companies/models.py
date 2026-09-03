@@ -2,6 +2,11 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.contrib.auth.hashers import make_password, check_password
 from django.utils import timezone
+import hashlib
+
+
+def pin_lookup_hash(company_id, raw_pin: str) -> str:
+    return hashlib.sha256(f'{company_id}:{raw_pin}'.encode()).hexdigest()
 
 
 class Company(models.Model):
@@ -46,6 +51,7 @@ class CompanyEmployeeProfile(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     pin_hash = models.CharField(max_length=128, blank=True, default='')
+    pin_lookup = models.CharField(max_length=64, blank=True, default='', db_index=True)
     pin_set_at = models.DateTimeField(null=True, blank=True)
 
     def set_pin(self, raw_pin: str):
@@ -54,6 +60,7 @@ class CompanyEmployeeProfile(models.Model):
         if len(raw_pin) < 4 or len(raw_pin) > 6:
             raise ValueError('PIN muss 4-6 Ziffern enthalten')
         self.pin_hash = make_password(raw_pin)
+        self.pin_lookup = pin_lookup_hash(self.company_id, raw_pin)
         self.pin_set_at = timezone.now()
 
     def check_pin(self, raw_pin: str) -> bool:
@@ -100,6 +107,11 @@ class TimeEntry(models.Model):
     status = models.CharField(max_length=20, choices=TIME_ENTRY_STATUS_CHOICES, default='PENDING', db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['employee', 'clock_out']),
+        ]
 
     def __str__(self):
         return f"{self.employee.user.first_name} {self.employee.user.last_name} - {self.clock_in}"
