@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     'corsheaders',
     'django_filters',
+    'drf_spectacular',
     'apps.companies',
     'apps.authentication',
     'apps.tasks',
@@ -94,6 +95,21 @@ REST_FRAMEWORK = {
         'user': '100/minute',
         'kiosk_identify': '10/minute',
         'kiosk_pair': '10/minute',
+    },
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Timeclock API',
+    'DESCRIPTION': 'Kiosk, time tracking, and task APIs',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'ENUM_NAME_OVERRIDES': {
+        'ShiftStatusEnum': 'apps.companies.models.Shift.SHIFT_STATUS_CHOICES',
+        'TimeEntryStatusEnum': 'apps.companies.models.TimeEntry.TIME_ENTRY_STATUS_CHOICES',
+        'TaskStatusEnum': 'apps.tasks.models.Task.STATUS_CHOICES',
+        'TimesheetEntryStatusEnum': 'apps.tasks.models.TimesheetEntry.STATUS_CHOICES',
+        'SubscriptionStatusEnum': 'apps.subscriptions.models.Subscription.STATUS_CHOICES',
     },
 }
 

@@ -5,10 +5,12 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from django.utils import timezone
 from .models import CompanyEmployeeProfile, TimeEntry, AuditLog, KioskDevice, DevicePairingCode
+from drf_spectacular.utils import extend_schema, OpenApiParameter
 from .serializers import (
     KioskPairInputSerializer, KioskPairResponseSerializer,
     KioskIdentifyInputSerializer, KioskIdentifyResponseSerializer,
     KioskClockInputSerializer, KioskClockResponseSerializer,
+    KioskErrorSerializer,
 )
 from apps.tasks.models import TaskAssignment
 from apps.tasks.serializers import TaskAssignmentSerializer
@@ -22,6 +24,10 @@ class KioskPairView(APIView):
     permission_classes = [AllowAny]
     throttle_classes = [KioskPairThrottle]
 
+    @extend_schema(
+        request=KioskPairInputSerializer,
+        responses={201: KioskPairResponseSerializer, 400: KioskErrorSerializer, 404: KioskErrorSerializer},
+    )
     def post(self, request):
         serializer = KioskPairInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -60,6 +66,10 @@ class KioskIdentifyView(APIView):
     permission_classes = [IsAuthenticated]
     throttle_classes = [KioskIdentifyThrottle]
 
+    @extend_schema(
+        request=KioskIdentifyInputSerializer,
+        responses={200: KioskIdentifyResponseSerializer, 401: KioskErrorSerializer},
+    )
     def post(self, request):
         serializer = KioskIdentifyInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -102,6 +112,10 @@ class KioskClockInView(APIView):
     authentication_classes = [DeviceTokenAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        request=KioskClockInputSerializer,
+        responses={201: KioskClockResponseSerializer, 400: KioskErrorSerializer, 401: KioskErrorSerializer},
+    )
     def post(self, request):
         employee, _serializer, error = _clock_employee(request)
         if error:
@@ -142,6 +156,10 @@ class KioskClockOutView(APIView):
     authentication_classes = [DeviceTokenAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        request=KioskClockInputSerializer,
+        responses={200: KioskClockResponseSerializer, 400: KioskErrorSerializer, 401: KioskErrorSerializer},
+    )
     def post(self, request):
         employee, _serializer, error = _clock_employee(request)
         if error:
@@ -177,6 +195,10 @@ class KioskTodosView(APIView):
     authentication_classes = [DeviceTokenAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        parameters=[OpenApiParameter('employee_id', int, OpenApiParameter.QUERY, required=True)],
+        responses={200: TaskAssignmentSerializer(many=True), 400: KioskErrorSerializer, 404: KioskErrorSerializer},
+    )
     def get(self, request):
         employee_id = request.query_params.get('employee_id')
         if not employee_id:

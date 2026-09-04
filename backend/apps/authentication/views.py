@@ -4,10 +4,17 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.authtoken.models import Token
 from django.contrib.auth import logout
-from django.contrib.auth.models import User
-from .serializers import UserSerializer, RegisterSerializer, LoginSerializer, ChangePasswordSerializer
+from drf_spectacular.utils import extend_schema
+from .serializers import (
+    UserSerializer, RegisterSerializer, LoginSerializer, ChangePasswordSerializer,
+    AuthTokenResponseSerializer, MessageSerializer,
+)
 
 
+@extend_schema(
+    request=RegisterSerializer,
+    responses={201: AuthTokenResponseSerializer, 400: RegisterSerializer},
+)
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def register(request):
@@ -22,6 +29,10 @@ def register(request):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+@extend_schema(
+    request=LoginSerializer,
+    responses={200: AuthTokenResponseSerializer, 400: LoginSerializer},
+)
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def login_view(request):
@@ -36,6 +47,7 @@ def login_view(request):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+@extend_schema(request=None, responses={200: MessageSerializer})
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def logout_view(request):
@@ -44,6 +56,7 @@ def logout_view(request):
     return Response({'message': 'Successfully logged out'}, status=status.HTTP_200_OK)
 
 
+@extend_schema(responses={200: UserSerializer})
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def get_user(request):
@@ -51,6 +64,10 @@ def get_user(request):
     return Response(serializer.data)
 
 
+@extend_schema(
+    request=ChangePasswordSerializer,
+    responses={200: MessageSerializer, 400: ChangePasswordSerializer},
+)
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def change_password(request):

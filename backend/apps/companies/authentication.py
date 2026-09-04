@@ -2,6 +2,7 @@ from datetime import timedelta
 from django.utils import timezone
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
+from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from .models import KioskDevice
 
 
@@ -34,4 +35,16 @@ class DeviceTokenAuthentication(BaseAuthentication):
             KioskDevice.objects.filter(pk=device.pk).update(last_seen_at=now)
 
         return (KioskDeviceUser(device), device)
+
+
+class DeviceTokenAuthenticationScheme(OpenApiAuthenticationExtension):
+    target_class = 'apps.companies.authentication.DeviceTokenAuthentication'
+    name = 'DeviceToken'
+
+    def get_security_definition(self, auto_schema):
+        return {
+            'type': 'apiKey',
+            'in': 'header',
+            'name': 'X-Device-Token',
+        }
 

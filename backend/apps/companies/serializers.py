@@ -219,6 +219,10 @@ class DevicePairingCodeSerializer(serializers.ModelSerializer):
         read_only_fields = ['company', 'code', 'created_by', 'expires_at', 'is_valid']
 
 
+class KioskErrorSerializer(serializers.Serializer):
+    error = serializers.CharField()
+
+
 class KioskDeviceSerializer(serializers.ModelSerializer):
     location_name = serializers.CharField(source='location.name', read_only=True)
 
