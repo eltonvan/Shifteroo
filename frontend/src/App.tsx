@@ -2,11 +2,13 @@ import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import ProtectedRoute from './components/ProtectedRoute'
-import Login from './pages/Login'
-import Register from './pages/Register'
+import Landing from './pages/Landing'
 
+const Login = lazy(() => import('./pages/Login'))
+const Register = lazy(() => import('./pages/Register'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Timesheets = lazy(() => import('./pages/Timesheets'))
+const Schedule = lazy(() => import('./pages/Schedule'))
 const TaskManager = lazy(() => import('./pages/TaskManager'))
 const KioskDevices = lazy(() => import('./pages/KioskDevices'))
 const KioskPairing = lazy(() => import('./pages/KioskPairing'))
@@ -26,32 +28,34 @@ function PageFallback() {
 
 function App() {
   const location = useLocation()
-  const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
+  const isPublic = location.pathname === '/' || location.pathname === '/login' || location.pathname === '/register'
 
   const routes = (
     <Suspense fallback={<PageFallback />}>
       <Routes>
+        <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/my-week" element={<ProtectedRoute><PlaceholderPage title="My Week" description="Ihre persönliche Wochenübersicht mit Arbeitszeiten und Schichten." /></ProtectedRoute>} />
-        <Route path="/roster" element={<ProtectedRoute><PlaceholderPage title="Roster List" description="Mitarbeiterliste mit allen Teammitgliedern im Überblick." /></ProtectedRoute>} />
-        <Route path="/employees" element={<ProtectedRoute><PlaceholderPage title="Employee Profiles" description="Mitarbeiterprofile mit Verträgen und Qualifikationen." /></ProtectedRoute>} />
-        <Route path="/wages" element={<ProtectedRoute><PlaceholderPage title="Wages" description="Lohn- und Gehaltsübersicht aller Mitarbeiter." /></ProtectedRoute>} />
-        <Route path="/contracts" element={<ProtectedRoute><PlaceholderPage title="Contract Types" description="Verwaltung von Vertragstypen (Minijob, Vollzeit, Teilzeit)." /></ProtectedRoute>} />
-        <Route path="/schedule" element={<ProtectedRoute><PlaceholderPage title="Schedule" description="Wöchentliche Schichtplan-Matrix." /></ProtectedRoute>} />
-        <Route path="/time-off" element={<ProtectedRoute><PlaceholderPage title="Time Off" description="Urlaubsanträge und Abwesenheitsverwaltung." /></ProtectedRoute>} />
-        <Route path="/my-availability" element={<ProtectedRoute><PlaceholderPage title="My Availability" description="Ihre bevorzugten Arbeitszeiten." /></ProtectedRoute>} />
-        <Route path="/team-availability" element={<ProtectedRoute><PlaceholderPage title="Team Availability" description="Team-Verfügbarkeit aus Managementsicht." /></ProtectedRoute>} />
+        <Route path="/schedules" element={<ProtectedRoute><Schedule /></ProtectedRoute>} />
+        <Route path="/my-week" element={<ProtectedRoute><PlaceholderPage title="My Week" description="Ihre persönliche Wochenübersicht." /></ProtectedRoute>} />
+        <Route path="/roster" element={<ProtectedRoute><PlaceholderPage title="Roster List" description="Mitarbeiterliste." /></ProtectedRoute>} />
+        <Route path="/employees" element={<ProtectedRoute><PlaceholderPage title="Employee Profiles" description="Mitarbeiterprofile." /></ProtectedRoute>} />
+        <Route path="/wages" element={<ProtectedRoute><PlaceholderPage title="Wages" description="Lohn- und Gehaltsübersicht." /></ProtectedRoute>} />
+        <Route path="/contracts" element={<ProtectedRoute><PlaceholderPage title="Contract Types" description="Vertragstypen." /></ProtectedRoute>} />
+        <Route path="/schedule" element={<ProtectedRoute><PlaceholderPage title="Schedule" description="Schichtplan-Matrix." /></ProtectedRoute>} />
+        <Route path="/time-off" element={<ProtectedRoute><PlaceholderPage title="Time Off" description="Urlaubsanträge." /></ProtectedRoute>} />
+        <Route path="/my-availability" element={<ProtectedRoute><PlaceholderPage title="My Availability" description="Bevorzugte Arbeitszeiten." /></ProtectedRoute>} />
+        <Route path="/team-availability" element={<ProtectedRoute><PlaceholderPage title="Team Availability" description="Team-Verfügbarkeit." /></ProtectedRoute>} />
         <Route path="/timesheets" element={<ProtectedRoute><Timesheets /></ProtectedRoute>} />
-        <Route path="/hire" element={<ProtectedRoute><PlaceholderPage title="Hire" description="Stellenausschreibungen und Bewerberverfolgung." /></ProtectedRoute>} />
+        <Route path="/hire" element={<ProtectedRoute><PlaceholderPage title="Hire" description="Stellenausschreibungen." /></ProtectedRoute>} />
         <Route path="/documents" element={<ProtectedRoute><HRDocuments /></ProtectedRoute>} />
         <Route path="/onboarding" element={<ProtectedRoute><HROnboarding /></ProtectedRoute>} />
         <Route path="/retirement" element={<ProtectedRoute><HRRetirement /></ProtectedRoute>} />
         <Route path="/health-insurance" element={<ProtectedRoute><HRHealthInsurance /></ProtectedRoute>} />
         <Route path="/task-manager" element={<ProtectedRoute><TaskManager /></ProtectedRoute>} />
-        <Route path="/manager-log" element={<ProtectedRoute><PlaceholderPage title="Manager Log" description="Tägliche Manager-Notizen mit Wetter- und Umsatzprotokollen." /></ProtectedRoute>} />
-        <Route path="/reports" element={<ProtectedRoute><PlaceholderPage title="Reports" description="Arbeitskostenberichte und Anwesenheitskennzahlen." /></ProtectedRoute>} />
+        <Route path="/manager-log" element={<ProtectedRoute><PlaceholderPage title="Manager Log" description="Tägliche Manager-Notizen." /></ProtectedRoute>} />
+        <Route path="/reports" element={<ProtectedRoute><PlaceholderPage title="Reports" description="Arbeitskostenberichte." /></ProtectedRoute>} />
         <Route path="/kiosk/devices" element={<ProtectedRoute><KioskDevices /></ProtectedRoute>} />
         <Route path="/kiosk/pairing" element={<ProtectedRoute><KioskPairing /></ProtectedRoute>} />
         <Route path="/todo-templates" element={<ProtectedRoute><TodoTemplates /></ProtectedRoute>} />
@@ -60,12 +64,12 @@ function App() {
           <Route path="*" element={<SettingsForm />} />
           <Route index element={<Navigate to="location/basic-info" replace />} />
         </Route>
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
   )
 
-  if (isAuthPage) {
+  if (isPublic) {
     return <div className="min-h-screen" style={{ backgroundColor: '#F9F9F7' }}>{routes}</div>
   }
 

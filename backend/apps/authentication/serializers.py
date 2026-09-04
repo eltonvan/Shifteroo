@@ -61,7 +61,28 @@ class ChangePasswordSerializer(serializers.Serializer):
 class AuthTokenResponseSerializer(serializers.Serializer):
     token = serializers.CharField()
     user = UserSerializer()
+    must_change_password = serializers.BooleanField(required=False)
 
 
 class MessageSerializer(serializers.Serializer):
     message = serializers.CharField()
+
+
+class ForcePasswordResetSerializer(serializers.Serializer):
+    new_password = serializers.CharField(write_only=True, validators=[validate_password])
+    new_password_confirm = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        if attrs['new_password'] != attrs['new_password_confirm']:
+            raise serializers.ValidationError("Passwords don't match")
+        return attrs
+
+    def save(self, **kwargs):
+        user = self.context['request'].user
+        user.set_password(self.validated_data['new_password'])
+        user.save(update_fields=['password'])
+        profile = getattr(user, 'company_employeeprofile', None)
+        if profile:
+            profile.must_change_password = False
+            profile.save(update_fields=['must_change_password'])
+        return user

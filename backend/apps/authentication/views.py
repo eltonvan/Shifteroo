@@ -7,7 +7,7 @@ from django.contrib.auth import logout
 from drf_spectacular.utils import extend_schema
 from .serializers import (
     UserSerializer, RegisterSerializer, LoginSerializer, ChangePasswordSerializer,
-    AuthTokenResponseSerializer, MessageSerializer,
+    AuthTokenResponseSerializer, MessageSerializer, ForcePasswordResetSerializer,
 )
 
 
@@ -40,9 +40,11 @@ def login_view(request):
     if serializer.is_valid():
         user = serializer.validated_data['user']
         token, created = Token.objects.get_or_create(user=user)
+        profile = getattr(user, 'company_employeeprofile', None)
         return Response({
             'token': token.key,
-            'user': UserSerializer(user).data
+            'user': UserSerializer(user).data,
+            'must_change_password': profile.must_change_password if profile else False,
         })
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -72,6 +74,20 @@ def get_user(request):
 @permission_classes([IsAuthenticated])
 def change_password(request):
     serializer = ChangePasswordSerializer(data=request.data, context={'request': request})
+    if serializer.is_valid():
+        serializer.save()
+        return Response({'message': 'Password changed successfully'}, status=status.HTTP_200_OK)
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+@extend_schema(
+    request=ForcePasswordResetSerializer,
+    responses={200: MessageSerializer, 400: ForcePasswordResetSerializer},
+)
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def force_change_password(request):
+    serializer = ForcePasswordResetSerializer(data=request.data, context={'request': request})
     if serializer.is_valid():
         serializer.save()
         return Response({'message': 'Password changed successfully'}, status=status.HTTP_200_OK)

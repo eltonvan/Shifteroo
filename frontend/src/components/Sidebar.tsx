@@ -57,7 +57,7 @@ const Sidebar = () => {
       title: 'Shifts',
       icon: '📅',
       items: [
-        { path: '/schedule', title: 'Schedule' },
+        { path: '/schedules', title: 'Dienstplan' },
         { path: '/time-off', title: 'Time Off' },
         { path: '/my-availability', title: 'My Availability' },
         { path: '/team-availability', title: 'Team Availability' },
@@ -177,12 +177,9 @@ const Sidebar = () => {
       <div className="p-4 border-b">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <div className="bg-green-600 text-white p-2 rounded-lg font-bold text-sm">TC</div>
-            <span className="font-bold text-gray-800">TimeClock</span>
+            <div className="bg-green-600 text-white p-2 rounded-lg font-bold text-sm">S</div>
+            <span className="font-bold text-gray-800">Shifteroo</span>
           </div>
-          <select className="text-xs border rounded px-2 py-1 bg-gray-50 text-gray-600">
-            <option>Nhe</option>
-          </select>
         </div>
       </div>
 

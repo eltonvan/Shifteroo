@@ -94,6 +94,35 @@ paths:
           description: ''
         '400':
           description: No response body
+  /api/auth/force-change-password/:
+    post:
+      operationId: auth_force_change_password_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForcePasswordResetRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ForcePasswordResetRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ForcePasswordResetRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+          description: ''
+        '400':
+          description: No response body
   /api/auth/login/:
     post:
       operationId: auth_login_create
@@ -2852,6 +2881,8 @@ components:
           type: string
         user:
           $ref: '#/components/schemas/User'
+        must_change_password:
+          type: boolean
       required:
       - token
       - user
@@ -3082,6 +3113,20 @@ components:
           nullable: true
       required:
       - location
+    ForcePasswordResetRequest:
+      type: object
+      properties:
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        new_password_confirm:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - new_password
+      - new_password_confirm
     FrequencyEnum:
       enum:
       - DAILY

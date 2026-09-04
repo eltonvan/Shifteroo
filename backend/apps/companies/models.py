@@ -60,6 +60,7 @@ class CompanyEmployeeProfile(models.Model):
     pin_hash = models.CharField(max_length=128, blank=True, default='')
     pin_lookup = models.CharField(max_length=64, blank=True, default='', db_index=True)
     pin_set_at = models.DateTimeField(null=True, blank=True)
+    must_change_password = models.BooleanField(default=False)
 
     def set_pin(self, raw_pin: str):
         if not raw_pin or not raw_pin.isdigit():
