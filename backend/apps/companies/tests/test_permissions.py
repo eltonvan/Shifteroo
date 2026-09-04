@@ -6,6 +6,7 @@ from .factory import (
     create_location, create_employee_profile,
 )
 from rest_framework.authtoken.models import Token
+from apps.tasks.models import Task
 
 
 class CompanyScopingTests(TestCase):
@@ -86,6 +87,18 @@ class CompanyScopingTests(TestCase):
             'clock_out': '2026-07-24T17:00:00Z',
         }, format='json')
         self.assertIn(response.status_code, [400, 403, 404])
+
+    def test_user_cannot_create_task_for_other_company(self):
+        """User from company B cannot assign a task to company A's employee."""
+        response = self.client_b.post('/api/tasks/', {
+            'title': 'Cross-company task',
+            'assigned_to_id': self.profile_a.id,
+            'frequency': 'DAILY',
+        }, format='json')
+        self.assertIn(response.status_code, [400, 403])
+        self.assertFalse(
+            Task.objects.filter(title='Cross-company task').exists()
+        )
 
 
 class UnauthenticatedAccessTests(TestCase):

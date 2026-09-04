@@ -5,11 +5,17 @@ class IsCompanyMember(permissions.BasePermission):
     def has_permission(self, request, view):
         if not request.user or not request.user.is_authenticated:
             return False
+        if getattr(request.user, 'is_superuser', False):
+            return True
         if getattr(request.user, 'is_staff', False):
             return True
         return getattr(request.user, 'company_employeeprofile', None) is not None
 
     def has_object_permission(self, request, view, obj):
+        if getattr(request.user, 'is_superuser', False):
+            return True
+        if getattr(request.user, 'is_staff', False):
+            return True
         if hasattr(obj, 'company'):
             company = obj.company
         elif hasattr(obj, 'employee') and hasattr(obj.employee, 'company'):

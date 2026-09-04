@@ -17,6 +17,14 @@ class TaskSerializer(serializers.ModelSerializer):
         fields = '__all__'
         read_only_fields = ('created_by', 'created_at', 'updated_at')
 
+    def validate_assigned_to_id(self, value):
+        request = self.context.get('request')
+        if request and hasattr(request.user, 'company_employeeprofile'):
+            user_company = request.user.company_employeeprofile.company
+            if value.company != user_company:
+                raise serializers.ValidationError('Mitarbeiter gehört nicht zu Ihrem Unternehmen')
+        return value
+
 
 class TaskTemplateItemSerializer(serializers.ModelSerializer):
     class Meta:
@@ -56,6 +64,14 @@ class TaskAssignmentSerializer(serializers.ModelSerializer):
         fields = ['id', 'employee', 'employee_id', 'template', 'template_name', 'assigned_by', 'assigned_at', 'time_entry', 'is_completed', 'completed_at', 'items']
         read_only_fields = ('assigned_by', 'assigned_at')
 
+    def validate_employee_id(self, value):
+        request = self.context.get('request')
+        if request and hasattr(request.user, 'company_employeeprofile'):
+            user_company = request.user.company_employeeprofile.company
+            if value.company != user_company:
+                raise serializers.ValidationError('Mitarbeiter gehört nicht zu Ihrem Unternehmen')
+        return value
+
 
 class TimesheetEntrySerializer(serializers.ModelSerializer):
     employee = CompanyEmployeeProfileSerializer(read_only=True)
@@ -69,6 +85,14 @@ class TimesheetEntrySerializer(serializers.ModelSerializer):
         model = TimesheetEntry
         fields = '__all__'
         read_only_fields = ('created_at', 'updated_at')
+
+    def validate_employee_id(self, value):
+        request = self.context.get('request')
+        if request and hasattr(request.user, 'company_employeeprofile'):
+            user_company = request.user.company_employeeprofile.company
+            if value.company != user_company:
+                raise serializers.ValidationError('Mitarbeiter gehört nicht zu Ihrem Unternehmen')
+        return value
 
 
 class TimeCardSerializer(serializers.ModelSerializer):

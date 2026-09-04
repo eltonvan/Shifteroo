@@ -27,6 +27,7 @@ class CompanyEmployeeProfileSerializer(serializers.ModelSerializer):
     )
     location_name = serializers.CharField(source='location.name', read_only=True)
     contract_type_display = serializers.CharField(source='get_contract_type_display', read_only=True)
+    role_display = serializers.CharField(source='get_role_display', read_only=True)
 
     pin = serializers.CharField(write_only=True, required=False, allow_blank=True)
 
@@ -34,7 +35,7 @@ class CompanyEmployeeProfileSerializer(serializers.ModelSerializer):
         model = CompanyEmployeeProfile
         fields = [
             'id', 'user', 'user_id', 'company', 'location', 'location_name',
-            'contract_type', 'contract_type_display', 'max_hours_per_week',
+            'role', 'role_display', 'contract_type', 'contract_type_display', 'max_hours_per_week',
             'hourly_wage', 'minijob_monthly_cap', 'pin', 'pin_set_at',
             'created_at', 'updated_at',
         ]

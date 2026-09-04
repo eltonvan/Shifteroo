@@ -40,9 +40,16 @@ class CompanyEmployeeProfile(models.Model):
         ('MINIJOB', 'Minijob'),
     ]
 
+    ROLES = [
+        ('OWNER', 'Owner / Admin'),
+        ('SUPERVISOR', 'Supervisor'),
+        ('EMPLOYEE', 'Employee'),
+    ]
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='company_employeeprofile')
     company = models.ForeignKey(Company, on_delete=models.CASCADE)
     location = models.ForeignKey(Location, on_delete=models.CASCADE)
+    role = models.CharField(max_length=20, choices=ROLES, default='EMPLOYEE')
     contract_type = models.CharField(max_length=20, choices=CONTRACT_TYPES)
     max_hours_per_week = models.FloatField(default=40.0)
     hourly_wage = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)

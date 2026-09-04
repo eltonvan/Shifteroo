@@ -70,6 +70,8 @@ class ShiftViewSet(viewsets.ModelViewSet):
     ordering_fields = ['start_time', 'end_time', 'status']
 
     def get_queryset(self):
+        if getattr(self.request.user, 'is_staff', False):
+            return Shift.objects.all().select_related('employee__user', 'location')
         company = get_user_company(self.request)
         if company:
             return Shift.objects.filter(
@@ -86,6 +88,8 @@ class TimeEntryViewSet(viewsets.ModelViewSet):
     ordering_fields = ['clock_in', 'clock_out', 'status']
 
     def get_queryset(self):
+        if getattr(self.request.user, 'is_staff', False):
+            return TimeEntry.objects.all().select_related('employee__user', 'shift', 'approved_by')
         company = get_user_company(self.request)
         if company:
             return TimeEntry.objects.filter(
@@ -129,6 +133,8 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated, IsCompanyMember]
 
     def get_queryset(self):
+        if getattr(self.request.user, 'is_staff', False):
+            return AuditLog.objects.all().select_related('time_entry', 'changed_by').order_by('-timestamp')
         company = get_user_company(self.request)
         if company:
             return AuditLog.objects.filter(
@@ -147,6 +153,8 @@ class DevicePairingCodeViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsCompanyMember]
 
     def get_queryset(self):
+        if getattr(self.request.user, 'is_staff', False):
+            return DevicePairingCode.objects.all().select_related('location', 'created_by')
         company = get_user_company(self.request)
         if company:
             return DevicePairingCode.objects.filter(company=company).select_related('location', 'created_by')
@@ -167,6 +175,8 @@ class KioskDeviceViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated, IsCompanyMember]
 
     def get_queryset(self):
+        if getattr(self.request.user, 'is_staff', False):
+            return KioskDevice.objects.all().select_related('location')
         company = get_user_company(self.request)
         if company:
             return KioskDevice.objects.filter(company=company).select_related('location')

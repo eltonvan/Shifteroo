@@ -11,12 +11,18 @@ from apps.companies.permissions import IsCompanyMember
 from apps.companies.utils import get_user_company
 
 
+def _is_staff(request):
+    return getattr(request.user, 'is_staff', False)
+
+
 class TaskViewSet(viewsets.ModelViewSet):
     serializer_class = TaskSerializer
     permission_classes = [IsAuthenticated, IsCompanyMember]
     filterset_fields = ['status', 'assigned_to', 'frequency']
 
     def get_queryset(self):
+        if _is_staff(self.request):
+            return Task.objects.all().select_related('assigned_to__user', 'created_by').order_by('-created_at')
         company = get_user_company(self.request)
         if company:
             return Task.objects.filter(
@@ -33,6 +39,8 @@ class TaskTemplateViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsCompanyMember]
 
     def get_queryset(self):
+        if _is_staff(self.request):
+            return TaskTemplate.objects.all().prefetch_related('items').order_by('name')
         company = get_user_company(self.request)
         if company:
             return TaskTemplate.objects.filter(company=company).prefetch_related('items').order_by('name')
@@ -48,6 +56,8 @@ class TaskTemplateItemViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsCompanyMember]
 
     def get_queryset(self):
+        if _is_staff(self.request):
+            return TaskTemplateItem.objects.all().select_related('template')
         company = get_user_company(self.request)
         if company:
             return TaskTemplateItem.objects.filter(template__company=company).select_related('template')
@@ -66,6 +76,8 @@ class TaskAssignmentViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsCompanyMember]
 
     def get_queryset(self):
+        if _is_staff(self.request):
+            return TaskAssignment.objects.all().select_related('employee__user', 'template', 'assigned_by').prefetch_related('items').order_by('-assigned_at')
         company = get_user_company(self.request)
         if company:
             return TaskAssignment.objects.filter(
@@ -89,6 +101,8 @@ class TaskAssignmentItemViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsCompanyMember]
 
     def get_queryset(self):
+        if _is_staff(self.request):
+            return TaskAssignmentItem.objects.all().select_related('assignment')
         company = get_user_company(self.request)
         if company:
             return TaskAssignmentItem.objects.filter(
@@ -103,6 +117,8 @@ class TimesheetEntryViewSet(viewsets.ModelViewSet):
     filterset_fields = ['status', 'employee', 'week_start_date']
 
     def get_queryset(self):
+        if _is_staff(self.request):
+            return TimesheetEntry.objects.all().select_related('employee__user').order_by('-week_start_date')
         company = get_user_company(self.request)
         if company:
             return TimesheetEntry.objects.filter(
@@ -117,6 +133,8 @@ class TimeCardViewSet(viewsets.ModelViewSet):
     filterset_fields = ['employee', 'date', 'timesheet_entry']
 
     def get_queryset(self):
+        if _is_staff(self.request):
+            return TimeCard.objects.all().select_related('employee__user', 'timesheet_entry').order_by('-date')
         company = get_user_company(self.request)
         if company:
             return TimeCard.objects.filter(
