@@ -104,6 +104,9 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'Kiosk, time tracking, and task APIs',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
+    'SCHEMA_PATH_PREFIX': '/api/',
+    'COMPONENT_SPLIT_REQUEST': True,
+    'SERVERS': [{'url': 'http://localhost:8000', 'description': 'Local development'}],
     'ENUM_NAME_OVERRIDES': {
         'ShiftStatusEnum': 'apps.companies.models.Shift.SHIFT_STATUS_CHOICES',
         'TimeEntryStatusEnum': 'apps.companies.models.TimeEntry.TIME_ENTRY_STATUS_CHOICES',
