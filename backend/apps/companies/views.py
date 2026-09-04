@@ -18,8 +18,24 @@ from .serializers import (
 )
 from .permissions import IsCompanyMember
 from .utils import get_user_company
+from .tenant import get_current_company
 import secrets
 import string
+
+
+_COMPANY_ID_PARAM = OpenApiParameter(
+    'company_id', int, OpenApiParameter.QUERY, required=False,
+    description='Superuser only: ID of tenant company to masquerade as.',
+)
+
+
+def _resolve_queryset(request, base_qs, company_filter):
+    company = get_current_company(request)
+    if company:
+        return company_filter(company)
+    if getattr(request.user, 'is_superuser', False) or getattr(request.user, 'is_staff', False):
+        return base_qs
+    return base_qs.none()
 
 
 class CompanyViewSet(viewsets.ModelViewSet):
@@ -28,7 +44,7 @@ class CompanyViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        if getattr(user, 'is_staff', False):
+        if getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False):
             return Company.objects.all()
         company = get_user_company(self.request)
         if company:
@@ -36,7 +52,7 @@ class CompanyViewSet(viewsets.ModelViewSet):
         return Company.objects.none()
 
     def perform_create(self, serializer):
-        if not getattr(self.request.user, 'is_staff', False):
+        if not getattr(self.request.user, 'is_staff', False) and not getattr(self.request.user, 'is_superuser', False):
             raise PermissionDenied('Nur Administratoren können Unternehmen anlegen')
         serializer.save()
 
@@ -45,28 +61,32 @@ class LocationViewSet(viewsets.ModelViewSet):
     serializer_class = LocationSerializer
     permission_classes = [IsAuthenticated, IsCompanyMember]
 
+    @extend_schema(parameters=[_COMPANY_ID_PARAM])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
     def get_queryset(self):
-        company = get_user_company(self.request)
-        if company:
-            return Location.objects.filter(company=company).select_related('company')
-        if getattr(self.request.user, 'is_staff', False):
-            return Location.objects.all().select_related('company')
-        return Location.objects.none()
+        return _resolve_queryset(
+            self.request,
+            Location.objects.all().select_related('company'),
+            lambda c: Location.objects.filter(company=c).select_related('company'),
+        )
 
 
 class CompanyEmployeeProfileViewSet(viewsets.ModelViewSet):
     serializer_class = CompanyEmployeeProfileSerializer
     permission_classes = [IsAuthenticated, IsCompanyMember]
 
+    @extend_schema(parameters=[_COMPANY_ID_PARAM])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
     def get_queryset(self):
-        company = get_user_company(self.request)
-        if company:
-            return CompanyEmployeeProfile.objects.filter(
-                company=company
-            ).select_related('user', 'location', 'company')
-        if getattr(self.request.user, 'is_staff', False):
-            return CompanyEmployeeProfile.objects.all().select_related('user', 'location', 'company')
-        return CompanyEmployeeProfile.objects.none()
+        return _resolve_queryset(
+            self.request,
+            CompanyEmployeeProfile.objects.all().select_related('user', 'location', 'company'),
+            lambda c: CompanyEmployeeProfile.objects.filter(company=c).select_related('user', 'location', 'company'),
+        )
 
 
 class ShiftViewSet(viewsets.ModelViewSet):
@@ -76,15 +96,16 @@ class ShiftViewSet(viewsets.ModelViewSet):
     search_fields = ['employee__user__first_name', 'employee__user__last_name']
     ordering_fields = ['start_time', 'end_time', 'status']
 
+    @extend_schema(parameters=[_COMPANY_ID_PARAM])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
     def get_queryset(self):
-        if getattr(self.request.user, 'is_staff', False):
-            return Shift.objects.all().select_related('employee__user', 'location')
-        company = get_user_company(self.request)
-        if company:
-            return Shift.objects.filter(
-                employee__company=company
-            ).select_related('employee__user', 'location')
-        return Shift.objects.none()
+        return _resolve_queryset(
+            self.request,
+            Shift.objects.all().select_related('employee__user', 'location'),
+            lambda c: Shift.objects.filter(employee__company=c).select_related('employee__user', 'location'),
+        )
 
 
 class TimeEntryViewSet(viewsets.ModelViewSet):
@@ -94,15 +115,16 @@ class TimeEntryViewSet(viewsets.ModelViewSet):
     search_fields = ['employee__user__first_name', 'employee__user__last_name']
     ordering_fields = ['clock_in', 'clock_out', 'status']
 
+    @extend_schema(parameters=[_COMPANY_ID_PARAM])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
     def get_queryset(self):
-        if getattr(self.request.user, 'is_staff', False):
-            return TimeEntry.objects.all().select_related('employee__user', 'shift', 'approved_by')
-        company = get_user_company(self.request)
-        if company:
-            return TimeEntry.objects.filter(
-                employee__company=company
-            ).select_related('employee__user', 'shift', 'approved_by')
-        return TimeEntry.objects.none()
+        return _resolve_queryset(
+            self.request,
+            TimeEntry.objects.all().select_related('employee__user', 'shift', 'approved_by'),
+            lambda c: TimeEntry.objects.filter(employee__company=c).select_related('employee__user', 'shift', 'approved_by'),
+        )
 
     def perform_create(self, serializer):
         instance = serializer.save()
@@ -139,15 +161,12 @@ class TimeEntryViewSet(viewsets.ModelViewSet):
             OpenApiParameter('date_from', str, OpenApiParameter.QUERY, description='YYYY-MM-DD'),
             OpenApiParameter('date_to', str, OpenApiParameter.QUERY, description='YYYY-MM-DD'),
             OpenApiParameter('employee_id', int, OpenApiParameter.QUERY, required=False),
+            _COMPANY_ID_PARAM,
         ],
         responses={200: None},
     )
     @action(detail=False, methods=['get'])
     def compliance(self, request):
-        company = get_user_company(request)
-        if not company and not getattr(request.user, 'is_staff', False):
-            return Response([])
-
         qs = self.get_queryset().filter(clock_in__isnull=False)
         date_from = request.query_params.get('date_from')
         date_to = request.query_params.get('date_to')
@@ -223,15 +242,12 @@ class TimeEntryViewSet(viewsets.ModelViewSet):
         parameters=[
             OpenApiParameter('date_from', str, OpenApiParameter.QUERY, description='YYYY-MM-DD'),
             OpenApiParameter('date_to', str, OpenApiParameter.QUERY, description='YYYY-MM-DD'),
+            _COMPANY_ID_PARAM,
         ],
         responses={200: None},
     )
     @action(detail=False, methods=['get'])
     def summary(self, request):
-        company = get_user_company(request)
-        if not company and not getattr(request.user, 'is_staff', False):
-            return Response([])
-
         qs = self.get_queryset()
         date_from = request.query_params.get('date_from')
         date_to = request.query_params.get('date_to')
@@ -278,15 +294,18 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = AuditLogSerializer
     permission_classes = [IsAuthenticated, IsCompanyMember]
 
+    @extend_schema(parameters=[_COMPANY_ID_PARAM])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
     def get_queryset(self):
-        if getattr(self.request.user, 'is_staff', False):
-            return AuditLog.objects.all().select_related('time_entry', 'changed_by').order_by('-timestamp')
-        company = get_user_company(self.request)
-        if company:
-            return AuditLog.objects.filter(
-                time_entry__employee__company=company
-            ).select_related('time_entry', 'changed_by').order_by('-timestamp')
-        return AuditLog.objects.none()
+        return _resolve_queryset(
+            self.request,
+            AuditLog.objects.all().select_related('time_entry', 'changed_by').order_by('-timestamp'),
+            lambda c: AuditLog.objects.filter(
+                time_entry__employee__company=c
+            ).select_related('time_entry', 'changed_by').order_by('-timestamp'),
+        )
 
 
 def generate_pairing_code():
@@ -298,13 +317,16 @@ class DevicePairingCodeViewSet(viewsets.ModelViewSet):
     serializer_class = DevicePairingCodeSerializer
     permission_classes = [IsAuthenticated, IsCompanyMember]
 
+    @extend_schema(parameters=[_COMPANY_ID_PARAM])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
     def get_queryset(self):
-        if getattr(self.request.user, 'is_staff', False):
-            return DevicePairingCode.objects.all().select_related('location', 'created_by')
-        company = get_user_company(self.request)
-        if company:
-            return DevicePairingCode.objects.filter(company=company).select_related('location', 'created_by')
-        return DevicePairingCode.objects.none()
+        return _resolve_queryset(
+            self.request,
+            DevicePairingCode.objects.all().select_related('location', 'created_by'),
+            lambda c: DevicePairingCode.objects.filter(company=c).select_related('location', 'created_by'),
+        )
 
     def perform_create(self, serializer):
         company = get_user_company(self.request)
@@ -320,10 +342,13 @@ class KioskDeviceViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = KioskDeviceSerializer
     permission_classes = [IsAuthenticated, IsCompanyMember]
 
+    @extend_schema(parameters=[_COMPANY_ID_PARAM])
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
     def get_queryset(self):
-        if getattr(self.request.user, 'is_staff', False):
-            return KioskDevice.objects.all().select_related('location')
-        company = get_user_company(self.request)
-        if company:
-            return KioskDevice.objects.filter(company=company).select_related('location')
-        return KioskDevice.objects.none()
+        return _resolve_queryset(
+            self.request,
+            KioskDevice.objects.all().select_related('location'),
+            lambda c: KioskDevice.objects.filter(company=c).select_related('location'),
+        )

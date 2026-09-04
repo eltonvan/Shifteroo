@@ -8,6 +8,11 @@ paths:
     get:
       operationId: auditlogs_list
       parameters:
+      - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
       - name: ordering
         required: false
         in: query
@@ -359,6 +364,11 @@ paths:
     get:
       operationId: employees_list
       parameters:
+      - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
       - name: ordering
         required: false
         in: query
@@ -523,6 +533,11 @@ paths:
     get:
       operationId: kiosk_devices_list
       parameters:
+      - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
       - name: ordering
         required: false
         in: query
@@ -759,6 +774,11 @@ paths:
     get:
       operationId: locations_list
       parameters:
+      - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
       - name: ordering
         required: false
         in: query
@@ -923,6 +943,11 @@ paths:
     get:
       operationId: pairing_codes_list
       parameters:
+      - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
       - name: ordering
         required: false
         in: query
@@ -1087,6 +1112,11 @@ paths:
     get:
       operationId: shifts_list
       parameters:
+      - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
       - in: query
         name: employee
         schema:
@@ -1279,6 +1309,11 @@ paths:
     get:
       operationId: task_assignment_items_list
       parameters:
+      - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
       - name: ordering
         required: false
         in: query
@@ -1443,6 +1478,11 @@ paths:
     get:
       operationId: task_assignments_list
       parameters:
+      - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
       - name: ordering
         required: false
         in: query
@@ -1607,6 +1647,11 @@ paths:
     get:
       operationId: task_template_items_list
       parameters:
+      - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
       - name: ordering
         required: false
         in: query
@@ -1771,6 +1816,11 @@ paths:
     get:
       operationId: task_templates_list
       parameters:
+      - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
       - name: ordering
         required: false
         in: query
@@ -1939,6 +1989,11 @@ paths:
         name: assigned_to
         schema:
           type: integer
+      - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
       - in: query
         name: frequency
         schema:
@@ -2128,6 +2183,11 @@ paths:
       operationId: time_cards_list
       parameters:
       - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
+      - in: query
         name: date
         schema:
           type: string
@@ -2315,6 +2375,11 @@ paths:
           type: string
           format: date-time
       - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
+      - in: query
         name: employee
         schema:
           type: integer
@@ -2495,6 +2560,11 @@ paths:
       operationId: timeentries_compliance_retrieve
       parameters:
       - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
+      - in: query
         name: date_from
         schema:
           type: string
@@ -2521,6 +2591,11 @@ paths:
       operationId: timeentries_summary_retrieve
       parameters:
       - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
+      - in: query
         name: date_from
         schema:
           type: string
@@ -2542,6 +2617,11 @@ paths:
     get:
       operationId: timesheet_entries_list
       parameters:
+      - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
       - in: query
         name: employee
         schema:
