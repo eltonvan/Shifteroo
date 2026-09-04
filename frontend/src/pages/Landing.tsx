@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import SocialLogin from '../components/SocialLogin'
+import Captcha from '../components/Captcha'
 
 const FEATURES = [
   {
@@ -450,6 +452,8 @@ export default function Landing() {
               </button>
             </div>
 
+            <SocialLogin />
+
             {showAuth === 'login' ? (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
@@ -473,6 +477,7 @@ export default function Landing() {
                   />
                 </div>
                 {loginError && <p className="text-red-500 text-sm">{loginError}</p>}
+                <Captcha />
                 <button
                   type="submit"
                   disabled={loading}
@@ -548,6 +553,7 @@ export default function Landing() {
                   </div>
                 </div>
                 {regError && <p className="text-red-500 text-sm">{regError}</p>}
+                <Captcha />
                 <button
                   type="submit"
                   disabled={loading}
