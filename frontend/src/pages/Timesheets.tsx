@@ -88,7 +88,7 @@ export default function Timesheets() {
   const statusBadge = (s: string) => {
     const colors: Record<string, string> = {
       PENDING: 'bg-yellow-100 text-yellow-700',
-      APPROVED: 'bg-green-100 text-green-700',
+      APPROVED: 'bg-lilac-100 text-lilac-800',
       FLAGGED: 'bg-red-100 text-red-700',
     }
     return (
@@ -111,7 +111,7 @@ export default function Timesheets() {
                 onClick={() => setActiveTab(tab)}
                 className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                   activeTab === tab
-                    ? 'border-green-600 text-green-600'
+                    ? 'border-lilac-800 text-lilac-800'
                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                 }`}
               >
@@ -128,7 +128,7 @@ export default function Timesheets() {
             type="date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
+            className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
           />
           <span className="text-gray-400 text-sm">—</span>
           <input
@@ -136,7 +136,7 @@ export default function Timesheets() {
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
             placeholder="End date"
-            className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
+            className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
           />
           <button
             onClick={() => { setDateTo('') }}
@@ -149,13 +149,13 @@ export default function Timesheets() {
         <div className="flex gap-2">
           <button
             onClick={() => setFilterFlagged(false)}
-            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${!filterFlagged ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${!filterFlagged ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
           >
             All ({entries.length})
           </button>
           <button
             onClick={() => setFilterFlagged(true)}
-            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${filterFlagged ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${filterFlagged ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
           >
             Needs review ({entries.filter((e) => e.status === 'FLAGGED').length})
           </button>
@@ -185,7 +185,7 @@ export default function Timesheets() {
                   <tr key={entry.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="bg-green-100 rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold text-green-600">
+                        <div className="bg-lilac-100 rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold text-lilac-800">
                           {initial(name)}
                         </div>
                         <span className="font-medium text-gray-800">{name}</span>
@@ -204,7 +204,7 @@ export default function Timesheets() {
                           <button
                             onClick={() => approveMut.mutate(entry.id)}
                             disabled={approveMut.isPending}
-                            className="text-green-600 hover:text-green-800 text-xs font-medium disabled:opacity-50"
+                            className="text-lilac-800 hover:text-lilac-800 text-xs font-medium disabled:opacity-50"
                           >
                             Approve
                           </button>
@@ -247,7 +247,7 @@ export default function Timesheets() {
         </div>
         <div>
           <span className="text-gray-400">Approved:</span>{' '}
-          <span className="font-medium text-green-600">{filtered.filter((e) => e.status === 'APPROVED').length}</span>
+          <span className="font-medium text-lilac-800">{filtered.filter((e) => e.status === 'APPROVED').length}</span>
         </div>
         <div>
           <span className="text-gray-400">Flagged:</span>{' '}
@@ -255,7 +255,7 @@ export default function Timesheets() {
         </div>
         <div>
           <span className="text-gray-400">Total hours:</span>{' '}
-          <span className="font-medium text-green-600">{totalHours.toFixed(1)}</span>
+          <span className="font-medium text-lilac-800">{totalHours.toFixed(1)}</span>
         </div>
         <div>
           <span className="text-gray-400">Total breaks:</span>{' '}

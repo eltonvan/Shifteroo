@@ -7,24 +7,32 @@ export default {
   theme: {
     extend: {
       colors: {
-        green: {
-          50: '#F9F9F7',
-          100: '#CCE3DA',
-          400: '#929B1A',
-          600: '#0B6C00',
-          900: '#0B6C00',
+        blackish: '#212121',
+        lilac: {
+          0: '#FFFFFF',
+          50: '#ECE7F2',
+          100: '#EDE6F6',
+          200: '#D1BAD8',
+          300: '#C1B8CF',
+          400: '#AF9CCC',
+          500: '#9A88B6',
+          800: '#6B5B8A',
+          900: '#4A3D6B',
+          950: '#2D1F4E',
         },
-        magenta: {
-          400: '#FF4AB0',
-        },
-        cream: '#F9F9F7',
       },
       fontFamily: {
-        mono: ['"JetBrains Mono"', '"Source Code Pro"', 'monospace'],
-        sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        sans: ['"Manrope"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
       },
       borderRadius: {
-        xl: '0.75rem',
+        '2xl': '1rem',
+        '3xl': '1.25rem',
+        '4xl': '2rem',
+      },
+      boxShadow: {
+        'card': '0 2px 12px rgba(0,0,0,0.06)',
+        'card-hover': '0 8px 24px rgba(0,0,0,0.10)',
+        'banner': '0px 8px 12px 0 rgba(0,0,0,0.3)',
       },
     },
   },

@@ -142,7 +142,7 @@ export default function SettingsForm() {
                 <select
                   value={String(values[field.key] ?? '')}
                   onChange={(e) => setForm({ ...values, [field.key]: e.target.value })}
-                  className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-600 focus:outline-none"
+                  className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-lilac-500 focus:outline-none"
                 >
                   {field.options?.map((opt) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -156,7 +156,7 @@ export default function SettingsForm() {
                   type="text"
                   value={String(values[field.key] ?? '')}
                   onChange={(e) => setForm({ ...values, [field.key]: e.target.value })}
-                  className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-600 focus:outline-none"
+                  className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-lilac-500 focus:outline-none"
                 />
               </>
             )}
@@ -165,7 +165,7 @@ export default function SettingsForm() {
         <div className="flex items-center justify-between">
           <p className="text-xs text-gray-400">{page.note ?? 'Changes are stored locally until the API is connected.'}</p>
           <button type="submit" disabled={saving}
-            className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-900 disabled:opacity-50 transition-colors">
+            className="px-6 py-2 bg-lilac-800 text-white rounded-lg hover:bg-lilac-900 disabled:opacity-50 transition-colors">
             {saving ? 'Saving...' : saved ? 'Saved!' : 'Save Changes'}
           </button>
         </div>

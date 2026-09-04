@@ -68,7 +68,7 @@ export default function KioskPairing() {
             <select
               value={locationId}
               onChange={(e) => setLocationId(e.target.value)}
-              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
+              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
             >
               <option value="">Standort wählen</option>
               {locations.map((loc) => (
@@ -79,16 +79,16 @@ export default function KioskPairing() {
           <button
             onClick={() => createMutation.mutate()}
             disabled={!locationId || createMutation.isPending}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-900 disabled:opacity-50 transition-colors"
+            className="px-4 py-2 bg-lilac-800 text-white rounded-lg text-sm font-medium hover:bg-lilac-900 disabled:opacity-50 transition-colors"
           >
             {createMutation.isPending ? 'Generiere...' : 'Code generieren'}
           </button>
         </div>
         {createMutation.isSuccess && createMutation.data && (
-          <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-lg">
-            <p className="text-sm font-medium text-green-800">Neuer Kopplungscode:</p>
-            <p className="text-2xl font-bold text-green-700 tracking-widest mt-1">{createMutation.data.code}</p>
-            <p className="text-xs text-green-600 mt-1">Gültig für 15 Minuten • Nach Verwendung einmalig</p>
+          <div className="mt-4 p-4 bg-lilac-50 border border-lilac-200 rounded-lg">
+            <p className="text-sm font-medium text-lilac-800">Neuer Kopplungscode:</p>
+            <p className="text-2xl font-bold text-lilac-800 tracking-widest mt-1">{createMutation.data.code}</p>
+            <p className="text-xs text-lilac-800 mt-1">Gültig für 15 Minuten • Nach Verwendung einmalig</p>
           </div>
         )}
       </div>
@@ -119,7 +119,7 @@ export default function KioskPairing() {
                 <td className="px-4 py-3">
                   <span className={`text-xs px-2 py-1 rounded-full ${
                     c.used_at ? 'bg-gray-100 text-gray-500' :
-                    c.is_valid ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                    c.is_valid ? 'bg-lilac-100 text-lilac-800' : 'bg-red-100 text-red-700'
                   }`}>
                     {c.used_at ? 'Verwendet' : c.is_valid ? 'Aktiv' : 'Abgelaufen'}
                   </span>

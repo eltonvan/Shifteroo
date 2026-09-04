@@ -125,7 +125,7 @@ export default function Schedule() {
       <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
         <h1 className="text-2xl font-bold text-gray-900">Dienstplan</h1>
         <div className="flex items-center gap-2">
-          <button onClick={() => setView('week')} className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${view === 'week' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>Woche</button>
+          <button onClick={() => setView('week')} className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${view === 'week' ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>Woche</button>
           <button onClick={() => setView('week')} className="px-3 py-1.5 text-sm rounded-lg bg-gray-100 text-gray-400 cursor-not-allowed">Tag</button>
           <button onClick={() => setView('week')} className="px-3 py-1.5 text-sm rounded-lg bg-gray-100 text-gray-400 cursor-not-allowed">Monat</button>
         </div>
@@ -134,7 +134,7 @@ export default function Schedule() {
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
         <div className="flex items-center gap-2">
           <button onClick={prevWeek} className="px-3 py-1.5 border rounded-lg text-sm hover:bg-gray-50">&lt;</button>
-          <button onClick={goToday} className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm font-medium">Heute</button>
+          <button onClick={goToday} className="px-3 py-1.5 bg-lilac-800 text-white rounded-lg text-sm font-medium">Heute</button>
           <button onClick={nextWeek} className="px-3 py-1.5 border rounded-lg text-sm hover:bg-gray-50">&gt;</button>
           <span className="text-sm text-gray-600 ml-2">{label}</span>
         </div>
@@ -163,7 +163,7 @@ export default function Schedule() {
                   <tr key={emp.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 sticky left-0 bg-white z-10">
                       <div className="flex items-center gap-2">
-                        <div className="bg-green-100 rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold text-green-600">{initial(name)}</div>
+                        <div className="bg-lilac-100 rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold text-lilac-800">{initial(name)}</div>
                         <div>
                           <div className="font-medium text-gray-800 text-xs">{name}</div>
                           <div className="text-xs text-gray-400">{emp.role} • {emp.contract_type === 'MINIJOB' ? 'Minijob' : emp.contract_type === 'PART_TIME' ? 'Teilzeit' : 'Vollzeit'}</div>
@@ -191,7 +191,7 @@ export default function Schedule() {
                             ))}
                             <button
                               onClick={() => setShowModal({ day: dayStr, employeeId: emp.id })}
-                              className="w-full py-1 text-xs text-gray-300 hover:text-green-600 hover:bg-green-50 rounded transition-colors"
+                              className="w-full py-1 text-xs text-gray-300 hover:text-lilac-800 hover:bg-lilac-50 rounded transition-colors"
                             >+</button>
                           </div>
                         </td>
@@ -216,22 +216,22 @@ export default function Schedule() {
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">Start</label>
                   <input type="time" value={shiftForm.start} onChange={(e) => setShiftForm({...shiftForm, start: e.target.value})}
-                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none" />
+                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">Ende</label>
                   <input type="time" value={shiftForm.end} onChange={(e) => setShiftForm({...shiftForm, end: e.target.value})}
-                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none" />
+                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Pause (Minuten)</label>
                 <input type="number" value={shiftForm.break_minutes} onChange={(e) => setShiftForm({...shiftForm, break_minutes: +e.target.value})}
-                  className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none" />
+                  className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button onClick={() => setShowModal(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">Abbrechen</button>
-                <button onClick={handleAddShift} className="px-4 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700">Speichern</button>
+                <button onClick={handleAddShift} className="px-4 py-2 text-sm bg-lilac-800 text-white rounded-lg hover:bg-lilac-900">Speichern</button>
               </div>
             </div>
           </div>

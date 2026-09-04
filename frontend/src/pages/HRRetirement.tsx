@@ -42,7 +42,7 @@ export default function HRRetirement() {
         <button
           onClick={() => setSelectedTab('plans')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            selectedTab === 'plans' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            selectedTab === 'plans' ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           }`}
         >
           Retirement Plans
@@ -50,7 +50,7 @@ export default function HRRetirement() {
         <button
           onClick={() => setSelectedTab('enrollment')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            selectedTab === 'enrollment' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            selectedTab === 'enrollment' ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           }`}
         >
           Employee Enrollment
@@ -80,7 +80,7 @@ export default function HRRetirement() {
                 </div>
               </div>
               <span className={`text-xs px-3 py-1 rounded-full ${
-                plan.enrolled ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
+                plan.enrolled ? 'bg-lilac-100 text-lilac-800' : 'bg-gray-100 text-gray-500'
               }`}>
                 {plan.enrolled ? 'Active' : 'Not enrolled'}
               </span>
@@ -107,17 +107,17 @@ export default function HRRetirement() {
                   <td className="px-4 py-3 font-medium text-gray-800">{emp.name}</td>
                   <td className="px-4 py-3 text-gray-600">{emp.department}</td>
                   <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${emp.gesRente ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-400'}`}>
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${emp.gesRente ? 'bg-lilac-100 text-lilac-800' : 'bg-gray-100 text-gray-400'}`}>
                       {emp.gesRente ? 'Enrolled' : '—'}
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${emp.bAV ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-400'}`}>
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${emp.bAV ? 'bg-lilac-100 text-lilac-800' : 'bg-gray-100 text-gray-400'}`}>
                       {emp.bAV ? 'Enrolled' : '—'}
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <button className="text-green-600 hover:text-green-900 text-xs font-medium">Manage</button>
+                    <button className="text-lilac-800 hover:text-lilac-800 text-xs font-medium">Manage</button>
                   </td>
                 </tr>
               ))}

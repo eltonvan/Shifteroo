@@ -103,7 +103,7 @@ export default function TodoAssignments() {
             <select
               value={employeeId}
               onChange={(e) => setEmployeeId(e.target.value)}
-              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
+              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
             >
               <option value="">Mitarbeiter wählen</option>
               {employees.map((e) => (
@@ -118,7 +118,7 @@ export default function TodoAssignments() {
             <select
               value={templateId}
               onChange={(e) => setTemplateId(e.target.value)}
-              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
+              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
             >
               <option value="">Checkliste wählen</option>
               {templates.map((t) => (
@@ -129,7 +129,7 @@ export default function TodoAssignments() {
           <button
             onClick={() => assignMutation.mutate()}
             disabled={!employeeId || !templateId || assignMutation.isPending}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-900 disabled:opacity-50 transition-colors"
+            className="px-4 py-2 bg-lilac-800 text-white rounded-lg text-sm font-medium hover:bg-lilac-900 disabled:opacity-50 transition-colors"
           >
             {assignMutation.isPending ? 'Weise zu...' : 'Zuweisen'}
           </button>
@@ -142,7 +142,7 @@ export default function TodoAssignments() {
           <select
             value={filterEmployee}
             onChange={(e) => setFilterEmployee(e.target.value)}
-            className="border rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
+            className="border rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
           >
             <option value="">Alle Mitarbeiter</option>
             {employees.map((e) => (
@@ -168,13 +168,13 @@ export default function TodoAssignments() {
                     <span className="text-sm text-gray-600">{a.template_name}</span>
                   </div>
                   <div className="flex gap-2 items-center">
-                    <span className={`text-xs px-2 py-1 rounded-full ${a.is_completed ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                    <span className={`text-xs px-2 py-1 rounded-full ${a.is_completed ? 'bg-lilac-100 text-lilac-800' : 'bg-yellow-100 text-yellow-700'}`}>
                       {a.is_completed ? 'Erledigt' : 'Offen'}
                     </span>
                     {!a.is_completed && (
                       <button
                         onClick={() => finishMutation.mutate(a.id)}
-                        className="text-xs text-green-600 hover:text-green-900 font-medium transition-colors"
+                        className="text-xs text-lilac-800 hover:text-lilac-800 font-medium transition-colors"
                       >
                         Als erledigt markieren
                       </button>
@@ -188,7 +188,7 @@ export default function TodoAssignments() {
                         <button
                           onClick={() => completeMutation.mutate({ id: item.id, completed: !item.is_completed })}
                           className={`w-4 h-4 rounded border flex items-center justify-center text-xs transition-colors ${
-                            item.is_completed ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 hover:border-gray-400'
+                            item.is_completed ? 'bg-lilac-500 border-lilac-500 text-white' : 'border-gray-300 hover:border-gray-400'
                           }`}
                         >
                           {item.is_completed && '✓'}

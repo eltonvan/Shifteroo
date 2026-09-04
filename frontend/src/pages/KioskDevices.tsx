@@ -50,7 +50,7 @@ export default function KioskDevices() {
                 <td className="px-4 py-3 text-sm font-medium text-gray-800">{d.name}</td>
                 <td className="px-4 py-3 text-sm text-gray-600">{d.location_name}</td>
                 <td className="px-4 py-3">
-                  <span className={`text-xs px-2 py-1 rounded-full ${d.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                  <span className={`text-xs px-2 py-1 rounded-full ${d.is_active ? 'bg-lilac-100 text-lilac-800' : 'bg-red-100 text-red-700'}`}>
                     {d.is_active ? 'Aktiv' : 'Inaktiv'}
                   </span>
                 </td>

@@ -87,11 +87,11 @@ export default function Dashboard() {
             <p className="text-gray-500">{dateStr}</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <div className="text-center p-3 bg-green-50 rounded-lg min-w-[100px]">
+            <div className="text-center p-3 bg-lilac-50 rounded-lg min-w-[100px]">
               <p className="text-xs text-gray-500">Paid Hours</p>
               <p className="text-xl font-bold text-gray-800">{totalHours.toFixed(1)}</p>
             </div>
-            <div className="text-center p-3 bg-green-50 rounded-lg min-w-[100px]">
+            <div className="text-center p-3 bg-lilac-50 rounded-lg min-w-[100px]">
               <p className="text-xs text-gray-500">Break Min</p>
               <p className="text-xl font-bold text-gray-800">{totalPaidMinutes}</p>
             </div>
@@ -110,14 +110,14 @@ export default function Dashboard() {
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div className="flex gap-2">
-            <span className="px-4 py-2 bg-green-100 text-green-600 rounded-lg text-sm font-medium">
+            <span className="px-4 py-2 bg-lilac-100 text-lilac-800 rounded-lg text-sm font-medium">
               Now & Upcoming ({upcomingShifts.length})
             </span>
             <span className="px-4 py-2 text-gray-500 rounded-lg text-sm">
               Completed ({completedShifts.length})
             </span>
           </div>
-          <select className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none">
+          <select className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none">
             <option>Agenda View</option>
             <option>Week View</option>
             <option>Day View</option>
@@ -125,7 +125,7 @@ export default function Dashboard() {
         </div>
 
         <div className="flex gap-3 mt-4">
-          <button className="px-5 py-2.5 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-900 transition-colors">
+          <button className="px-5 py-2.5 bg-lilac-800 text-white rounded-lg text-sm font-medium hover:bg-lilac-900 transition-colors">
             Build a Schedule
           </button>
           <button className="px-5 py-2.5 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors">
@@ -154,7 +154,7 @@ export default function Dashboard() {
                       </div>
                     </div>
                     <span className={`text-xs px-2 py-1 rounded-full ${
-                      shift.status === 'DRAFT' ? 'bg-gray-100 text-gray-600' : 'bg-green-100 text-green-700'
+                      shift.status === 'DRAFT' ? 'bg-gray-100 text-gray-600' : 'bg-lilac-100 text-lilac-800'
                     }`}>
                       {shift.status}
                     </span>
@@ -180,7 +180,7 @@ export default function Dashboard() {
                       </p>
                     </div>
                     <span className={`text-xs px-2 py-1 rounded-full ${
-                      entry.status === 'APPROVED' ? 'bg-green-100 text-green-700' :
+                      entry.status === 'APPROVED' ? 'bg-lilac-100 text-lilac-800' :
                       entry.status === 'FLAGGED' ? 'bg-red-100 text-red-700' :
                       'bg-yellow-100 text-yellow-700'
                     }`}>
@@ -220,7 +220,7 @@ export default function Dashboard() {
                 ))}
               </div>
             )}
-            <button className="mt-3 text-green-600 text-sm font-medium hover:text-green-900 transition-colors">View All</button>
+            <button className="mt-3 text-lilac-800 text-sm font-medium hover:text-lilac-800 transition-colors">View All</button>
           </div>
 
           <div className="bg-white rounded-lg shadow p-6">
@@ -232,8 +232,8 @@ export default function Dashboard() {
                 {logs.slice(0, 5).map((log) => (
                   <div key={log.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-gray-50 transition-colors">
                     <div className={`rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 shrink-0 ${
-                      log.action === 'CREATE' ? 'bg-green-100 text-green-700' :
-                      log.action === 'UPDATE' ? 'bg-green-100 text-green-600' :
+                      log.action === 'CREATE' ? 'bg-lilac-100 text-lilac-800' :
+                      log.action === 'UPDATE' ? 'bg-lilac-100 text-lilac-800' :
                       'bg-red-100 text-red-700'
                     }`}>
                       {log.action === 'CREATE' ? '+' : log.action === 'UPDATE' ? '~' : '✕'}

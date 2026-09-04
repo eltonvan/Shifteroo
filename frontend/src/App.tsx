@@ -76,11 +76,11 @@ function App() {
   )
 
   if (isPublic) {
-    return <div className="min-h-screen" style={{ backgroundColor: '#F9F9F7' }}>{routes}</div>
+    return <div className="min-h-screen bg-lilac-50">{routes}</div>
   }
 
   return (
-    <div className="flex min-h-screen" style={{ backgroundColor: '#F9F9F7' }}>
+    <div className="flex min-h-screen bg-lilac-50">
       <Sidebar />
       <main className="ml-64 flex-1 p-8">{routes}</main>
     </div>

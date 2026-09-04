@@ -99,7 +99,7 @@ export default function Reports() {
       <div className="flex flex-wrap items-center gap-3 mb-6">
         {(['this_week', 'last_week', 'this_month', 'last_month', 'custom'] as Period[]).map((p) => (
           <button key={p} onClick={() => setPeriod(p)}
-            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${period === p ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${period === p ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
             {p === 'this_week' ? 'Diese Woche' : p === 'last_week' ? 'Letzte Woche' : p === 'this_month' ? 'Dieser Monat' : p === 'last_month' ? 'Letzter Monat' : 'Benutzerdefiniert'}
           </button>
         ))}
@@ -115,7 +115,7 @@ export default function Reports() {
       <div className="flex gap-1 mb-6 border-b">
         {(['compliance', 'minijob', 'export'] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === t ? 'border-green-600 text-green-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === t ? 'border-lilac-800 text-lilac-800' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
             {t === 'compliance' ? 'ArbZG-Compliance' : t === 'minijob' ? 'Minijob-Radar' : 'Lohnbuchhaltung & Export'}
           </button>
         ))}
@@ -182,12 +182,12 @@ export default function Reports() {
                       <h3 className="font-bold text-gray-800">{m.employee_name}</h3>
                       <p className="text-xs text-gray-500">{m.hours_this_month}h × {m.hourly_wage} € = {m.gross_earnings_eur} €</p>
                     </div>
-                    <span className={`text-xs px-3 py-1 rounded-full font-medium ${m.exceeded ? 'bg-red-100 text-red-700' : m.warning ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}`}>
+                    <span className={`text-xs px-3 py-1 rounded-full font-medium ${m.exceeded ? 'bg-red-100 text-red-700' : m.warning ? 'bg-yellow-100 text-yellow-700' : 'bg-lilac-100 text-lilac-800'}`}>
                       {m.gross_earnings_eur} € / {m.monthly_limit_eur} €
                     </span>
                   </div>
                   <div className="w-full bg-gray-100 rounded-full h-3">
-                    <div className={`h-3 rounded-full transition-all ${m.exceeded ? 'bg-red-500' : m.warning ? 'bg-yellow-500' : 'bg-green-500'}`}
+                    <div className={`h-3 rounded-full transition-all ${m.exceeded ? 'bg-red-500' : m.warning ? 'bg-yellow-500' : 'bg-lilac-500'}`}
                       style={{ width: `${Math.min(m.progress_percent, 100)}%` }} />
                   </div>
                   <div className="flex justify-between mt-1">
@@ -210,7 +210,7 @@ export default function Reports() {
           ) : (
             <>
               <div className="flex justify-end mb-4">
-                <button onClick={handleCSV} className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700">
+                <button onClick={handleCSV} className="px-4 py-2 bg-lilac-800 text-white rounded-lg text-sm font-medium hover:bg-lilac-900">
                   CSV / DATEV Export
                 </button>
               </div>
@@ -232,7 +232,7 @@ export default function Reports() {
                         <td className="px-4 py-3 text-gray-600">{e.hourly_wage} €</td>
                         <td className="px-4 py-3 text-gray-600">{e.total_hours} h</td>
                         <td className="px-4 py-3 text-gray-600">{e.total_break_minutes}</td>
-                        <td className="px-4 py-3 font-medium text-green-700">{e.gross_wages_eur} €</td>
+                        <td className="px-4 py-3 font-medium text-lilac-800">{e.gross_wages_eur} €</td>
                       </tr>
                     ))}
                   </tbody>

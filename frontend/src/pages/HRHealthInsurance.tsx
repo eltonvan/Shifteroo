@@ -28,13 +28,13 @@ export default function HRHealthInsurance() {
   )
 
   const statusBadge = (status: InsuranceRecord['status']) => {
-    if (status === 'active') return <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Active</span>
+    if (status === 'active') return <span className="text-xs bg-lilac-100 text-lilac-800 px-2 py-0.5 rounded-full">Active</span>
     if (status === 'pending') return <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full">Pending</span>
     return <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">Cancelled</span>
   }
 
   const typeBadge = (type: InsuranceRecord['type']) => {
-    if (type === 'gesetzlich') return <span className="text-xs bg-green-100 text-green-600 px-2 py-0.5 rounded-full">Statutory</span>
+    if (type === 'gesetzlich') return <span className="text-xs bg-lilac-100 text-lilac-800 px-2 py-0.5 rounded-full">Statutory</span>
     return <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">Private</span>
   }
 
@@ -49,7 +49,7 @@ export default function HRHealthInsurance() {
             placeholder="Search employee or provider..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full max-w-xs border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
+            className="w-full max-w-xs border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
           />
         </div>
         <table className="w-full text-sm">
@@ -75,7 +75,7 @@ export default function HRHealthInsurance() {
                 <td className="px-4 py-3">{statusBadge(r.status)}</td>
                 <td className="px-4 py-3">
                   <div className="flex gap-2">
-                    <button className="text-green-600 hover:text-green-900 text-xs font-medium">Edit</button>
+                    <button className="text-lilac-800 hover:text-lilac-800 text-xs font-medium">Edit</button>
                     <button className="text-gray-400 hover:text-red-600 text-xs">Remove</button>
                   </div>
                 </td>

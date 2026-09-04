@@ -76,7 +76,7 @@ export default function TodoTemplates() {
             placeholder="Name (z.B. Schließdienst, Reinigung)"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
+            className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
           />
           <div className="space-y-2">
             {items.map((item, idx) => (
@@ -86,20 +86,20 @@ export default function TodoTemplates() {
                   placeholder={`Punkt ${idx + 1}`}
                   value={item}
                   onChange={(e) => updateItem(idx, e.target.value)}
-                  className="flex-1 border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
+                  className="flex-1 border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
                 />
                 <button onClick={() => removeItem(idx)} className="text-red-500 hover:text-red-700 text-sm px-2">✕</button>
               </div>
             ))}
           </div>
           <div className="flex gap-3">
-            <button onClick={addItem} className="text-green-600 text-sm font-medium hover:text-green-900 transition-colors">
+            <button onClick={addItem} className="text-lilac-800 text-sm font-medium hover:text-lilac-800 transition-colors">
               + Punkt hinzufügen
             </button>
             <button
               onClick={() => createMutation.mutate()}
               disabled={!name.trim() || createMutation.isPending}
-              className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-900 disabled:opacity-50 transition-colors"
+              className="px-4 py-2 bg-lilac-800 text-white rounded-lg text-sm font-medium hover:bg-lilac-900 disabled:opacity-50 transition-colors"
             >
               {createMutation.isPending ? 'Erstelle...' : 'Checkliste erstellen'}
             </button>

@@ -34,7 +34,7 @@ export default function HRDocuments() {
   )
 
   const statusBadge = (status: Document['status'], expiresAt?: string) => {
-    if (status === 'valid') return <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Valid</span>
+    if (status === 'valid') return <span className="text-xs bg-lilac-100 text-lilac-800 px-2 py-0.5 rounded-full">Valid</span>
     if (status === 'expiring') return <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full">Expires {expiresAt}</span>
     return <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">Expired</span>
   }
@@ -43,7 +43,7 @@ export default function HRDocuments() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Documents</h1>
-        <button className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-900 text-sm transition-colors flex items-center gap-2">
+        <button className="px-4 py-2 bg-lilac-800 text-white rounded-lg hover:bg-lilac-900 text-sm transition-colors flex items-center gap-2">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
@@ -58,7 +58,7 @@ export default function HRDocuments() {
             placeholder="Search documents or employees..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-[200px] border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
+            className="flex-1 min-w-[200px] border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
           />
           <div className="flex gap-1 flex-wrap">
             {categories.map((cat) => (
@@ -66,7 +66,7 @@ export default function HRDocuments() {
                 key={cat}
                 onClick={() => setFilter(cat)}
                 className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                  filter === cat ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  filter === cat ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
                 {cat}
@@ -98,7 +98,7 @@ export default function HRDocuments() {
                 <td className="px-4 py-3">{statusBadge(doc.status, doc.expiresAt)}</td>
                 <td className="px-4 py-3">
                   <div className="flex gap-2">
-                    <button className="text-green-600 hover:text-green-900 text-xs font-medium">View</button>
+                    <button className="text-lilac-800 hover:text-lilac-800 text-xs font-medium">View</button>
                     <button className="text-gray-400 hover:text-red-600 text-xs">Delete</button>
                   </div>
                 </td>

@@ -63,7 +63,7 @@ export default function SettingsLayout() {
                       className={({ isActive }) =>
                         `block px-3 py-1.5 rounded text-sm transition-colors ${
                           isActive
-                            ? 'bg-green-50 text-green-600 font-medium'
+                            ? 'bg-lilac-50 text-lilac-800 font-medium'
                             : 'text-gray-600 hover:bg-gray-100'
                         }`
                       }
