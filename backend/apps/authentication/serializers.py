@@ -68,6 +68,10 @@ class MessageSerializer(serializers.Serializer):
     message = serializers.CharField()
 
 
+class GoogleLoginSerializer(serializers.Serializer):
+    id_token = serializers.CharField(write_only=True)
+
+
 class ForcePasswordResetSerializer(serializers.Serializer):
     new_password = serializers.CharField(write_only=True, validators=[validate_password])
     new_password_confirm = serializers.CharField(write_only=True)

@@ -123,6 +123,37 @@ paths:
           description: ''
         '400':
           description: No response body
+  /api/auth/google/:
+    post:
+      operationId: auth_google_create
+      description: Exchange a Google ID token for a Shifteroo auth token / user.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleLoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GoogleLoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GoogleLoginRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+          description: ''
+        '400':
+          description: No response body
   /api/auth/login/:
     post:
       operationId: auth_login_create
@@ -3208,6 +3239,15 @@ components:
         * `DAILY` - Daily
         * `WEEKLY` - Weekly
         * `MONTHLY` - Monthly
+    GoogleLoginRequest:
+      type: object
+      properties:
+        id_token:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - id_token
     KioskClockInputRequest:
       type: object
       properties:

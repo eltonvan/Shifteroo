@@ -3,3 +3,4 @@ djangorestframework>=3.17.1
 django-cors-headers>=4.0
 django-filter>=24.0
 drf-spectacular>=0.28
+google-auth>=2.0

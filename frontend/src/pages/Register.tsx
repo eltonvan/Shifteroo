@@ -41,7 +41,7 @@ export default function Register() {
         </div>
         <h1 className="text-2xl font-extrabold mb-6 text-center text-ink">Registrieren</h1>
         {error && <div className="bg-red-50 text-red-600 p-3 rounded-xl mb-4 text-sm">{error}</div>}
-        <SocialLogin />
+        <SocialLogin onSuccess={() => navigate('/dashboard')} />
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>

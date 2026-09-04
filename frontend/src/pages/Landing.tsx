@@ -452,7 +452,7 @@ export default function Landing() {
               </button>
             </div>
 
-            <SocialLogin />
+            <SocialLogin onSuccess={() => navigate('/dashboard')} />
 
             {showAuth === 'login' ? (
               <form onSubmit={handleLogin} className="space-y-4">

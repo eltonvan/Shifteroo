@@ -1,4 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useAuth } from '../contexts/AuthContext'
+
+declare global {
+  interface Window {
+    google?: any
+  }
+}
 
 function GoogleIcon() {
   return (
@@ -19,7 +26,37 @@ function AppleIcon() {
   )
 }
 
-export default function SocialLogin() {
+type SocialLoginProps = {
+  onSuccess?: () => void
+}
+
+export default function SocialLogin({ onSuccess }: SocialLoginProps) {
+  const { loginWithGoogle } = useAuth()
+  const googleBtnRef = useRef<HTMLDivElement>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+
+  useEffect(() => {
+    if (!clientId || !googleBtnRef.current || !window.google) return
+    window.google.accounts.id.initialize({
+      client_id: clientId,
+      callback: (resp: any) => {
+        loginWithGoogle(resp.credential)
+          .then(() => onSuccess?.())
+          .catch(() => setError('Google-Anmeldung fehlgeschlagen.'))
+      },
+    })
+    window.google.accounts.id.renderButton(googleBtnRef.current, {
+      theme: 'outline',
+      size: 'large',
+      type: 'standard',
+      text: 'continue_with',
+      shape: 'pill',
+      width: 220,
+    })
+  }, [clientId, onSuccess])
+
   return (
     <div className="w-full">
       <div className="relative my-4">
@@ -30,14 +67,18 @@ export default function SocialLogin() {
           <span className="bg-white px-3 text-muted">oder</span>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          className="flex items-center justify-center gap-2 px-4 py-2.5 border border-hairline rounded-full text-sm font-medium text-ink/80 hover:bg-wash transition-colors"
-        >
-          <GoogleIcon />
-          Google
-        </button>
+      <div className="flex flex-col items-center gap-3">
+        {clientId ? (
+          <div ref={googleBtnRef} className="flex justify-center" />
+        ) : (
+          <button
+            type="button"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 border border-hairline rounded-full text-sm font-medium text-ink/80 hover:bg-wash transition-colors"
+          >
+            <GoogleIcon />
+            Google
+          </button>
+        )}
         <button
           type="button"
           className="flex items-center justify-center gap-2 px-4 py-2.5 border border-hairline rounded-full text-sm font-medium text-ink/80 hover:bg-wash transition-colors"
@@ -46,6 +87,7 @@ export default function SocialLogin() {
           Apple
         </button>
       </div>
+      {error && <p className="text-red-500 text-sm mt-2 text-center">{error}</p>}
     </div>
   )
 }

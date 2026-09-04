@@ -19,6 +19,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DJANGO_ENV = os.environ.get('DJANGO_ENV', 'development')
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 
+# Google OAuth (Sign in with Google) — set your OAuth Client ID from
+# https://console.cloud.google.com/apis/credentials
+GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
+
 if DJANGO_ENV == 'production':
     if not SECRET_KEY or SECRET_KEY.startswith('django-insecure'):
         raise ImproperlyConfigured('DJANGO_SECRET_KEY must be set in production')

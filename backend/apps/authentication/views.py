@@ -4,10 +4,13 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.authtoken.models import Token
 from django.contrib.auth import logout
+from django.contrib.auth.models import User
+from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from .serializers import (
     UserSerializer, RegisterSerializer, LoginSerializer, ChangePasswordSerializer,
     AuthTokenResponseSerializer, MessageSerializer, ForcePasswordResetSerializer,
+    GoogleLoginSerializer,
 )
 
 
@@ -47,6 +50,76 @@ def login_view(request):
             'must_change_password': profile.must_change_password if profile else False,
         })
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+@extend_schema(
+    request=GoogleLoginSerializer,
+    responses={200: AuthTokenResponseSerializer, 400: GoogleLoginSerializer},
+)
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def google_login(request):
+    """Exchange a Google ID token for a Shifteroo auth token / user."""
+    serializer = GoogleLoginSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    id_token = serializer.validated_data['id_token']
+
+    if not settings.GOOGLE_CLIENT_ID:
+        return Response(
+            {'detail': 'Google OAuth is not configured (set GOOGLE_CLIENT_ID).'},
+            status=status.HTTP_501_NOT_IMPLEMENTED,
+        )
+
+    try:
+        from google.oauth2 import id_token as google_id_token
+        idinfo = google_id_token.verify_oauth2_token(
+            id_token,
+            google_id_token.requests.Request(),
+            settings.GOOGLE_CLIENT_ID,
+        )
+    except ValueError:
+        return Response(
+            {'detail': 'Ungültiges Google-Token.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if idinfo.get('aud') != settings.GOOGLE_CLIENT_ID:
+        return Response(
+            {'detail': 'Ungültiger Google-Absender.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    email = idinfo.get('email')
+    if not email:
+        return Response(
+            {'detail': 'Keine E-Mail im Google-Konto gefunden.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    user = User.objects.filter(email=email).first()
+    if not user:
+        username = email.split('@')[0]
+        base = username
+        n = 1
+        while User.objects.filter(username=username).exists():
+            n += 1
+            username = f'{base}{n}'
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            first_name=idinfo.get('given_name', ''),
+            last_name=idinfo.get('family_name', ''),
+        )
+        user.set_unusable_password()
+        user.save(update_fields=['password'])
+
+    token, _ = Token.objects.get_or_create(user=user)
+    profile = getattr(user, 'company_employeeprofile', None)
+    return Response({
+        'token': token.key,
+        'user': UserSerializer(user).data,
+        'must_change_password': profile.must_change_password if profile else False,
+    })
 
 
 @extend_schema(request=None, responses={200: MessageSerializer})
