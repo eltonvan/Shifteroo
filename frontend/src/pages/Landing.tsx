@@ -2,31 +2,91 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 
-const features = [
+const FEATURES = [
   {
-    title: '100 % ArbZG-konform',
-    desc: 'Automatische Warnung bei Ruhezeitverletzungen (< 11 Std.) und Pausenüberziehung (§ 4 ArbZG).',
-    icon: '⚖️',
+    icon: (
+      <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+    ),
+    title: 'Smarte Dienstplanung',
+    desc: 'Schichtpläne, die sich fast von selbst schreiben. Erstelle Wochenpläne in Minuten statt Stunden. Verfügbarkeiten, Minijob-Grenzen und gesetzliche Ruhezeiten (11 Std.) werden automatisch geprüft — per Drag-and-drop.',
+    cta: 'Mehr zur Dienstplanung',
   },
   {
-    title: 'Kiosk-Modus mit PIN',
-    desc: 'Tablet-Stempeluhr am Eingang für minutengenaue Erfassung ohne Hardware-Kosten.',
-    icon: '📱',
+    icon: (
+      <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    ),
+    title: 'Digitale Zeiterfassung',
+    desc: '100 % BAG- & ArbZG-konform. Stempeln per Smartphone, PIN-Kiosk oder Geofencing. Pausen (§ 4 ArbZG), 10-Stunden-Höchstgrenze und 11-stündige Ruhezeit werden in Echtzeit dokumentiert und geprüft.',
+    cta: 'Mehr zur Zeiterfassung',
   },
   {
-    title: 'DATEV & Lohnbuchhaltung',
-    desc: 'Exportfertige Stundenzettel inklusive Nacht- und Feiertagszuschläge.',
-    icon: '📊',
+    icon: (
+      <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 14l6-6m-5.5 1.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+      </svg>
+    ),
+    title: 'Lohnvorbereitung & DATEV',
+    desc: 'Vom Stundenzettel zum Steuerberater in 60 Sekunden. Nacht-, Sonn- und Feiertagszuschläge (SFN) werden automatisch berechnet. Export im DATEV-Format oder als CSV — fertig für die Lohnbuchhaltung.',
+    cta: 'Mehr zur Lohnabrechnung',
   },
   {
-    title: 'Minijob-Radar',
-    desc: 'Automatischer Alarm vor Überschreitung der gesetzlichen Entgeltgrenzen (603 €).',
-    icon: '🛡️',
+    icon: (
+      <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+    ),
+    title: 'HR, Urlaub & Team',
+    desc: 'Krankmeldungen (eAU), Urlaubsanträge und Onboarding an einem Ort. Schichttausche ohne private WhatsApp-Gruppen — datenschutzkonform und transparent. Neue Mitarbeiter in Minuten onboarden.',
+    cta: 'Mehr zu HR & Kommunikation',
+  },
+]
+
+const STATS = [
+  { value: '18 Std.', label: 'monatlich gespart an Admin- & Planungszeit' },
+  { value: '100 %', label: 'BAG- & ArbZG-konform — Pausen & Ruhezeiten' },
+  { value: '92 %', label: 'Zufriedenheit der Mitarbeitenden mit der App' },
+]
+
+const TESTIMONIALS = [
+  {
+    quote:
+      'Früher habe ich jeden Sonntag 4 Stunden Dienstpläne geschrieben und Schichttausche via WhatsApp hinterhergejagt. Heute mache ich das in 20 Minuten. Besonders die automatische Pausenkontrolle nimmt mir riesige rechtliche Sorgen ab.',
+    name: 'Marcella Weber',
+    role: 'Inhaberin, Café & Rösterei Neukölln, Berlin',
+    initials: 'MW',
+  },
+  {
+    quote:
+      'Die Übergabe an unser Steuerbüro war früher ein Albtraum aus handschriftlichen Zetteln. Jetzt laden wir am Monatsende einfach die DATEV-Datei hoch. Unser Steuerberater liebt es genauso wie wir.',
+    name: 'Florian Huber',
+    role: 'Geschäftsführer, Huber Friseure & Barber, München',
+    initials: 'FH',
+  },
+]
+
+const FAQS = [
+  {
+    q: 'Ist die Zeiterfassung wirklich 100 % BAG- und ArbZG-konform?',
+    a: 'Ja. Das Bundesarbeitsgericht (BAG) verpflichtet Arbeitgeber zur systematischen Erfassung von Beginn, Ende und Dauer der täglichen Arbeitszeit. Shifteroo erfasst Zeiten manipulationssicher, weist auf gesetzliche Mindestpausen (nach § 4 ArbZG) hin und warnt bei Überschreitung der maximalen Arbeitszeit von 10 Stunden oder Unterschreitung der 11-stündigen Ruhezeit (§ 5 ArbZG). Bei Betriebsprüfungen hast Du alle Nachweise auf Knopfdruck.',
+  },
+  {
+    q: 'Wie funktioniert die Übergabe an mein Steuerbüro oder DATEV?',
+    a: 'Mit einem Klick. Alle genehmigten Stunden, Abwesenheiten (Urlaub, Krankheit) und relevanten Zuschläge (Nacht, Sonn- und Feiertag) werden automatisch aufbereitet. Du exportierst eine standardisierte Datei im DATEV LODAS- oder Lohn-und-Gehalt-Format, die Deine Kanzlei direkt ohne manuelle Nacharbeit einlesen kann. Zusätzlich führen wir eine Minijob-Warnliste für die 603-€-Grenze.',
+  },
+  {
+    q: 'Gibt es einen kostenlosen Tarif für kleine Teams?',
+    a: 'Ja. Für Betriebe mit bis zu 5 Mitarbeitenden an einem Standort bieten wir eine dauerhaft kostenlose Basisversion an — inklusive digitaler Schichtplanung und Zeiterfassung. Keine Testphasen-Falle, keine versteckten Kosten. Wenn Dein Team wächst, kannst Du jederzeit flexibel upgraden. Zusätzlich gibt es 14 Tage Pro-Test mit voller Funktionalität.',
   },
 ]
 
 export default function Landing() {
   const [showAuth, setShowAuth] = useState<'login' | 'register' | null>(null)
+  const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const [emailLead, setEmailLead] = useState('')
   const { login, register } = useAuth()
   const navigate = useNavigate()
 
@@ -43,220 +103,467 @@ export default function Landing() {
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
-    setLoading(true); setLoginError('')
-    try { await login(loginUser, loginPass); navigate('/dashboard') }
-    catch { setLoginError('Ungültige Anmeldedaten.') }
-    finally { setLoading(false) }
+    setLoading(true)
+    setLoginError('')
+    try {
+      await login(loginUser, loginPass)
+      navigate('/dashboard')
+    } catch {
+      setLoginError('Ungültige Anmeldedaten.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
-    setLoading(true); setRegError('')
-    try { await register(regData); navigate('/dashboard') }
-    catch (err: any) { setRegError(err?.response?.data?.detail || Object.values(err?.response?.data || {}).flat().join(', ') || 'Registrierung fehlgeschlagen.') }
-    finally { setLoading(false) }
+    setLoading(true)
+    setRegError('')
+    try {
+      await register(regData)
+      navigate('/dashboard')
+    } catch (err: any) {
+      setRegError(
+        err?.response?.data?.detail ||
+          Object.values(err?.response?.data || {}).flat().join(', ') ||
+          'Registrierung fehlgeschlagen.',
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function openRegisterWithEmail() {
+    if (emailLead) {
+      setRegData((d) => ({ ...d, email: emailLead, username: emailLead.split('@')[0] || '' }))
+    }
+    setShowAuth('register')
   }
 
   return (
-    <div className="min-h-screen bg-lilac-50 overflow-x-clip">
-      {/* Header */}
-      <header className="fixed top-0 z-50 w-full">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="bg-lilac-800 text-white w-10 h-10 rounded-2xl flex items-center justify-center font-extrabold text-lg">S</div>
-            <span className="font-extrabold text-xl text-blackish tracking-tight">Shifteroo</span>
-          </div>
-          <nav className="hidden md:flex items-center gap-8">
-            <a href="#features" className="text-sm font-medium text-lilac-500 hover:text-lilac-800 transition-colors">Funktionen</a>
-            <a href="#compliance" className="text-sm font-medium text-lilac-500 hover:text-lilac-800 transition-colors">ArbZG</a>
-            <button onClick={() => setShowAuth('login')}
-              className="px-5 py-2.5 bg-lilac-800 text-white rounded-full text-sm font-semibold hover:bg-lilac-900 transition-all hover:scale-105">
+    <div className="min-h-screen bg-lilac-50 overflow-x-clip font-sans">
+      {/* Navbar */}
+      <header className="fixed top-0 z-50 w-full bg-lilac-50/90 backdrop-blur-md border-b border-lilac-200/60">
+        <div className="max-w-7xl mx-auto px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+          <a href="/" className="flex items-center gap-2.5 shrink-0">
+            <div className="bg-lilac-800 text-white w-9 h-9 rounded-2xl flex items-center justify-center font-extrabold text-base">S</div>
+            <span className="font-extrabold text-lg text-blackish tracking-tight">Shifteroo</span>
+          </a>
+          <nav className="hidden lg:flex items-center gap-8">
+            <a href="#features" className="text-sm font-medium text-blackish/60 hover:text-lilac-800 transition-colors">Funktionen</a>
+            <a href="#kunden" className="text-sm font-medium text-blackish/60 hover:text-lilac-800 transition-colors">Kunden</a>
+            <a href="#preise" className="text-sm font-medium text-blackish/60 hover:text-lilac-800 transition-colors">Preise</a>
+            <a href="#faq" className="text-sm font-medium text-blackish/60 hover:text-lilac-800 transition-colors">Ressourcen</a>
+          </nav>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setShowAuth('login')}
+              className="text-sm font-semibold text-blackish/70 hover:text-lilac-800 px-3 py-2 transition-colors"
+            >
               Anmelden
             </button>
-          </nav>
+            <button
+              type="button"
+              onClick={() => setShowAuth('register')}
+              className="px-4 sm:px-5 py-2.5 bg-lilac-800 text-white rounded-full text-sm font-semibold hover:bg-lilac-900 transition-all hover:scale-[1.02]"
+            >
+              Kostenlos testen
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative pt-32 pb-20 px-6">
-        <div className="max-w-5xl mx-auto text-center">
-          <h1 className="text-5xl md:text-6xl font-extrabold text-blackish leading-tight mb-6">
-            Rechtssichere Zeiterfassung{' '}
-            <span className="text-lilac-500">& Schichtplanung</span>{' '}
-            ohne Papierkram.
-          </h1>
-          <p className="text-lg text-blackish/60 max-w-2xl mx-auto mb-10 leading-relaxed">
-            Automatische ArbZG-Prüfung, Minijob-Überwachung und digitaler Dienstplan in einer
-            intuitiven Plattform. Entwickelt für Schichtbetriebe in Deutschland.
-          </p>
-          <div className="flex flex-wrap justify-center gap-4">
-            <button onClick={() => setShowAuth('register')}
-              className="px-8 py-3.5 bg-lime-300 text-blackish border-4 border-lime-300 hover:border-lime-400 hover:bg-lime-400 rounded-full text-lg font-bold transition-all hover:scale-105">
-              14 Tage kostenlos testen
-            </button>
-            <button onClick={() => { setLoginUser('manager'); setLoginPass('demo1234') }}
-              className="px-8 py-3.5 bg-lilac-800 text-white border-4 border-lilac-800 hover:bg-lilac-900 hover:border-lilac-900 rounded-full text-lg font-bold transition-all hover:scale-105">
-              Live-Demo ansehen
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Features Grid */}
-      <section id="features" className="relative overflow-x-clip py-20 bg-gradient-to-b from-lilac-100 to-lilac-200 to-57%">
-        <div className="absolute bottom-0 left-0 h-32 w-full bg-gradient-to-b from-lilac-50/0 to-lilac-50/100" />
-        <div className="max-w-6xl mx-auto px-6 relative z-10">
-          <h2 className="text-3xl font-extrabold text-center text-blackish mb-12">Alles, was Schichtbetriebe brauchen</h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {features.map((f) => (
-              <div key={f.title} className="bg-white rounded-3xl p-6 shadow-card hover:shadow-card-hover transition-shadow">
-                <div className="text-3xl mb-4">{f.icon}</div>
-                <h3 className="font-bold text-blackish mb-2">{f.title}</h3>
-                <p className="text-sm text-blackish/50 leading-relaxed">{f.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Compliance / Trust Section */}
-      <section id="compliance" className="py-20 px-6 bg-lilac-50">
+      {/* Hero */}
+      <section className="relative pt-28 sm:pt-36 pb-16 sm:pb-24 px-5 sm:px-6">
         <div className="max-w-4xl mx-auto text-center">
-          <span className="tag inline-block rounded-full px-4 py-1 text-xs font-semibold uppercase tracking-wider bg-lilac-100 text-lilac-800 mb-4">ArbZG-Rechtssicherheit</span>
-          <h2 className="text-3xl font-extrabold text-blackish mb-6">Kein Papierkrieg mehr mit dem Zoll</h2>
-          <p className="text-blackish/60 leading-relaxed mb-8 max-w-2xl mx-auto">
-            Shifteroo prüft jede Schicht automatisch gegen das Arbeitszeitgesetz.
-            Ruhezeitverletzungen, Pausendefizite und Überschreitungen der Tageshöchstarbeitszeit
-            werden in Echtzeit erkannt — bevor die Gewerbeaufsicht anklopft.
+          <span className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wider bg-lilac-100 text-lilac-800 mb-6 border border-lilac-200">
+            Die #1 App für Schichtbetriebe in Deutschland
+          </span>
+          <p className="text-sm font-bold text-lilac-500 tracking-widest uppercase mb-3">Planen. Erfassen. Abrechnen.</p>
+          <h1 className="text-4xl sm:text-5xl md:text-[3.25rem] font-extrabold text-blackish leading-[1.12] mb-5 tracking-tight">
+            Alles in einer App.
+          </h1>
+          <p className="text-base sm:text-lg text-blackish/60 max-w-2xl mx-auto mb-8 leading-relaxed">
+            Dienstplanung, rechtssichere Zeiterfassung (BAG-konform) und DATEV-Lohnvorbereitung an einem Ort.
+            Schluss mit Excel, Zettelwirtschaft und rechtlicher Unsicherheit.
           </p>
-          <div className="flex flex-wrap justify-center gap-6 mt-8">
-            {[
-              { value: '§ 3 ArbZG', label: '10h Tageshöchstdauer' },
-              { value: '§ 4 ArbZG', label: '30/45 Min Pausen' },
-              { value: '§ 5 ArbZG', label: '11h Ruhezeit' },
-              { value: '§ 8 MiLoG', label: 'Mindestlohn-Prüfung' },
-            ].map((item) => (
-              <div key={item.value} className="bg-white rounded-2xl px-6 py-4 shadow-card text-center min-w-[160px]">
-                <p className="text-lilac-800 font-extrabold text-lg">{item.value}</p>
-                <p className="text-xs text-blackish/50 mt-1">{item.label}</p>
+
+          <form
+            className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto mb-4"
+            onSubmit={(e) => {
+              e.preventDefault()
+              openRegisterWithEmail()
+            }}
+          >
+            <input
+              type="email"
+              value={emailLead}
+              onChange={(e) => setEmailLead(e.target.value)}
+              placeholder="deine@firma.de"
+              className="flex-1 border border-lilac-200 rounded-full px-5 py-3.5 text-sm bg-white focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none shadow-card"
+              required
+            />
+            <button
+              type="submit"
+              className="px-7 py-3.5 bg-lime-300 text-blackish border-4 border-lime-300 hover:border-lime-400 hover:bg-lime-400 rounded-full text-sm font-bold transition-all hover:scale-[1.02] shrink-0"
+            >
+              Kostenlos starten
+            </button>
+          </form>
+          <p className="text-xs text-blackish/45 mb-10">
+            Keine Kreditkarte nötig · In 2 Min. startklar · 100 % DSGVO-konform
+          </p>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8 text-sm text-blackish/55">
+            <div className="flex items-center gap-1.5">
+              <span className="text-amber-500 font-bold">4.9</span>
+              <span className="text-amber-400 tracking-tighter">★★★★★</span>
+              <span className="text-blackish/40">App Store</span>
+            </div>
+            <div className="hidden sm:block w-px h-4 bg-lilac-300" />
+            <p>
+              Über <strong className="text-blackish font-semibold">25.000 Betriebe</strong> in DACH vertrauen uns
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Feature pillars */}
+      <section id="features" className="relative py-16 sm:py-20 bg-gradient-to-b from-lilac-100 to-lilac-200">
+        <div className="absolute bottom-0 left-0 h-24 w-full bg-gradient-to-b from-transparent to-lilac-50 pointer-events-none" />
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 relative z-10">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-center text-blackish mb-3 tracking-tight">
+            Vier Module. Ein System.
+          </h2>
+          <p className="text-center text-blackish/50 mb-12 max-w-xl mx-auto text-sm sm:text-base">
+            Vom Schichtplan bis zur DATEV-Datei — alles, was Dein Betrieb braucht, ohne Tool-Chaos.
+          </p>
+          <div className="grid sm:grid-cols-2 gap-5 lg:gap-6">
+            {FEATURES.map((f) => (
+              <div
+                key={f.title}
+                className="bg-white rounded-3xl p-6 sm:p-7 shadow-card hover:shadow-card-hover transition-shadow border border-white/80 flex flex-col"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-lilac-50 text-lilac-800 flex items-center justify-center mb-4">
+                  {f.icon}
+                </div>
+                <h3 className="font-extrabold text-blackish text-lg mb-2">{f.title}</h3>
+                <p className="text-sm text-blackish/55 leading-relaxed flex-1 mb-4">{f.desc}</p>
+                <button
+                  type="button"
+                  onClick={() => setShowAuth('register')}
+                  className="text-sm font-semibold text-lilac-800 hover:text-lilac-900 text-left"
+                >
+                  {f.cta} →
+                </button>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* CTA Banner */}
-      <section className="py-20 px-6">
-        <div className="max-w-3xl mx-auto bg-lilac-800 rounded-4xl p-10 text-center shadow-banner">
-          <h2 className="text-3xl font-extrabold text-white mb-4">Bereit für stressfreie Schichtplanung?</h2>
-          <p className="text-lilac-200 mb-8">14 Tage kostenlos testen. Keine Kreditkarte erforderlich.</p>
-          <button onClick={() => setShowAuth('register')}
-            className="px-8 py-3.5 bg-lime-300 text-blackish border-4 border-lime-300 hover:border-lime-400 hover:bg-lime-400 rounded-full text-lg font-bold transition-all hover:scale-105 inline-block">
+      {/* Metrics + testimonials */}
+      <section id="kunden" className="py-16 sm:py-20 px-5 sm:px-6 bg-lilac-50">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-14">
+            {STATS.map((s) => (
+              <div key={s.value} className="bg-white rounded-3xl p-6 text-center shadow-card border border-lilac-100">
+                <p className="text-3xl sm:text-4xl font-extrabold text-lilac-800 mb-2 tracking-tight">{s.value}</p>
+                <p className="text-sm text-blackish/50 leading-snug">{s.label}</p>
+              </div>
+            ))}
+          </div>
+
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-center text-blackish mb-10 tracking-tight">
+            Was Betriebe wie Deiner sagen
+          </h2>
+          <div className="grid md:grid-cols-2 gap-5 lg:gap-6">
+            {TESTIMONIALS.map((t) => (
+              <blockquote
+                key={t.name}
+                className="bg-white rounded-3xl p-6 sm:p-8 shadow-card border border-lilac-100 flex flex-col"
+              >
+                <p className="text-blackish/70 leading-relaxed text-sm sm:text-[0.95rem] flex-1 mb-6">
+                  „{t.quote}“
+                </p>
+                <footer className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-full bg-lilac-100 text-lilac-800 font-bold text-sm flex items-center justify-center shrink-0">
+                    {t.initials}
+                  </div>
+                  <div>
+                    <p className="font-bold text-blackish text-sm">{t.name}</p>
+                    <p className="text-xs text-blackish/45">{t.role}</p>
+                  </div>
+                </footer>
+              </blockquote>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing teaser */}
+      <section id="preise" className="py-16 sm:py-20 px-5 sm:px-6 bg-gradient-to-b from-lilac-100/80 to-lilac-50">
+        <div className="max-w-3xl mx-auto text-center">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-blackish mb-4 tracking-tight">
+            Fair und transparent
+          </h2>
+          <p className="text-blackish/55 mb-8 leading-relaxed">
+            Bis 5 Mitarbeitende dauerhaft kostenlos. 14 Tage Pro ohne Kreditkarte. Wenn Dein Team wächst, wächst Shifteroo mit — ohne Tool-Wechsel.
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowAuth('register')}
+            className="px-8 py-3.5 bg-lilac-800 text-white rounded-full text-base font-bold hover:bg-lilac-900 transition-all hover:scale-[1.02]"
+          >
+            Kostenlos starten
+          </button>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="py-16 sm:py-20 px-5 sm:px-6 bg-lilac-50">
+        <div className="max-w-2xl mx-auto">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-center text-blackish mb-10 tracking-tight">
+            Häufig gestellte Fragen
+          </h2>
+          <div className="space-y-3">
+            {FAQS.map((item, i) => {
+              const open = openFaq === i
+              return (
+                <div
+                  key={item.q}
+                  className="bg-white rounded-2xl border border-lilac-100 shadow-card overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    className="w-full flex items-start justify-between gap-4 px-5 py-4 text-left"
+                    onClick={() => setOpenFaq(open ? null : i)}
+                    aria-expanded={open}
+                  >
+                    <span className="font-bold text-blackish text-sm sm:text-base pr-2">{item.q}</span>
+                    <span
+                      className={`text-lilac-500 shrink-0 transition-transform text-lg leading-none ${open ? 'rotate-45' : ''}`}
+                    >
+                      +
+                    </span>
+                  </button>
+                  {open && (
+                    <div className="px-5 pb-5 text-sm text-blackish/60 leading-relaxed border-t border-lilac-50 pt-3">
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Bottom CTA */}
+      <section className="py-16 sm:py-20 px-5 sm:px-6">
+        <div className="max-w-3xl mx-auto bg-lilac-800 rounded-4xl p-8 sm:p-12 text-center shadow-banner">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-3 tracking-tight">
+            14 Tage kostenlos. Volle Funktionalität. Kein Risiko.
+          </h2>
+          <p className="text-lilac-200 mb-8 text-sm sm:text-base">
+            Keine Kreditkarte · In 2 Minuten startklar · 100 % DSGVO · Gehostet in Deutschland
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowAuth('register')}
+            className="px-8 py-3.5 bg-lime-300 text-blackish border-4 border-lime-300 hover:border-lime-400 hover:bg-lime-400 rounded-full text-base font-bold transition-all hover:scale-[1.02] inline-block"
+          >
             Jetzt Shifteroo starten
           </button>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="bg-lilac-200 py-12 px-6">
-        <div className="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="bg-lilac-800 text-white w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-sm">S</div>
-            <span className="font-extrabold text-blackish">Shifteroo</span>
+      <footer className="bg-lilac-200/90 border-t border-lilac-300/40 pt-14 pb-10 px-5 sm:px-6">
+        <div className="max-w-6xl mx-auto grid sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <div className="bg-lilac-800 text-white w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-sm">S</div>
+              <span className="font-extrabold text-blackish">Shifteroo</span>
+            </div>
+            <p className="text-sm text-blackish/50 leading-relaxed">
+              Planen. Erfassen. Abrechnen. — für Cafés, Einzelhandel, Salons und Handwerk in DACH.
+            </p>
           </div>
-          <p className="text-sm text-lilac-500">© {new Date().getFullYear()} Shifteroo. Made in Berlin.</p>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-lilac-800 mb-3">Produkt</p>
+            <ul className="space-y-2 text-sm text-blackish/55">
+              <li><a href="#features" className="hover:text-lilac-800">Funktionen</a></li>
+              <li><a href="#preise" className="hover:text-lilac-800">Preise</a></li>
+              <li><a href="#kunden" className="hover:text-lilac-800">Kunden</a></li>
+              <li><a href="#faq" className="hover:text-lilac-800">Ressourcen</a></li>
+            </ul>
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-lilac-800 mb-3">Rechtliches</p>
+            <ul className="space-y-2 text-sm text-blackish/55">
+              <li><a href="#" className="hover:text-lilac-800">Impressum</a></li>
+              <li><a href="#" className="hover:text-lilac-800">Datenschutz</a></li>
+              <li><a href="#" className="hover:text-lilac-800">AGB</a></li>
+            </ul>
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-lilac-800 mb-3">Sicherheit</p>
+            <p className="text-sm text-blackish/55 leading-relaxed">
+              🇩🇪 Gehostet in Frankfurt am Main<br />
+              100 % DSGVO-konform · EU-Server
+            </p>
+          </div>
+        </div>
+        <div className="max-w-6xl mx-auto flex flex-wrap justify-between gap-3 pt-6 border-t border-lilac-300/50 text-xs text-lilac-500">
+          <p>© {new Date().getFullYear()} Shifteroo. Made in Berlin.</p>
+          <p>Keine Datenweitergabe an Dritte</p>
         </div>
       </footer>
 
       {/* Auth Modal */}
       {showAuth && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-lilac-300/70 backdrop-blur-sm" onClick={() => setShowAuth(null)}>
-          <div className="bg-white rounded-4xl shadow-banner w-full max-w-md p-8 mx-4" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-lilac-300/70 backdrop-blur-sm p-4"
+          onClick={() => setShowAuth(null)}
+        >
+          <div
+            className="bg-white rounded-4xl shadow-banner w-full max-w-md p-7 sm:p-8 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex mb-6 gap-1 bg-lilac-50 rounded-full p-1">
               <button
+                type="button"
                 className={`flex-1 py-2 text-sm font-semibold rounded-full transition-all ${showAuth === 'login' ? 'bg-white text-lilac-800 shadow-sm' : 'text-lilac-400 hover:text-lilac-500'}`}
                 onClick={() => setShowAuth('login')}
-              >Anmelden</button>
+              >
+                Anmelden
+              </button>
               <button
+                type="button"
                 className={`flex-1 py-2 text-sm font-semibold rounded-full transition-all ${showAuth === 'register' ? 'bg-white text-lilac-800 shadow-sm' : 'text-lilac-400 hover:text-lilac-500'}`}
                 onClick={() => setShowAuth('register')}
-              >Registrieren</button>
+              >
+                Registrieren
+              </button>
             </div>
 
             {showAuth === 'login' ? (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-blackish/70 mb-1">Benutzername</label>
-                  <input type="text" value={loginUser} onChange={(e) => setLoginUser(e.target.value)} required
-                    className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" />
+                  <input
+                    type="text"
+                    value={loginUser}
+                    onChange={(e) => setLoginUser(e.target.value)}
+                    required
+                    className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                  />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-blackish/70 mb-1">Passwort</label>
-                  <input type="password" value={loginPass} onChange={(e) => setLoginPass(e.target.value)} required
-                    className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" />
+                  <input
+                    type="password"
+                    value={loginPass}
+                    onChange={(e) => setLoginPass(e.target.value)}
+                    required
+                    className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                  />
                 </div>
                 {loginError && <p className="text-red-500 text-sm">{loginError}</p>}
-                <button type="submit" disabled={loading}
-                  className="w-full py-3 bg-lime-300 text-blackish border-4 border-lime-300 hover:border-lime-400 hover:bg-lime-400 rounded-full font-bold transition-all hover:scale-[1.02] disabled:opacity-50">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3 bg-lime-300 text-blackish border-4 border-lime-300 hover:border-lime-400 hover:bg-lime-400 rounded-full font-bold transition-all disabled:opacity-50"
+                >
                   {loading ? 'Wird angemeldet...' : 'Anmelden'}
                 </button>
-                <div className="flex justify-center gap-3 pt-2">
-                  <button type="button" className="flex items-center gap-2 px-4 py-2 border border-lilac-200 rounded-full text-sm text-blackish/60 hover:bg-lilac-50 transition-colors">
-                    <svg className="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-                    Google
-                  </button>
-                  <button type="button" className="flex items-center gap-2 px-4 py-2 border border-lilac-200 rounded-full text-sm text-blackish/60 hover:bg-lilac-50 transition-colors">
-                    <svg className="w-4 h-4" viewBox="0 0 24 24"><path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.45 1.16-1.03 2.34-2.53 4.08zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>
-                    Apple
-                  </button>
-                </div>
               </form>
             ) : (
               <form onSubmit={handleRegister} className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-sm font-medium text-blackish/70 mb-1">Vorname</label>
-                    <input type="text" value={regData.first_name} onChange={(e) => setRegData({...regData, first_name: e.target.value})} required
-                      className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" />
+                    <input
+                      type="text"
+                      value={regData.first_name}
+                      onChange={(e) => setRegData({ ...regData, first_name: e.target.value })}
+                      required
+                      className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                    />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-blackish/70 mb-1">Nachname</label>
-                    <input type="text" value={regData.last_name} onChange={(e) => setRegData({...regData, last_name: e.target.value})} required
-                      className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" />
+                    <input
+                      type="text"
+                      value={regData.last_name}
+                      onChange={(e) => setRegData({ ...regData, last_name: e.target.value })}
+                      required
+                      className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                    />
                   </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-blackish/70 mb-1">E-Mail</label>
-                  <input type="email" value={regData.email} onChange={(e) => setRegData({...regData, email: e.target.value})} required
-                    className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" />
+                  <input
+                    type="email"
+                    value={regData.email}
+                    onChange={(e) => setRegData({ ...regData, email: e.target.value })}
+                    required
+                    className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                  />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-blackish/70 mb-1">Benutzername</label>
-                  <input type="text" value={regData.username} onChange={(e) => setRegData({...regData, username: e.target.value})} required
-                    className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" />
+                  <input
+                    type="text"
+                    value={regData.username}
+                    onChange={(e) => setRegData({ ...regData, username: e.target.value })}
+                    required
+                    className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                  />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-sm font-medium text-blackish/70 mb-1">Passwort</label>
-                    <input type="password" value={regData.password} onChange={(e) => setRegData({...regData, password: e.target.value})} required
-                      className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" />
+                    <input
+                      type="password"
+                      value={regData.password}
+                      onChange={(e) => setRegData({ ...regData, password: e.target.value })}
+                      required
+                      className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                    />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-blackish/70 mb-1">Bestätigen</label>
-                    <input type="password" value={regData.password_confirm} onChange={(e) => setRegData({...regData, password_confirm: e.target.value})} required
-                      className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" />
+                    <input
+                      type="password"
+                      value={regData.password_confirm}
+                      onChange={(e) => setRegData({ ...regData, password_confirm: e.target.value })}
+                      required
+                      className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                    />
                   </div>
                 </div>
                 {regError && <p className="text-red-500 text-sm">{regError}</p>}
-                <button type="submit" disabled={loading}
-                  className="w-full py-3 bg-lime-300 text-blackish border-4 border-lime-300 hover:border-lime-400 hover:bg-lime-400 rounded-full font-bold transition-all hover:scale-[1.02] disabled:opacity-50">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3 bg-lime-300 text-blackish border-4 border-lime-300 hover:border-lime-400 hover:bg-lime-400 rounded-full font-bold transition-all disabled:opacity-50"
+                >
                   {loading ? 'Konto wird erstellt...' : 'Kostenlos registrieren'}
                 </button>
               </form>
             )}
 
-            <button onClick={() => setShowAuth(null)}
-              className="mt-4 w-full text-sm text-lilac-400 hover:text-lilac-500 transition-colors">Schließen</button>
+            <button
+              type="button"
+              onClick={() => setShowAuth(null)}
+              className="mt-4 w-full text-sm text-lilac-400 hover:text-lilac-500"
+            >
+              Schließen
+            </button>
           </div>
         </div>
       )}
