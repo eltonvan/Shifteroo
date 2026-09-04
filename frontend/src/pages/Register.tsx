@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import SocialLogin from '../components/SocialLogin'
+import Captcha from '../components/Captcha'
 
 export default function Register() {
   const [form, setForm] = useState({
@@ -39,6 +41,7 @@ export default function Register() {
         </div>
         <h1 className="text-2xl font-extrabold mb-6 text-center text-ink">Registrieren</h1>
         {error && <div className="bg-red-50 text-red-600 p-3 rounded-xl mb-4 text-sm">{error}</div>}
+        <SocialLogin />
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -72,6 +75,7 @@ export default function Register() {
             <input id="reg-password-confirm" type="password" name="password_confirm" value={form.password_confirm} onChange={handleChange}
               className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none transition-colors" required />
           </div>
+          <Captcha />
           <button type="submit"
             className="w-full py-3 bg-accent text-white border border-accent hover:bg-ink rounded-full font-bold transition-all hover:scale-[1.02]">
             Registrieren
