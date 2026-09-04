@@ -21,7 +21,7 @@ class ValidateShiftComplianceTests(TestCase):
             60,
         )
         self.assertEqual(result['status'], 'non_compliant')
-        self.assertTrue(any('uber 10 Stunden' in issue for issue in result['issues']))
+        self.assertTrue(any('Grenzwert' in issue for issue in result['issues']))
 
     def test_9h_1min_shift_30min_break_is_non_compliant(self):
         result = validate_shift_compliance(

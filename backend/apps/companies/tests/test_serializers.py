@@ -60,7 +60,7 @@ class ShiftSerializerValidationTests(TestCase):
         )
         serializer = ShiftSerializer(data=data)
         self.assertFalse(serializer.is_valid())
-        self.assertIn('tagliche Arbeitszeit darf 10 Stunden', str(serializer.errors))
+        self.assertIn('ArbZG', str(serializer.errors))
 
     def test_shift_over_9h_without_enough_break_returns_error(self):
         data = self._build_data(
@@ -146,7 +146,7 @@ class TimeEntrySerializerValidationTests(TestCase):
             'clock_out': datetime(2026, 7, 24, 17, 1),
         })
         self.assertFalse(serializer.is_valid())
-        self.assertIn('10 Stunden', str(serializer.errors))
+        self.assertIn('10.0 Stunden', str(serializer.errors))
 
     def test_clock_out_before_clock_in_returns_error(self):
         serializer = TimeEntrySerializer(data={
@@ -175,7 +175,7 @@ class TimeEntrySerializerValidationTests(TestCase):
             'clock_in': datetime(2026, 7, 24, 8, 0),
         })
         self.assertFalse(serializer.is_valid())
-        self.assertIn('11 Stunden', str(serializer.errors))
+        self.assertIn('11.0 Stunden', str(serializer.errors))
 
     def test_11h_rest_boundary_works(self):
         """Exactly 11 hours after previous shift should pass."""

@@ -14,8 +14,11 @@ interface TimeEntry {
   approved_by: number | null
 }
 
-const fetchEntries = async (): Promise<TimeEntry[]> => {
-  const res = await api.get('/timeentries/')
+const fetchEntries = async (dateFrom: string, dateTo: string): Promise<TimeEntry[]> => {
+  const params = new URLSearchParams()
+  if (dateFrom) params.set('clock_in__gte', `${dateFrom}T00:00:00`)
+  if (dateTo) params.set('clock_in__lt', `${dateTo}T23:59:59`)
+  const res = await api.get(`/timeentries/?${params.toString()}`)
   return unwrapResults<TimeEntry>(res.data)
 }
 
@@ -29,25 +32,35 @@ const flagEntry = async (id: number) => {
   return res.data
 }
 
+function hoursDiffNum(start: string, end: string | null, breakMin: number): number {
+  if (!end) return 0
+  return (new Date(end).getTime() - new Date(start).getTime()) / 3600000 - breakMin / 60
+}
+
 function hoursDiff(start: string, end: string | null, breakMin: number): string {
+  const n = hoursDiffNum(start, end, breakMin)
   if (!end) return '—'
-  const diff = (new Date(end).getTime() - new Date(start).getTime()) / 3600000 - breakMin / 60
-  return `${diff.toFixed(1)} hrs`
+  return `${n.toFixed(1)} hrs`
 }
 
 function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
 }
 
+function toDateStr(d: Date): string {
+  return d.toISOString().slice(0, 10)
+}
+
 export default function Timesheets() {
   const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = useState<'daily' | 'pay-period'>('daily')
-  const [dateFilter, setDateFilter] = useState(new Date().toISOString().slice(0, 10))
+  const [dateFrom, setDateFrom] = useState(toDateStr(new Date()))
+  const [dateTo, setDateTo] = useState<string>('')
   const [filterFlagged, setFilterFlagged] = useState(false)
 
   const { data: entries = [], isLoading } = useQuery({
-    queryKey: ['timeentries'],
-    queryFn: fetchEntries,
+    queryKey: ['timeentries', dateFrom, dateTo],
+    queryFn: () => fetchEntries(dateFrom, dateTo),
   })
 
   const approveMut = useMutation({
@@ -64,7 +77,10 @@ export default function Timesheets() {
     ? entries.filter((e) => e.status === 'FLAGGED')
     : entries
 
-  const paidBreakSum = entries.reduce((s, e) => s + e.break_minutes, 0)
+  const totalHours = filtered.reduce((s, e) => s + hoursDiffNum(e.clock_in, e.clock_out, e.break_minutes), 0)
+  const paidBreakSum = filtered.reduce((s, e) => s + e.break_minutes, 0)
+  const peopleSet = new Set(filtered.map((e) => e.employee_name))
+  const activeCount = filtered.filter((e) => !e.clock_out).length
 
   const initial = (name: string) =>
     name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2) || '?'
@@ -108,23 +124,25 @@ export default function Timesheets() {
 
       <div className="bg-white rounded-lg shadow p-4 mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setDateFilter(new Date(new Date(dateFilter).getTime() - 86400000).toISOString().slice(0, 10))}
-            className="p-2 hover:bg-gray-100 rounded transition-colors text-lg leading-none"
-          >
-            &lt;
-          </button>
           <input
             type="date"
-            value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value)}
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
+          />
+          <span className="text-gray-400 text-sm">—</span>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            placeholder="End date"
             className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-green-600 focus:outline-none"
           />
           <button
-            onClick={() => setDateFilter(new Date(new Date(dateFilter).getTime() + 86400000).toISOString().slice(0, 10))}
-            className="p-2 hover:bg-gray-100 rounded transition-colors text-lg leading-none"
+            onClick={() => { setDateTo('') }}
+            className="text-xs text-gray-400 hover:text-gray-600"
           >
-            &gt;
+            clear end
           </button>
         </div>
 
@@ -214,22 +232,34 @@ export default function Timesheets() {
         )}
       </div>
 
-      <div className="mt-4 bg-white rounded-lg shadow p-4 flex gap-6 text-sm">
+      <div className="mt-4 bg-white rounded-lg shadow p-4 flex flex-wrap gap-6 text-sm">
         <div>
-          <span className="text-gray-400">Total entries:</span>{' '}
-          <span className="font-medium">{entries.length}</span>
+          <span className="text-gray-400">Entries:</span>{' '}
+          <span className="font-medium">{filtered.length}</span>
+        </div>
+        <div>
+          <span className="text-gray-400">People:</span>{' '}
+          <span className="font-medium">{peopleSet.size}</span>
+        </div>
+        <div>
+          <span className="text-gray-400">Active:</span>{' '}
+          <span className="font-medium text-orange-600">{activeCount}</span>
         </div>
         <div>
           <span className="text-gray-400">Approved:</span>{' '}
-          <span className="font-medium text-green-600">{entries.filter((e) => e.status === 'APPROVED').length}</span>
+          <span className="font-medium text-green-600">{filtered.filter((e) => e.status === 'APPROVED').length}</span>
         </div>
         <div>
           <span className="text-gray-400">Flagged:</span>{' '}
-          <span className="font-medium text-red-600">{entries.filter((e) => e.status === 'FLAGGED').length}</span>
+          <span className="font-medium text-red-600">{filtered.filter((e) => e.status === 'FLAGGED').length}</span>
         </div>
         <div>
-          <span className="text-gray-400">Total break minutes:</span>{' '}
-          <span className="font-medium">{paidBreakSum}</span>
+          <span className="text-gray-400">Total hours:</span>{' '}
+          <span className="font-medium text-green-600">{totalHours.toFixed(1)}</span>
+        </div>
+        <div>
+          <span className="text-gray-400">Total breaks:</span>{' '}
+          <span className="font-medium">{paidBreakSum} min</span>
         </div>
       </div>
     </div>

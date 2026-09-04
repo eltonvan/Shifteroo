@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.contrib.auth.models import User
 from rest_framework import serializers
 from apps.authentication.serializers import UserSerializer
+from config.compliance import STATUTORY_DEFAULTS
 from .models import Company, Location, CompanyEmployeeProfile, Shift, TimeEntry, AuditLog, KioskDevice, DevicePairingCode
 
 
@@ -62,10 +63,11 @@ class CompanyEmployeeProfileSerializer(serializers.ModelSerializer):
         return super().update(instance, validated_data)
 
     def validate_hourly_wage(self, value):
-        if value < Decimal('12.82'):
+        min_wage = STATUTORY_DEFAULTS['MINIMUM_WAGE_HOURLY_EUR']
+        if value < min_wage:
             raise serializers.ValidationError(
-                "Stundenlohn darf nicht unter dem gesetzlichen Mindestlohn von "
-                "12,82 EUR liegen (MiLoG)"
+                f"Stundenlohn darf nicht unter dem gesetzlichen Mindestlohn von "
+                f"{min_wage} EUR liegen (MiLoG)"
             )
         return value
 
@@ -99,18 +101,26 @@ class ShiftSerializer(serializers.ModelSerializer):
 
         shift_duration = (end_time - start_time).total_seconds() / 3600
 
-        if shift_duration > 10:
+        max_daily = float(STATUTORY_DEFAULTS['ARBZG_MAX_DAILY_HOURS'])
+        tier2_thresh = float(STATUTORY_DEFAULTS['BREAK_TIER_2_THRESHOLD_HOURS'])
+        tier2_min = STATUTORY_DEFAULTS['BREAK_TIER_2_REQUIRED_MINUTES']
+        tier1_thresh = float(STATUTORY_DEFAULTS['BREAK_TIER_1_THRESHOLD_HOURS'])
+        tier1_min = STATUTORY_DEFAULTS['BREAK_TIER_1_REQUIRED_MINUTES']
+
+        if shift_duration > max_daily:
             raise serializers.ValidationError(
-                "Die tagliche Arbeitszeit darf 10 Stunden nicht uberschreiten (ArbZG SS3)"
+                f"Die tagliche Arbeitszeit darf {max_daily} Stunden nicht uberschreiten (ArbZG SS3)"
             )
 
-        if shift_duration > 9 and break_minutes < 45:
+        if shift_duration > tier2_thresh and break_minutes < tier2_min:
             raise serializers.ValidationError(
-                "Bei mehr als 9 Stunden Arbeitszeit sind mindestens 45 Minuten Pause erforderlich (ArbZG SS4)"
+                f"Bei mehr als {tier2_thresh} Stunden Arbeitszeit sind mindestens "
+                f"{tier2_min} Minuten Pause erforderlich (ArbZG SS4)"
             )
-        elif shift_duration >= 6 and break_minutes < 30:
+        elif shift_duration >= tier1_thresh and break_minutes < tier1_min:
             raise serializers.ValidationError(
-                "Bei 6-9 Stunden Arbeitszeit sind mindestens 30 Minuten Pause erforderlich (ArbZG SS4)"
+                f"Bei {tier1_thresh}-{tier2_thresh} Stunden Arbeitszeit sind mindestens "
+                f"{tier1_min} Minuten Pause erforderlich (ArbZG SS4)"
             )
 
         return data
@@ -139,14 +149,17 @@ class TimeEntrySerializer(serializers.ModelSerializer):
         clock_in = data.get('clock_in')
         clock_out = data.get('clock_out')
 
+        max_daily = float(STATUTORY_DEFAULTS['ARBZG_MAX_DAILY_HOURS'])
+        min_rest = float(STATUTORY_DEFAULTS['ARBZG_MIN_REST_HOURS'])
+
         if clock_out and clock_in:
             if clock_out <= clock_in:
                 raise serializers.ValidationError("Clock-out muss nach Clock-in liegen")
 
             duration = (clock_out - clock_in).total_seconds() / 3600
-            if duration > 10:
+            if duration > max_daily:
                 raise serializers.ValidationError(
-                    "Die tagliche Arbeitszeit darf 10 Stunden nicht uberschreiten (ArbZG SS3)"
+                    f"Die tagliche Arbeitszeit darf {max_daily} Stunden nicht uberschreiten (ArbZG SS3)"
                 )
 
         if clock_in and self.instance is None:
@@ -158,9 +171,9 @@ class TimeEntrySerializer(serializers.ModelSerializer):
 
             if last_entry:
                 gap = clock_in - last_entry.clock_out
-                if gap < timedelta(hours=11):
+                if gap < timedelta(hours=min_rest):
                     raise serializers.ValidationError(
-                        "Zwischen zwei Schichten mussen mindestens 11 Stunden Ruhezeit liegen (ArbZG SS5)"
+                        f"Zwischen zwei Schichten mussen mindestens {min_rest} Stunden Ruhezeit liegen (ArbZG SS5)"
                     )
 
         return data

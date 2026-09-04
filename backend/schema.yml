@@ -2490,6 +2490,54 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/timeentries/compliance/:
+    get:
+      operationId: timeentries_compliance_retrieve
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      - in: query
+        name: date_to
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      - in: query
+        name: employee_id
+        schema:
+          type: integer
+      tags:
+      - timeentries
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/timeentries/summary/:
+    get:
+      operationId: timeentries_summary_retrieve
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      - in: query
+        name: date_to
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      tags:
+      - timeentries
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
   /api/timesheet-entries/:
     get:
       operationId: timesheet_entries_list
@@ -2792,6 +2840,11 @@ components:
         location_name:
           type: string
           readOnly: true
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        role_display:
+          type: string
+          readOnly: true
         contract_type:
           $ref: '#/components/schemas/ContractTypeEnum'
         contract_type_display:
@@ -2833,6 +2886,7 @@ components:
       - location
       - location_name
       - pin_set_at
+      - role_display
       - updated_at
       - user
       - user_id
@@ -3483,6 +3537,11 @@ components:
         location_name:
           type: string
           readOnly: true
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        role_display:
+          type: string
+          readOnly: true
         contract_type:
           $ref: '#/components/schemas/ContractTypeEnum'
         contract_type_display:
@@ -3890,6 +3949,16 @@ components:
       - password
       - password_confirm
       - username
+    RoleEnum:
+      enum:
+      - OWNER
+      - SUPERVISOR
+      - EMPLOYEE
+      type: string
+      description: |-
+        * `OWNER` - Owner / Admin
+        * `SUPERVISOR` - Supervisor
+        * `EMPLOYEE` - Employee
     Shift:
       type: object
       properties:
