@@ -121,23 +121,23 @@ export default function Employees() {
       <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
         <h1 className="text-2xl font-bold">Mitarbeiter</h1>
         <button onClick={() => { setShowAdd(true); setEditId(null); setForm(EMPTY_FORM); setOtpResult(null); setError('') }}
-          className="px-5 py-2.5 bg-lilac-800 text-white rounded-lg text-sm font-medium hover:bg-lilac-900">
+          className="px-5 py-2.5 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink">
           + Mitarbeiter einladen
         </button>
       </div>
 
       <div className="mb-4">
         <input type="text" placeholder="Name, E-Mail oder Rolle suchen..." value={search} onChange={(e) => setSearch(e.target.value)}
-          className="w-full max-w-md border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+          className="w-full max-w-md border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
       </div>
 
-      <div className="bg-white rounded-xl shadow overflow-hidden border border-gray-200">
+      <div className="bg-white rounded-xl shadow overflow-hidden border border-stone-200">
         {isLoading ? (
-          <div className="p-8 text-center text-gray-400">Lade Mitarbeiter...</div>
+          <div className="p-8 text-center text-stone-400">Lade Mitarbeiter...</div>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-gray-50 text-left text-gray-500">
+              <tr className="bg-stone-50 text-left text-stone-500">
                 <th className="px-4 py-3 font-medium">Name</th>
                 <th className="px-4 py-3 font-medium">E-Mail</th>
                 <th className="px-4 py-3 font-medium">Rolle</th>
@@ -152,26 +152,26 @@ export default function Employees() {
               {filtered.map((emp) => {
                 const name = `${emp.user.first_name} ${emp.user.last_name}`.trim() || emp.user.username
                 return (
-                  <tr key={emp.id} className="hover:bg-gray-50">
+                  <tr key={emp.id} className="hover:bg-stone-50">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="bg-lilac-100 rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold text-lilac-800">{initial(name)}</div>
-                        <span className="font-medium text-gray-800">{name}</span>
+                        <div className="bg-wash rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold text-accent">{initial(name)}</div>
+                        <span className="font-medium text-stone-800">{name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-gray-600">{emp.user.email}</td>
+                    <td className="px-4 py-3 text-stone-600">{emp.user.email}</td>
                     <td className="px-4 py-3"><span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">{emp.role_display}</span></td>
-                    <td className="px-4 py-3 text-gray-600">{CONTRACT_LABELS[emp.contract_type] || emp.contract_type}</td>
-                    <td className="px-4 py-3 text-gray-600">{emp.hourly_wage} €</td>
-                    <td className="px-4 py-3 text-gray-600">{emp.max_hours_per_week}h/Woche</td>
+                    <td className="px-4 py-3 text-stone-600">{CONTRACT_LABELS[emp.contract_type] || emp.contract_type}</td>
+                    <td className="px-4 py-3 text-stone-600">{emp.hourly_wage} €</td>
+                    <td className="px-4 py-3 text-stone-600">{emp.max_hours_per_week}h/Woche</td>
                     <td className="px-4 py-3">
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${emp.must_change_password ? 'bg-yellow-100 text-yellow-700' : 'bg-lilac-100 text-lilac-800'}`}>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${emp.must_change_password ? 'bg-yellow-100 text-yellow-700' : 'bg-wash text-accent'}`}>
                         {emp.must_change_password ? 'Ausstehender Login' : 'Aktiv'}
                       </span>
                     </td>
                     <td className="px-4 py-3">
                       <button onClick={() => { setEditId(emp.id); setForm({...EMPTY_FORM, contract_type: emp.contract_type, hourly_wage: emp.hourly_wage, max_hours_per_week: String(emp.max_hours_per_week) }); setShowAdd(true); setOtpResult(null); setError('') }}
-                        className="text-lilac-800 hover:text-lilac-800 text-xs font-medium">Bearbeiten</button>
+                        className="text-accent hover:text-accent text-xs font-medium">Bearbeiten</button>
                       <button onClick={() => { if (confirm('Mitarbeiter wirklich löschen?')) deleteMut.mutate(emp.id) }}
                         className="ml-3 text-red-600 hover:text-red-800 text-xs font-medium">Löschen</button>
                     </td>
@@ -181,23 +181,23 @@ export default function Employees() {
             </tbody>
           </table>
         )}
-        {!isLoading && filtered.length === 0 && <div className="p-8 text-center text-gray-400">Keine Mitarbeiter gefunden.</div>}
+        {!isLoading && filtered.length === 0 && <div className="p-8 text-center text-stone-400">Keine Mitarbeiter gefunden.</div>}
       </div>
 
       {/* Add / Edit Modal */}
       {showAdd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowAdd(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl shadow-cardHover w-full max-w-md p-6 mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-bold text-lg mb-4">{editId ? 'Mitarbeiter bearbeiten' : 'Mitarbeiter einladen'}</h3>
 
             {otpResult && (
-              <div className="mb-4 p-4 bg-lilac-50 border border-lilac-200 rounded-lg">
-                <p className="text-sm font-medium text-lilac-800 mb-1">Mitarbeiter erstellt!</p>
-                <p className="text-xs text-lilac-800 mb-2">Einmalpasswort (OTP) – bitte an den Mitarbeiter weitergeben:</p>
-                <code className="block bg-white border border-lilac-300 rounded px-3 py-2 text-lg font-mono font-bold text-lilac-800 text-center tracking-wider">{otpResult}</code>
-                <p className="text-xs text-lilac-500 mt-2">Das Passwort muss beim ersten Login geändert werden.</p>
+              <div className="mb-4 p-4 bg-paper border border-hairline rounded-lg">
+                <p className="text-sm font-medium text-accent mb-1">Mitarbeiter erstellt!</p>
+                <p className="text-xs text-accent mb-2">Einmalpasswort (OTP) – bitte an den Mitarbeiter weitergeben:</p>
+                <code className="block bg-white border border-hairline rounded px-3 py-2 text-lg font-mono font-bold text-accent text-center tracking-wider">{otpResult}</code>
+                <p className="text-xs text-terracotta mt-2">Das Passwort muss beim ersten Login geändert werden.</p>
                 <button onClick={() => { setShowAdd(false); setForm(EMPTY_FORM); setOtpResult(null) }}
-                  className="mt-3 w-full py-2 bg-lilac-800 text-white rounded-lg text-sm font-medium hover:bg-lilac-900">Fertig</button>
+                  className="mt-3 w-full py-2 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink">Fertig</button>
               </div>
             )}
 
@@ -207,27 +207,27 @@ export default function Employees() {
                   <>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">Vorname</label>
+                        <label className="block text-xs font-medium text-stone-700 mb-1">Vorname</label>
                         <input type="text" value={form.first_name} onChange={(e) => setForm({...form, first_name: e.target.value})}
-                          className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+                          className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">Nachname</label>
+                        <label className="block text-xs font-medium text-stone-700 mb-1">Nachname</label>
                         <input type="text" value={form.last_name} onChange={(e) => setForm({...form, last_name: e.target.value})}
-                          className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+                          className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">E-Mail</label>
+                      <label className="block text-xs font-medium text-stone-700 mb-1">E-Mail</label>
                       <input type="email" value={form.email} onChange={(e) => setForm({...form, email: e.target.value})}
-                        className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+                        className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
                     </div>
                   </>
                 )}
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Vertragstyp</label>
+                  <label className="block text-xs font-medium text-stone-700 mb-1">Vertragstyp</label>
                   <select value={form.contract_type} onChange={(e) => setForm({...form, contract_type: e.target.value})}
-                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none">
+                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none">
                     <option value="FULL_TIME">Vollzeit</option>
                     <option value="PART_TIME">Teilzeit</option>
                     <option value="MINIJOB">Minijob</option>
@@ -235,28 +235,28 @@ export default function Employees() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Stundenlohn (€)</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Stundenlohn (€)</label>
                     <input type="number" step="0.01" value={form.hourly_wage} onChange={(e) => setForm({...form, hourly_wage: e.target.value})}
-                      className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+                      className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Soll-Stunden/Woche</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Soll-Stunden/Woche</label>
                     <input type="number" step="0.5" value={form.max_hours_per_week} onChange={(e) => setForm({...form, max_hours_per_week: e.target.value})}
-                      className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+                      className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
                   </div>
                 </div>
                 {!editId && (
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Kiosk-PIN (optional, 4-6 Ziffern)</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Kiosk-PIN (optional, 4-6 Ziffern)</label>
                     <input type="text" maxLength={6} value={form.pin} onChange={(e) => setForm({...form, pin: e.target.value.replace(/\D/g, '')})}
-                      className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+                      className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
                   </div>
                 )}
                 {error && <p className="text-red-600 text-xs bg-red-50 p-2 rounded">{error}</p>}
                 <div className="flex justify-end gap-2 pt-2">
-                  <button onClick={() => { setShowAdd(false); setEditId(null) }} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">Abbrechen</button>
+                  <button onClick={() => { setShowAdd(false); setEditId(null) }} className="px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 rounded-lg">Abbrechen</button>
                   <button onClick={handleSave} disabled={saving}
-                    className="px-4 py-2 text-sm bg-lilac-800 text-white rounded-lg hover:bg-lilac-900 disabled:opacity-50">
+                    className="px-4 py-2 text-sm bg-accent text-white rounded-lg hover:bg-ink disabled:opacity-50">
                     {saving ? 'Speichere...' : editId ? 'Speichern' : 'Einladen'}
                   </button>
                 </div>

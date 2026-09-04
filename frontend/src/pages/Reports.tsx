@@ -99,14 +99,14 @@ export default function Reports() {
       <div className="flex flex-wrap items-center gap-3 mb-6">
         {(['this_week', 'last_week', 'this_month', 'last_month', 'custom'] as Period[]).map((p) => (
           <button key={p} onClick={() => setPeriod(p)}
-            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${period === p ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${period === p ? 'bg-accent text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}>
             {p === 'this_week' ? 'Diese Woche' : p === 'last_week' ? 'Letzte Woche' : p === 'this_month' ? 'Dieser Monat' : p === 'last_month' ? 'Letzter Monat' : 'Benutzerdefiniert'}
           </button>
         ))}
         {period === 'custom' && (
           <div className="flex items-center gap-2">
             <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="border rounded-lg px-2 py-1.5 text-sm" />
-            <span className="text-gray-400">–</span>
+            <span className="text-stone-400">–</span>
             <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="border rounded-lg px-2 py-1.5 text-sm" />
           </div>
         )}
@@ -115,7 +115,7 @@ export default function Reports() {
       <div className="flex gap-1 mb-6 border-b">
         {(['compliance', 'minijob', 'export'] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === t ? 'border-lilac-800 text-lilac-800' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === t ? 'border-accent text-accent' : 'border-transparent text-stone-500 hover:text-stone-700'}`}>
             {t === 'compliance' ? 'ArbZG-Compliance' : t === 'minijob' ? 'Minijob-Radar' : 'Lohnbuchhaltung & Export'}
           </button>
         ))}
@@ -124,7 +124,7 @@ export default function Reports() {
       {/* Tab 1: Compliance */}
       {tab === 'compliance' && (
         <div className="space-y-6">
-          {loadingC ? <p className="text-gray-400">Lade...</p> : compliance ? (
+          {loadingC ? <p className="text-stone-400">Lade...</p> : compliance ? (
             <>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <MetricBadge label="Verstöße gesamt" value={compliance.totals.total_violations} color="bg-red-50 text-red-700" />
@@ -134,12 +134,12 @@ export default function Reports() {
               </div>
 
               {compliance.violations.length === 0 ? (
-                <div className="bg-white rounded-xl border p-8 text-center text-gray-400">Keine ArbZG-Verstöße im gewählten Zeitraum.</div>
+                <div className="bg-white rounded-xl border p-8 text-center text-stone-400">Keine ArbZG-Verstöße im gewählten Zeitraum.</div>
               ) : (
                 <div className="bg-white rounded-xl border overflow-hidden">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="bg-gray-50 text-left text-gray-500">
+                      <tr className="bg-stone-50 text-left text-stone-500">
                         <th className="px-4 py-3 font-medium">Mitarbeiter</th>
                         <th className="px-4 py-3 font-medium">Datum</th>
                         <th className="px-4 py-3 font-medium">Verstoß</th>
@@ -148,10 +148,10 @@ export default function Reports() {
                     </thead>
                     <tbody className="divide-y">
                       {compliance.violations.map((v, i) => (
-                        <tr key={i} className="hover:bg-gray-50">
-                          <td className="px-4 py-3 font-medium text-gray-800">{v.employee_name}</td>
-                          <td className="px-4 py-3 text-gray-600">{v.date}</td>
-                          <td className="px-4 py-3 text-gray-600">{v.violation}</td>
+                        <tr key={i} className="hover:bg-stone-50">
+                          <td className="px-4 py-3 font-medium text-stone-800">{v.employee_name}</td>
+                          <td className="px-4 py-3 text-stone-600">{v.date}</td>
+                          <td className="px-4 py-3 text-stone-600">{v.violation}</td>
                           <td className="px-4 py-3">
                             <span className={`text-xs px-2 py-0.5 rounded-full ${v.type === 'rest_period' ? 'bg-orange-100 text-orange-700' : v.type === 'break_deficit' ? 'bg-yellow-100 text-yellow-700' : 'bg-purple-100 text-purple-700'}`}>
                               {v.type === 'rest_period' ? 'Ruhezeit' : v.type === 'break_deficit' ? 'Pause' : 'Tageshöchstdauer'}
@@ -171,27 +171,27 @@ export default function Reports() {
       {/* Tab 2: Minijob */}
       {tab === 'minijob' && (
         <div>
-          {loadingM ? <p className="text-gray-400">Lade...</p> : minijob && minijob.length === 0 ? (
-            <div className="bg-white rounded-xl border p-8 text-center text-gray-400">Keine Minijob-Mitarbeiter vorhanden.</div>
+          {loadingM ? <p className="text-stone-400">Lade...</p> : minijob && minijob.length === 0 ? (
+            <div className="bg-white rounded-xl border p-8 text-center text-stone-400">Keine Minijob-Mitarbeiter vorhanden.</div>
           ) : (
             <div className="space-y-4">
               {minijob?.map((m) => (
                 <div key={m.employee_id} className="bg-white rounded-xl border p-5">
                   <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                     <div>
-                      <h3 className="font-bold text-gray-800">{m.employee_name}</h3>
-                      <p className="text-xs text-gray-500">{m.hours_this_month}h × {m.hourly_wage} € = {m.gross_earnings_eur} €</p>
+                      <h3 className="font-bold text-stone-800">{m.employee_name}</h3>
+                      <p className="text-xs text-stone-500">{m.hours_this_month}h × {m.hourly_wage} € = {m.gross_earnings_eur} €</p>
                     </div>
-                    <span className={`text-xs px-3 py-1 rounded-full font-medium ${m.exceeded ? 'bg-red-100 text-red-700' : m.warning ? 'bg-yellow-100 text-yellow-700' : 'bg-lilac-100 text-lilac-800'}`}>
+                    <span className={`text-xs px-3 py-1 rounded-full font-medium ${m.exceeded ? 'bg-red-100 text-red-700' : m.warning ? 'bg-yellow-100 text-yellow-700' : 'bg-wash text-accent'}`}>
                       {m.gross_earnings_eur} € / {m.monthly_limit_eur} €
                     </span>
                   </div>
-                  <div className="w-full bg-gray-100 rounded-full h-3">
-                    <div className={`h-3 rounded-full transition-all ${m.exceeded ? 'bg-red-500' : m.warning ? 'bg-yellow-500' : 'bg-lilac-500'}`}
+                  <div className="w-full bg-stone-100 rounded-full h-3">
+                    <div className={`h-3 rounded-full transition-all ${m.exceeded ? 'bg-red-500' : m.warning ? 'bg-yellow-500' : 'bg-terracotta'}`}
                       style={{ width: `${Math.min(m.progress_percent, 100)}%` }} />
                   </div>
                   <div className="flex justify-between mt-1">
-                    <span className="text-xs text-gray-400">{m.progress_percent}% erreicht</span>
+                    <span className="text-xs text-stone-400">{m.progress_percent}% erreicht</span>
                     {m.exceeded && <span className="text-xs text-red-600 font-semibold">Gefahr: Überschreitung!</span>}
                     {m.warning && !m.exceeded && <span className="text-xs text-yellow-600 font-semibold">Grenze bald erreicht</span>}
                   </div>
@@ -205,19 +205,19 @@ export default function Reports() {
       {/* Tab 3: Export */}
       {tab === 'export' && (
         <div>
-          {loadingE ? <p className="text-gray-400">Lade...</p> : exportData?.employees && exportData.employees.length === 0 ? (
-            <div className="bg-white rounded-xl border p-8 text-center text-gray-400">Keine Daten im gewählten Zeitraum.</div>
+          {loadingE ? <p className="text-stone-400">Lade...</p> : exportData?.employees && exportData.employees.length === 0 ? (
+            <div className="bg-white rounded-xl border p-8 text-center text-stone-400">Keine Daten im gewählten Zeitraum.</div>
           ) : (
             <>
               <div className="flex justify-end mb-4">
-                <button onClick={handleCSV} className="px-4 py-2 bg-lilac-800 text-white rounded-lg text-sm font-medium hover:bg-lilac-900">
+                <button onClick={handleCSV} className="px-4 py-2 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink">
                   CSV / DATEV Export
                 </button>
               </div>
               <div className="bg-white rounded-xl border overflow-hidden">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-gray-50 text-left text-gray-500">
+                    <tr className="bg-stone-50 text-left text-stone-500">
                       <th className="px-4 py-3 font-medium">Mitarbeiter</th>
                       <th className="px-4 py-3 font-medium">Stundenlohn</th>
                       <th className="px-4 py-3 font-medium">Gesamtstunden</th>
@@ -227,12 +227,12 @@ export default function Reports() {
                   </thead>
                   <tbody className="divide-y">
                     {exportData?.employees.map((e, i) => (
-                      <tr key={i} className="hover:bg-gray-50">
-                        <td className="px-4 py-3 font-medium text-gray-800">{e.employee_name}</td>
-                        <td className="px-4 py-3 text-gray-600">{e.hourly_wage} €</td>
-                        <td className="px-4 py-3 text-gray-600">{e.total_hours} h</td>
-                        <td className="px-4 py-3 text-gray-600">{e.total_break_minutes}</td>
-                        <td className="px-4 py-3 font-medium text-lilac-800">{e.gross_wages_eur} €</td>
+                      <tr key={i} className="hover:bg-stone-50">
+                        <td className="px-4 py-3 font-medium text-stone-800">{e.employee_name}</td>
+                        <td className="px-4 py-3 text-stone-600">{e.hourly_wage} €</td>
+                        <td className="px-4 py-3 text-stone-600">{e.total_hours} h</td>
+                        <td className="px-4 py-3 text-stone-600">{e.total_break_minutes}</td>
+                        <td className="px-4 py-3 font-medium text-accent">{e.gross_wages_eur} €</td>
                       </tr>
                     ))}
                   </tbody>
@@ -250,7 +250,7 @@ function MetricBadge({ label, value, color }: { label: string; value: number; co
   return (
     <div className={`rounded-xl p-4 border ${color.replace('text-', 'border-').replace('700', '200')}`}>
       <p className={`text-2xl font-bold ${color}`}>{value}</p>
-      <p className="text-xs text-gray-500 mt-1">{label}</p>
+      <p className="text-xs text-stone-500 mt-1">{label}</p>
     </div>
   )
 }

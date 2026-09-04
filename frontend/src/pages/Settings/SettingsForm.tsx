@@ -109,7 +109,7 @@ export default function SettingsForm() {
   const values = useMemo(() => ({ ...(page?.defaults ?? {}), ...form }), [page, form])
 
   if (!page) {
-    return <p className="text-gray-500">Unbekannte Einstellung.</p>
+    return <p className="text-stone-500">Unbekannte Einstellung.</p>
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -128,7 +128,7 @@ export default function SettingsForm() {
         {page.fields.map((field) => (
           <div key={field.key}>
             {field.type === 'checkbox' ? (
-              <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+              <label className="flex items-center gap-2 text-sm font-medium text-stone-700">
                 <input
                   type="checkbox"
                   checked={Boolean(values[field.key])}
@@ -138,11 +138,11 @@ export default function SettingsForm() {
               </label>
             ) : field.type === 'select' ? (
               <>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{field.label}</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">{field.label}</label>
                 <select
                   value={String(values[field.key] ?? '')}
                   onChange={(e) => setForm({ ...values, [field.key]: e.target.value })}
-                  className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-lilac-500 focus:outline-none"
+                  className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-muted focus:outline-none"
                 >
                   {field.options?.map((opt) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -151,21 +151,21 @@ export default function SettingsForm() {
               </>
             ) : (
               <>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{field.label}</label>
+                <label className="block text-sm font-medium text-stone-700 mb-1">{field.label}</label>
                 <input
                   type="text"
                   value={String(values[field.key] ?? '')}
                   onChange={(e) => setForm({ ...values, [field.key]: e.target.value })}
-                  className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-lilac-500 focus:outline-none"
+                  className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-muted focus:outline-none"
                 />
               </>
             )}
           </div>
         ))}
         <div className="flex items-center justify-between">
-          <p className="text-xs text-gray-400">{page.note ?? 'Changes are stored locally until the API is connected.'}</p>
+          <p className="text-xs text-stone-400">{page.note ?? 'Changes are stored locally until the API is connected.'}</p>
           <button type="submit" disabled={saving}
-            className="px-6 py-2 bg-lilac-800 text-white rounded-lg hover:bg-lilac-900 disabled:opacity-50 transition-colors">
+            className="px-6 py-2 bg-accent text-white rounded-lg hover:bg-ink disabled:opacity-50 transition-colors">
             {saving ? 'Saving...' : saved ? 'Saved!' : 'Save Changes'}
           </button>
         </div>

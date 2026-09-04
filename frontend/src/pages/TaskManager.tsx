@@ -82,7 +82,7 @@ export default function TaskManager() {
   })
 
   const frequencyLabel: Record<string, string> = { DAILY: 'Daily', WEEKLY: 'Weekly', MONTHLY: 'Monthly' }
-  const statusColor: Record<string, string> = { PENDING: 'bg-gray-100 text-gray-800', IN_PROGRESS: 'bg-lilac-100 text-lilac-800', COMPLETED: 'bg-lilac-100 text-lilac-800' }
+  const statusColor: Record<string, string> = { PENDING: 'bg-stone-100 text-stone-800', IN_PROGRESS: 'bg-wash text-accent', COMPLETED: 'bg-wash text-accent' }
   const employeeName = (task: Task) =>
     task.assigned_to
       ? `${task.assigned_to.user.first_name} ${task.assigned_to.user.last_name}`.trim()
@@ -94,7 +94,7 @@ export default function TaskManager() {
         <h1 className="text-2xl font-bold">Task Manager</h1>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="px-4 py-2 bg-lilac-800 text-white rounded-lg hover:bg-lilac-900 transition-colors text-sm"
+          className="px-4 py-2 bg-accent text-white rounded-lg hover:bg-ink transition-colors text-sm"
         >
           {showForm ? 'Cancel' : '+ Add Task'}
         </button>
@@ -105,16 +105,16 @@ export default function TaskManager() {
           <h2 className="text-lg font-semibold mb-4">Create New Task</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Task Title</label>
+              <label className="block text-sm font-medium text-stone-700 mb-1">Task Title</label>
               <input type="text" value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
-                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-muted focus:outline-none" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Assigned To</label>
+              <label className="block text-sm font-medium text-stone-700 mb-1">Assigned To</label>
               <select value={form.assigned_to_id}
                 onChange={(e) => setForm({ ...form, assigned_to_id: +e.target.value })}
-                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-lilac-500 focus:outline-none"
+                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-muted focus:outline-none"
               >
                 <option value={0}>Select employee...</option>
                 {employees.map((emp) => (
@@ -125,10 +125,10 @@ export default function TaskManager() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Frequency</label>
+              <label className="block text-sm font-medium text-stone-700 mb-1">Frequency</label>
               <select value={form.frequency}
                 onChange={(e) => setForm({ ...form, frequency: e.target.value })}
-                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-lilac-500 focus:outline-none"
+                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-muted focus:outline-none"
               >
                 {FREQUENCIES.map((f) => (
                   <option key={f} value={f}>{frequencyLabel[f]}</option>
@@ -136,22 +136,22 @@ export default function TaskManager() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+              <label className="block text-sm font-medium text-stone-700 mb-1">Description</label>
               <textarea value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-lilac-500 focus:outline-none" rows={2} />
+                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-muted focus:outline-none" rows={2} />
             </div>
           </div>
           <div className="flex gap-2">
             <button
               onClick={() => createMutation.mutate(form)}
               disabled={!form.title || !form.assigned_to_id || createMutation.isPending}
-              className="px-4 py-2 bg-lilac-800 text-white rounded-lg hover:bg-lilac-900 disabled:opacity-50 transition-colors"
+              className="px-4 py-2 bg-accent text-white rounded-lg hover:bg-ink disabled:opacity-50 transition-colors"
             >
               {createMutation.isPending ? 'Saving...' : 'Save Task'}
             </button>
             <button onClick={() => setShowForm(false)}
-              className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors">
+              className="px-4 py-2 bg-stone-200 rounded-lg hover:bg-stone-300 transition-colors">
               Cancel
             </button>
           </div>
@@ -160,13 +160,13 @@ export default function TaskManager() {
 
       <div className="bg-white rounded-lg shadow">
         <div className="p-4 border-b flex items-center gap-2">
-          <span className="text-sm text-gray-500">Filter:</span>
+          <span className="text-sm text-stone-500">Filter:</span>
           {['', ...STATUS_OPTIONS].map((s) => (
             <button
               key={s || 'all'}
               onClick={() => setStatusFilter(s)}
               className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                statusFilter === s ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                statusFilter === s ? 'bg-accent text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
               }`}
             >
               {s || 'All'}
@@ -175,11 +175,11 @@ export default function TaskManager() {
         </div>
 
         {isLoading ? (
-          <div className="p-8 text-center text-gray-400">Loading tasks...</div>
+          <div className="p-8 text-center text-stone-400">Loading tasks...</div>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-gray-50 text-left text-gray-500">
+              <tr className="bg-stone-50 text-left text-stone-500">
                 <th className="px-4 py-3 font-medium">Task</th>
                 <th className="px-4 py-3 font-medium">Assigned To</th>
                 <th className="px-4 py-3 font-medium">Frequency</th>
@@ -189,19 +189,19 @@ export default function TaskManager() {
             </thead>
             <tbody className="divide-y">
               {tasks.map((task) => (
-                <tr key={task.id} className="hover:bg-gray-50 transition-colors">
+                <tr key={task.id} className="hover:bg-stone-50 transition-colors">
                   <td className="px-4 py-3">
-                    <p className="font-medium text-gray-800">{task.title}</p>
-                    {task.description && <p className="text-xs text-gray-400 mt-0.5">{task.description}</p>}
+                    <p className="font-medium text-stone-800">{task.title}</p>
+                    {task.description && <p className="text-xs text-stone-400 mt-0.5">{task.description}</p>}
                   </td>
-                  <td className="px-4 py-3 text-gray-600">{employeeName(task)}</td>
+                  <td className="px-4 py-3 text-stone-600">{employeeName(task)}</td>
                   <td className="px-4 py-3">
-                    <span className="text-xs bg-lilac-100 text-lilac-800 px-2 py-0.5 rounded-full">
+                    <span className="text-xs bg-wash text-accent px-2 py-0.5 rounded-full">
                       {frequencyLabel[task.frequency] || task.frequency}
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${statusColor[task.status] || 'bg-gray-100 text-gray-800'}`}>
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${statusColor[task.status] || 'bg-stone-100 text-stone-800'}`}>
                       {task.status.replace('_', ' ')}
                     </span>
                   </td>
@@ -210,7 +210,7 @@ export default function TaskManager() {
                       {task.status !== 'COMPLETED' && (
                         <button
                           onClick={() => updateMutation.mutate({ id: task.id, status: 'COMPLETED' })}
-                          className="text-lilac-800 hover:text-lilac-800 text-xs font-medium"
+                          className="text-accent hover:text-accent text-xs font-medium"
                         >
                           Complete
                         </button>
@@ -218,7 +218,7 @@ export default function TaskManager() {
                       {task.status === 'COMPLETED' && (
                         <button
                           onClick={() => updateMutation.mutate({ id: task.id, status: 'PENDING' })}
-                          className="text-gray-500 hover:text-gray-700 text-xs font-medium"
+                          className="text-stone-500 hover:text-stone-700 text-xs font-medium"
                         >
                           Reopen
                         </button>
@@ -238,7 +238,7 @@ export default function TaskManager() {
         )}
 
         {!isLoading && tasks.length === 0 && (
-          <div className="p-8 text-center text-gray-400">No tasks found. Add your first task to get started!</div>
+          <div className="p-8 text-center text-stone-400">No tasks found. Add your first task to get started!</div>
         )}
       </div>
     </div>

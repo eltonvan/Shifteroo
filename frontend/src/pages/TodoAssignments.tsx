@@ -93,17 +93,17 @@ export default function TodoAssignments() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">Aufgaben zuweisen</h1>
+      <h1 className="text-2xl font-bold text-stone-800 mb-6">Aufgaben zuweisen</h1>
 
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <h2 className="text-lg font-bold mb-4">Neue Zuweisung</h2>
         <div className="flex gap-3 items-end flex-wrap">
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1">Mitarbeiter</label>
+            <label className="block text-sm font-medium text-stone-600 mb-1">Mitarbeiter</label>
             <select
               value={employeeId}
               onChange={(e) => setEmployeeId(e.target.value)}
-              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
+              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none"
             >
               <option value="">Mitarbeiter wählen</option>
               {employees.map((e) => (
@@ -114,11 +114,11 @@ export default function TodoAssignments() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1">Checkliste</label>
+            <label className="block text-sm font-medium text-stone-600 mb-1">Checkliste</label>
             <select
               value={templateId}
               onChange={(e) => setTemplateId(e.target.value)}
-              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
+              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none"
             >
               <option value="">Checkliste wählen</option>
               {templates.map((t) => (
@@ -129,7 +129,7 @@ export default function TodoAssignments() {
           <button
             onClick={() => assignMutation.mutate()}
             disabled={!employeeId || !templateId || assignMutation.isPending}
-            className="px-4 py-2 bg-lilac-800 text-white rounded-lg text-sm font-medium hover:bg-lilac-900 disabled:opacity-50 transition-colors"
+            className="px-4 py-2 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink disabled:opacity-50 transition-colors"
           >
             {assignMutation.isPending ? 'Weise zu...' : 'Zuweisen'}
           </button>
@@ -142,7 +142,7 @@ export default function TodoAssignments() {
           <select
             value={filterEmployee}
             onChange={(e) => setFilterEmployee(e.target.value)}
-            className="border rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
+            className="border rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none"
           >
             <option value="">Alle Mitarbeiter</option>
             {employees.map((e) => (
@@ -152,29 +152,29 @@ export default function TodoAssignments() {
         </div>
 
         {isLoading ? (
-          <div className="p-6 text-gray-500">Lade...</div>
+          <div className="p-6 text-stone-500">Lade...</div>
         ) : filtered.length === 0 ? (
-          <div className="p-6 text-gray-400">Keine Zuweisungen</div>
+          <div className="p-6 text-stone-400">Keine Zuweisungen</div>
         ) : (
           <div className="divide-y">
             {filtered.map((a) => (
               <div key={a.id} className="p-6">
                 <div className="flex items-center justify-between mb-2">
                   <div>
-                    <span className="font-medium text-gray-800">
+                    <span className="font-medium text-stone-800">
                       {a.employee.user.first_name} {a.employee.user.last_name}
                     </span>
-                    <span className="text-gray-400 mx-2">—</span>
-                    <span className="text-sm text-gray-600">{a.template_name}</span>
+                    <span className="text-stone-400 mx-2">—</span>
+                    <span className="text-sm text-stone-600">{a.template_name}</span>
                   </div>
                   <div className="flex gap-2 items-center">
-                    <span className={`text-xs px-2 py-1 rounded-full ${a.is_completed ? 'bg-lilac-100 text-lilac-800' : 'bg-yellow-100 text-yellow-700'}`}>
+                    <span className={`text-xs px-2 py-1 rounded-full ${a.is_completed ? 'bg-wash text-accent' : 'bg-yellow-100 text-yellow-700'}`}>
                       {a.is_completed ? 'Erledigt' : 'Offen'}
                     </span>
                     {!a.is_completed && (
                       <button
                         onClick={() => finishMutation.mutate(a.id)}
-                        className="text-xs text-lilac-800 hover:text-lilac-800 font-medium transition-colors"
+                        className="text-xs text-accent hover:text-accent font-medium transition-colors"
                       >
                         Als erledigt markieren
                       </button>
@@ -188,19 +188,19 @@ export default function TodoAssignments() {
                         <button
                           onClick={() => completeMutation.mutate({ id: item.id, completed: !item.is_completed })}
                           className={`w-4 h-4 rounded border flex items-center justify-center text-xs transition-colors ${
-                            item.is_completed ? 'bg-lilac-500 border-lilac-500 text-white' : 'border-gray-300 hover:border-gray-400'
+                            item.is_completed ? 'bg-terracotta border-terracotta text-white' : 'border-stone-300 hover:border-stone-400'
                           }`}
                         >
                           {item.is_completed && '✓'}
                         </button>
-                        <span className={item.is_completed ? 'line-through text-gray-400' : 'text-gray-700'}>
+                        <span className={item.is_completed ? 'line-through text-stone-400' : 'text-stone-700'}>
                           {item.description}
                         </span>
                       </li>
                     ))}
                   </ul>
                 )}
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-stone-400 mt-2">
                   Zugewiesen am {new Date(a.assigned_at).toLocaleString('de-DE')}
                 </p>
               </div>

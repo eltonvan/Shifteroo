@@ -83,24 +83,24 @@ export default function Dashboard() {
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">Dashboard</h1>
-            <p className="text-gray-500">{dateStr}</p>
+            <h1 className="text-2xl font-bold text-stone-800">Dashboard</h1>
+            <p className="text-stone-500">{dateStr}</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <div className="text-center p-3 bg-lilac-50 rounded-lg min-w-[100px]">
-              <p className="text-xs text-gray-500">Paid Hours</p>
-              <p className="text-xl font-bold text-gray-800">{totalHours.toFixed(1)}</p>
+            <div className="text-center p-3 bg-paper rounded-lg min-w-[100px]">
+              <p className="text-xs text-stone-500">Paid Hours</p>
+              <p className="text-xl font-bold text-stone-800">{totalHours.toFixed(1)}</p>
             </div>
-            <div className="text-center p-3 bg-lilac-50 rounded-lg min-w-[100px]">
-              <p className="text-xs text-gray-500">Break Min</p>
-              <p className="text-xl font-bold text-gray-800">{totalPaidMinutes}</p>
+            <div className="text-center p-3 bg-paper rounded-lg min-w-[100px]">
+              <p className="text-xs text-stone-500">Break Min</p>
+              <p className="text-xl font-bold text-stone-800">{totalPaidMinutes}</p>
             </div>
             <div className="text-center p-3 bg-purple-50 rounded-lg min-w-[100px]">
-              <p className="text-xs text-gray-500">Entries</p>
-              <p className="text-xl font-bold text-gray-800">{todayEntries.length}</p>
+              <p className="text-xs text-stone-500">Entries</p>
+              <p className="text-xl font-bold text-stone-800">{todayEntries.length}</p>
             </div>
             <div className="text-center p-3 bg-orange-50 rounded-lg min-w-[100px]">
-              <p className="text-xs text-gray-500">Flagged</p>
+              <p className="text-xs text-stone-500">Flagged</p>
               <p className="text-xl font-bold text-red-600">{flagged.length}</p>
             </div>
           </div>
@@ -110,14 +110,14 @@ export default function Dashboard() {
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div className="flex gap-2">
-            <span className="px-4 py-2 bg-lilac-100 text-lilac-800 rounded-lg text-sm font-medium">
+            <span className="px-4 py-2 bg-wash text-accent rounded-lg text-sm font-medium">
               Now & Upcoming ({upcomingShifts.length})
             </span>
-            <span className="px-4 py-2 text-gray-500 rounded-lg text-sm">
+            <span className="px-4 py-2 text-stone-500 rounded-lg text-sm">
               Completed ({completedShifts.length})
             </span>
           </div>
-          <select className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none">
+          <select className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none">
             <option>Agenda View</option>
             <option>Week View</option>
             <option>Day View</option>
@@ -125,10 +125,10 @@ export default function Dashboard() {
         </div>
 
         <div className="flex gap-3 mt-4">
-          <button className="px-5 py-2.5 bg-lilac-800 text-white rounded-lg text-sm font-medium hover:bg-lilac-900 transition-colors">
+          <button className="px-5 py-2.5 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink transition-colors">
             Build a Schedule
           </button>
-          <button className="px-5 py-2.5 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors">
+          <button className="px-5 py-2.5 border border-stone-300 text-stone-700 rounded-lg text-sm font-medium hover:bg-stone-50 transition-colors">
             Start Tracking Time
           </button>
         </div>
@@ -139,22 +139,22 @@ export default function Dashboard() {
           <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-lg font-bold mb-4">Today's Shifts</h2>
             {upcomingShifts.length === 0 ? (
-              <p className="text-gray-400 text-sm">No shifts scheduled for today.</p>
+              <p className="text-stone-400 text-sm">No shifts scheduled for today.</p>
             ) : (
               <div className="space-y-1">
                 {upcomingShifts.map((shift) => (
-                  <div key={shift.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-gray-50 transition-colors">
+                  <div key={shift.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-stone-50 transition-colors">
                     <div className="flex items-center gap-3">
-                      <div className="bg-gray-100 rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold text-gray-600">
+                      <div className="bg-stone-100 rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold text-stone-600">
                         {initial(nameStr(shift))}
                       </div>
                       <div>
-                        <p className="font-medium text-sm text-gray-800">{nameStr(shift)}</p>
-                        <p className="text-xs text-gray-400">{formatTime(shift.start_time)} – {formatTime(shift.end_time)}</p>
+                        <p className="font-medium text-sm text-stone-800">{nameStr(shift)}</p>
+                        <p className="text-xs text-stone-400">{formatTime(shift.start_time)} – {formatTime(shift.end_time)}</p>
                       </div>
                     </div>
                     <span className={`text-xs px-2 py-1 rounded-full ${
-                      shift.status === 'DRAFT' ? 'bg-gray-100 text-gray-600' : 'bg-lilac-100 text-lilac-800'
+                      shift.status === 'DRAFT' ? 'bg-stone-100 text-stone-600' : 'bg-wash text-accent'
                     }`}>
                       {shift.status}
                     </span>
@@ -167,20 +167,20 @@ export default function Dashboard() {
           <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-lg font-bold mb-4">Today's Time Entries</h2>
             {todayEntries.length === 0 ? (
-              <p className="text-gray-400 text-sm">No time entries yet today.</p>
+              <p className="text-stone-400 text-sm">No time entries yet today.</p>
             ) : (
               <div className="space-y-1">
                 {todayEntries.slice(0, 10).map((entry) => (
-                  <div key={entry.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-gray-50 transition-colors">
+                  <div key={entry.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-stone-50 transition-colors">
                     <div>
-                      <p className="font-medium text-sm text-gray-800">{nameStr(entry)}</p>
-                      <p className="text-xs text-gray-400">
+                      <p className="font-medium text-sm text-stone-800">{nameStr(entry)}</p>
+                      <p className="text-xs text-stone-400">
                         {formatTime(entry.clock_in)} – {entry.clock_out ? formatTime(entry.clock_out) : 'active'}
                         {entry.break_minutes > 0 && ` • ${entry.break_minutes}m break`}
                       </p>
                     </div>
                     <span className={`text-xs px-2 py-1 rounded-full ${
-                      entry.status === 'APPROVED' ? 'bg-lilac-100 text-lilac-800' :
+                      entry.status === 'APPROVED' ? 'bg-wash text-accent' :
                       entry.status === 'FLAGGED' ? 'bg-red-100 text-red-700' :
                       'bg-yellow-100 text-yellow-700'
                     }`}>
@@ -197,50 +197,50 @@ export default function Dashboard() {
           <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-lg font-bold mb-4">Needs Review</h2>
             {flagged.length === 0 && needsReview.length === 0 ? (
-              <p className="text-gray-400 text-sm">All caught up!</p>
+              <p className="text-stone-400 text-sm">All caught up!</p>
             ) : (
               <div className="space-y-2">
                 {flagged.slice(0, 5).map((entry) => (
-                  <div key={entry.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-gray-50 transition-colors">
+                  <div key={entry.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-stone-50 transition-colors">
                     <div className="bg-red-100 text-red-700 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 shrink-0">!</div>
                     <div>
-                      <p className="font-medium text-sm text-gray-800">{nameStr(entry)}</p>
-                      <p className="text-xs text-gray-400">Flagged entry</p>
+                      <p className="font-medium text-sm text-stone-800">{nameStr(entry)}</p>
+                      <p className="text-xs text-stone-400">Flagged entry</p>
                     </div>
                   </div>
                 ))}
                 {needsReview.slice(0, 5).map((entry) => (
-                  <div key={entry.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-gray-50 transition-colors">
+                  <div key={entry.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-stone-50 transition-colors">
                     <div className="bg-yellow-100 text-yellow-700 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 shrink-0">?</div>
                     <div>
-                      <p className="font-medium text-sm text-gray-800">{nameStr(entry)}</p>
-                      <p className="text-xs text-gray-400">Pending approval</p>
+                      <p className="font-medium text-sm text-stone-800">{nameStr(entry)}</p>
+                      <p className="text-xs text-stone-400">Pending approval</p>
                     </div>
                   </div>
                 ))}
               </div>
             )}
-            <button className="mt-3 text-lilac-800 text-sm font-medium hover:text-lilac-800 transition-colors">View All</button>
+            <button className="mt-3 text-accent text-sm font-medium hover:text-accent transition-colors">View All</button>
           </div>
 
           <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-lg font-bold mb-4">Recent Activity</h2>
             {logs.length === 0 ? (
-              <p className="text-gray-400 text-sm">No recent activity.</p>
+              <p className="text-stone-400 text-sm">No recent activity.</p>
             ) : (
               <div className="space-y-2">
                 {logs.slice(0, 5).map((log) => (
-                  <div key={log.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-gray-50 transition-colors">
+                  <div key={log.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-stone-50 transition-colors">
                     <div className={`rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 shrink-0 ${
-                      log.action === 'CREATE' ? 'bg-lilac-100 text-lilac-800' :
-                      log.action === 'UPDATE' ? 'bg-lilac-100 text-lilac-800' :
+                      log.action === 'CREATE' ? 'bg-wash text-accent' :
+                      log.action === 'UPDATE' ? 'bg-wash text-accent' :
                       'bg-red-100 text-red-700'
                     }`}>
                       {log.action === 'CREATE' ? '+' : log.action === 'UPDATE' ? '~' : '✕'}
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-gray-800">{log.changed_by_name || 'System'}</p>
-                      <p className="text-xs text-gray-400">{log.action} • {new Date(log.timestamp).toLocaleString('de-DE')}</p>
+                      <p className="text-sm font-medium text-stone-800">{log.changed_by_name || 'System'}</p>
+                      <p className="text-xs text-stone-400">{log.action} • {new Date(log.timestamp).toLocaleString('de-DE')}</p>
                     </div>
                   </div>
                 ))}

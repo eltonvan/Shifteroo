@@ -123,33 +123,33 @@ export default function Schedule() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
-        <h1 className="text-2xl font-bold text-gray-900">Dienstplan</h1>
+        <h1 className="text-2xl font-bold text-stone-900">Dienstplan</h1>
         <div className="flex items-center gap-2">
-          <button onClick={() => setView('week')} className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${view === 'week' ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>Woche</button>
-          <button onClick={() => setView('week')} className="px-3 py-1.5 text-sm rounded-lg bg-gray-100 text-gray-400 cursor-not-allowed">Tag</button>
-          <button onClick={() => setView('week')} className="px-3 py-1.5 text-sm rounded-lg bg-gray-100 text-gray-400 cursor-not-allowed">Monat</button>
+          <button onClick={() => setView('week')} className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${view === 'week' ? 'bg-accent text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}>Woche</button>
+          <button onClick={() => setView('week')} className="px-3 py-1.5 text-sm rounded-lg bg-stone-100 text-stone-400 cursor-not-allowed">Tag</button>
+          <button onClick={() => setView('week')} className="px-3 py-1.5 text-sm rounded-lg bg-stone-100 text-stone-400 cursor-not-allowed">Monat</button>
         </div>
       </div>
 
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
         <div className="flex items-center gap-2">
-          <button onClick={prevWeek} className="px-3 py-1.5 border rounded-lg text-sm hover:bg-gray-50">&lt;</button>
-          <button onClick={goToday} className="px-3 py-1.5 bg-lilac-800 text-white rounded-lg text-sm font-medium">Heute</button>
-          <button onClick={nextWeek} className="px-3 py-1.5 border rounded-lg text-sm hover:bg-gray-50">&gt;</button>
-          <span className="text-sm text-gray-600 ml-2">{label}</span>
+          <button onClick={prevWeek} className="px-3 py-1.5 border rounded-lg text-sm hover:bg-stone-50">&lt;</button>
+          <button onClick={goToday} className="px-3 py-1.5 bg-accent text-white rounded-lg text-sm font-medium">Heute</button>
+          <button onClick={nextWeek} className="px-3 py-1.5 border rounded-lg text-sm hover:bg-stone-50">&gt;</button>
+          <span className="text-sm text-stone-600 ml-2">{label}</span>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow overflow-hidden border border-gray-200">
+      <div className="bg-white rounded-xl shadow overflow-hidden border border-stone-200">
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
             <thead>
-              <tr className="bg-gray-50">
-                <th className="text-left px-4 py-3 font-medium text-gray-500 w-56 sticky left-0 bg-gray-50 z-10">Mitarbeiter</th>
+              <tr className="bg-stone-50">
+                <th className="text-left px-4 py-3 font-medium text-stone-500 w-56 sticky left-0 bg-stone-50 z-10">Mitarbeiter</th>
                 {DAYS.map((day, i) => (
-                  <th key={day} className="px-2 py-3 font-medium text-gray-500 text-center min-w-[120px]">
+                  <th key={day} className="px-2 py-3 font-medium text-stone-500 text-center min-w-[120px]">
                     <div>{day}</div>
-                    <div className="text-xs text-gray-400">{formatDayHead(monday, i)}</div>
+                    <div className="text-xs text-stone-400">{formatDayHead(monday, i)}</div>
                   </th>
                 ))}
               </tr>
@@ -160,14 +160,14 @@ export default function Schedule() {
                 const maxH = emp.max_hours_per_week || 40
                 const name = `${emp.user.first_name} ${emp.user.last_name}`.trim() || emp.user.last_name
                 return (
-                  <tr key={emp.id} className="hover:bg-gray-50">
+                  <tr key={emp.id} className="hover:bg-stone-50">
                     <td className="px-4 py-3 sticky left-0 bg-white z-10">
                       <div className="flex items-center gap-2">
-                        <div className="bg-lilac-100 rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold text-lilac-800">{initial(name)}</div>
+                        <div className="bg-wash rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold text-accent">{initial(name)}</div>
                         <div>
-                          <div className="font-medium text-gray-800 text-xs">{name}</div>
-                          <div className="text-xs text-gray-400">{emp.role} • {emp.contract_type === 'MINIJOB' ? 'Minijob' : emp.contract_type === 'PART_TIME' ? 'Teilzeit' : 'Vollzeit'}</div>
-                          <div className={`text-xs ${hrs > maxH ? 'text-red-600 font-bold' : 'text-gray-400'}`}>
+                          <div className="font-medium text-stone-800 text-xs">{name}</div>
+                          <div className="text-xs text-stone-400">{emp.role} • {emp.contract_type === 'MINIJOB' ? 'Minijob' : emp.contract_type === 'PART_TIME' ? 'Teilzeit' : 'Vollzeit'}</div>
+                          <div className={`text-xs ${hrs > maxH ? 'text-red-600 font-bold' : 'text-stone-400'}`}>
                             {hrs.toFixed(1)}h / {maxH}h
                           </div>
                         </div>
@@ -191,7 +191,7 @@ export default function Schedule() {
                             ))}
                             <button
                               onClick={() => setShowModal({ day: dayStr, employeeId: emp.id })}
-                              className="w-full py-1 text-xs text-gray-300 hover:text-lilac-800 hover:bg-lilac-50 rounded transition-colors"
+                              className="w-full py-1 text-xs text-stone-300 hover:text-accent hover:bg-paper rounded transition-colors"
                             >+</button>
                           </div>
                         </td>
@@ -208,30 +208,30 @@ export default function Schedule() {
       {/* Add Shift Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowModal(null)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 mx-4" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl shadow-cardHover w-full max-w-sm p-6 mx-4" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-bold text-lg mb-4">Schicht hinzufügen</h3>
             <div className="space-y-3">
-              <p className="text-sm text-gray-500">{showModal.day}</p>
+              <p className="text-sm text-stone-500">{showModal.day}</p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Start</label>
+                  <label className="block text-xs font-medium text-stone-700 mb-1">Start</label>
                   <input type="time" value={shiftForm.start} onChange={(e) => setShiftForm({...shiftForm, start: e.target.value})}
-                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Ende</label>
+                  <label className="block text-xs font-medium text-stone-700 mb-1">Ende</label>
                   <input type="time" value={shiftForm.end} onChange={(e) => setShiftForm({...shiftForm, end: e.target.value})}
-                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Pause (Minuten)</label>
+                <label className="block text-xs font-medium text-stone-700 mb-1">Pause (Minuten)</label>
                 <input type="number" value={shiftForm.break_minutes} onChange={(e) => setShiftForm({...shiftForm, break_minutes: +e.target.value})}
-                  className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+                  className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button onClick={() => setShowModal(null)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">Abbrechen</button>
-                <button onClick={handleAddShift} className="px-4 py-2 text-sm bg-lilac-800 text-white rounded-lg hover:bg-lilac-900">Speichern</button>
+                <button onClick={() => setShowModal(null)} className="px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 rounded-lg">Abbrechen</button>
+                <button onClick={handleAddShift} className="px-4 py-2 text-sm bg-accent text-white rounded-lg hover:bg-ink">Speichern</button>
               </div>
             </div>
           </div>

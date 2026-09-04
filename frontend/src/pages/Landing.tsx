@@ -141,32 +141,32 @@ export default function Landing() {
   }
 
   return (
-    <div className="min-h-screen bg-lilac-50 overflow-x-clip font-sans">
+    <div className="min-h-screen bg-paper overflow-x-clip font-sans">
       {/* Navbar */}
-      <header className="fixed top-0 z-50 w-full bg-lilac-50/90 backdrop-blur-md border-b border-lilac-200/60">
+      <header className="fixed top-0 z-50 w-full bg-paper/90 backdrop-blur-md border-b border-hairline/60">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4">
           <a href="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="bg-lilac-800 text-white w-9 h-9 rounded-2xl flex items-center justify-center font-extrabold text-base">S</div>
-            <span className="font-extrabold text-lg text-blackish tracking-tight">Shifteroo</span>
+            <div className="bg-accent text-white w-9 h-9 rounded-2xl flex items-center justify-center font-extrabold text-base">S</div>
+            <span className="font-extrabold text-lg text-ink tracking-tight">Shifteroo</span>
           </a>
           <nav className="hidden lg:flex items-center gap-8">
-            <a href="#features" className="text-sm font-medium text-blackish/60 hover:text-lilac-800 transition-colors">Funktionen</a>
-            <a href="#kunden" className="text-sm font-medium text-blackish/60 hover:text-lilac-800 transition-colors">Kunden</a>
-            <a href="#preise" className="text-sm font-medium text-blackish/60 hover:text-lilac-800 transition-colors">Preise</a>
-            <a href="#faq" className="text-sm font-medium text-blackish/60 hover:text-lilac-800 transition-colors">Ressourcen</a>
+            <a href="#features" className="text-sm font-medium text-ink/60 hover:text-accent transition-colors">Funktionen</a>
+            <a href="#kunden" className="text-sm font-medium text-ink/60 hover:text-accent transition-colors">Kunden</a>
+            <a href="#preise" className="text-sm font-medium text-ink/60 hover:text-accent transition-colors">Preise</a>
+            <a href="#faq" className="text-sm font-medium text-ink/60 hover:text-accent transition-colors">Ressourcen</a>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setShowAuth('login')}
-              className="text-sm font-semibold text-blackish/70 hover:text-lilac-800 px-3 py-2 transition-colors"
+              className="text-sm font-semibold text-ink/70 hover:text-accent px-3 py-2 transition-colors"
             >
               Anmelden
             </button>
             <button
               type="button"
               onClick={() => setShowAuth('register')}
-              className="px-4 sm:px-5 py-2.5 bg-lilac-800 text-white rounded-full text-sm font-semibold hover:bg-lilac-900 transition-all hover:scale-[1.02]"
+              className="px-4 sm:px-5 py-2.5 bg-accent text-white rounded-full text-sm font-semibold hover:bg-ink transition-all hover:scale-[1.02]"
             >
               Kostenlos testen
             </button>
@@ -177,14 +177,15 @@ export default function Landing() {
       {/* Hero */}
       <section className="relative pt-28 sm:pt-36 pb-16 sm:pb-24 px-5 sm:px-6">
         <div className="max-w-4xl mx-auto text-center">
-          <span className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wider bg-lilac-100 text-lilac-800 mb-6 border border-lilac-200">
+          <span className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wider bg-wash text-accent mb-6 border border-hairline">
             Die #1 App für Schichtbetriebe in Deutschland
           </span>
-          <p className="text-sm font-bold text-lilac-500 tracking-widest uppercase mb-3">Planen. Erfassen. Abrechnen.</p>
-          <h1 className="text-4xl sm:text-5xl md:text-[3.25rem] font-extrabold text-blackish leading-[1.12] mb-5 tracking-tight">
-            Alles in einer App.
+          <p className="text-sm font-bold text-terracotta tracking-widest uppercase mb-3">Planen. Erfassen. Abrechnen.</p>
+          <h1 className="font-serif text-4xl sm:text-5xl md:text-[3.5rem] font-medium text-ink leading-[1.08] mb-5 tracking-tightest">
+            Rechtssichere <em className="italic text-accent">Zeiterfassung</em>,<br className="hidden sm:block" />
+            gemacht für Dein Team.
           </h1>
-          <p className="text-base sm:text-lg text-blackish/60 max-w-2xl mx-auto mb-8 leading-relaxed">
+          <p className="text-base sm:text-lg text-ink/60 max-w-2xl mx-auto mb-8 leading-relaxed">
             Dienstplanung, rechtssichere Zeiterfassung (BAG-konform) und DATEV-Lohnvorbereitung an einem Ort.
             Schluss mit Excel, Zettelwirtschaft und rechtlicher Unsicherheit.
           </p>
@@ -201,59 +202,59 @@ export default function Landing() {
               value={emailLead}
               onChange={(e) => setEmailLead(e.target.value)}
               placeholder="deine@firma.de"
-              className="flex-1 border border-lilac-200 rounded-full px-5 py-3.5 text-sm bg-white focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none shadow-card"
+              className="flex-1 border border-hairline rounded-full px-5 py-3.5 text-sm bg-white focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none shadow-card"
               required
             />
             <button
               type="submit"
-              className="px-7 py-3.5 bg-lime-300 text-blackish border-4 border-lime-300 hover:border-lime-400 hover:bg-lime-400 rounded-full text-sm font-bold transition-all hover:scale-[1.02] shrink-0"
+              className="px-7 py-3.5 bg-accent text-white border border-accent hover:bg-ink rounded-full text-sm font-bold transition-all hover:scale-[1.02] shrink-0"
             >
               Kostenlos starten
             </button>
           </form>
-          <p className="text-xs text-blackish/45 mb-10">
+          <p className="text-xs text-ink/45 mb-10">
             Keine Kreditkarte nötig · In 2 Min. startklar · 100 % DSGVO-konform
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8 text-sm text-blackish/55">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8 text-sm text-ink/55">
             <div className="flex items-center gap-1.5">
               <span className="text-amber-500 font-bold">4.9</span>
               <span className="text-amber-400 tracking-tighter">★★★★★</span>
-              <span className="text-blackish/40">App Store</span>
+              <span className="text-ink/40">App Store</span>
             </div>
-            <div className="hidden sm:block w-px h-4 bg-lilac-300" />
+            <div className="hidden sm:block w-px h-4 bg-pill" />
             <p>
-              Über <strong className="text-blackish font-semibold">25.000 Betriebe</strong> in DACH vertrauen uns
+              Über <strong className="text-ink font-semibold">25.000 Betriebe</strong> in DACH vertrauen uns
             </p>
           </div>
         </div>
       </section>
 
       {/* Feature pillars */}
-      <section id="features" className="relative py-16 sm:py-20 bg-gradient-to-b from-lilac-100 to-lilac-200">
-        <div className="absolute bottom-0 left-0 h-24 w-full bg-gradient-to-b from-transparent to-lilac-50 pointer-events-none" />
+      <section id="features" className="relative py-16 sm:py-20 bg-gradient-to-b from-wash to-hairline">
+        <div className="absolute bottom-0 left-0 h-24 w-full bg-gradient-to-b from-transparent to-paper pointer-events-none" />
         <div className="max-w-6xl mx-auto px-5 sm:px-6 relative z-10">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-center text-blackish mb-3 tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-center text-ink mb-3 tracking-tight">
             Vier Module. Ein System.
           </h2>
-          <p className="text-center text-blackish/50 mb-12 max-w-xl mx-auto text-sm sm:text-base">
+          <p className="text-center text-ink/50 mb-12 max-w-xl mx-auto text-sm sm:text-base">
             Vom Schichtplan bis zur DATEV-Datei — alles, was Dein Betrieb braucht, ohne Tool-Chaos.
           </p>
           <div className="grid sm:grid-cols-2 gap-5 lg:gap-6">
             {FEATURES.map((f) => (
               <div
                 key={f.title}
-                className="bg-white rounded-3xl p-6 sm:p-7 shadow-card hover:shadow-card-hover transition-shadow border border-white/80 flex flex-col"
+                className="bg-white rounded-3xl p-6 sm:p-7 shadow-card hover:shadow-cardHover transition-shadow border border-white/80 flex flex-col"
               >
-                <div className="w-12 h-12 rounded-2xl bg-lilac-50 text-lilac-800 flex items-center justify-center mb-4">
+                <div className="w-12 h-12 rounded-2xl bg-paper text-accent flex items-center justify-center mb-4">
                   {f.icon}
                 </div>
-                <h3 className="font-extrabold text-blackish text-lg mb-2">{f.title}</h3>
-                <p className="text-sm text-blackish/55 leading-relaxed flex-1 mb-4">{f.desc}</p>
+                <h3 className="font-extrabold text-ink text-lg mb-2">{f.title}</h3>
+                <p className="text-sm text-ink/55 leading-relaxed flex-1 mb-4">{f.desc}</p>
                 <button
                   type="button"
                   onClick={() => setShowAuth('register')}
-                  className="text-sm font-semibold text-lilac-800 hover:text-lilac-900 text-left"
+                  className="text-sm font-semibold text-accent hover:text-ink text-left"
                 >
                   {f.cta} →
                 </button>
@@ -264,36 +265,36 @@ export default function Landing() {
       </section>
 
       {/* Metrics + testimonials */}
-      <section id="kunden" className="py-16 sm:py-20 px-5 sm:px-6 bg-lilac-50">
+      <section id="kunden" className="py-16 sm:py-20 px-5 sm:px-6 bg-paper">
         <div className="max-w-6xl mx-auto">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-14">
             {STATS.map((s) => (
-              <div key={s.value} className="bg-white rounded-3xl p-6 text-center shadow-card border border-lilac-100">
-                <p className="text-3xl sm:text-4xl font-extrabold text-lilac-800 mb-2 tracking-tight">{s.value}</p>
-                <p className="text-sm text-blackish/50 leading-snug">{s.label}</p>
+              <div key={s.value} className="bg-white rounded-3xl p-6 text-center shadow-card border border-hairline">
+                <p className="text-3xl sm:text-4xl font-extrabold text-accent mb-2 tracking-tight">{s.value}</p>
+                <p className="text-sm text-ink/50 leading-snug">{s.label}</p>
               </div>
             ))}
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-center text-blackish mb-10 tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-center text-ink mb-10 tracking-tight">
             Was Betriebe wie Deiner sagen
           </h2>
           <div className="grid md:grid-cols-2 gap-5 lg:gap-6">
             {TESTIMONIALS.map((t) => (
               <blockquote
                 key={t.name}
-                className="bg-white rounded-3xl p-6 sm:p-8 shadow-card border border-lilac-100 flex flex-col"
+                className="bg-white rounded-3xl p-6 sm:p-8 shadow-card border border-hairline flex flex-col"
               >
-                <p className="text-blackish/70 leading-relaxed text-sm sm:text-[0.95rem] flex-1 mb-6">
+                <p className="text-ink/70 leading-relaxed text-sm sm:text-[0.95rem] flex-1 mb-6">
                   „{t.quote}“
                 </p>
                 <footer className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-lilac-100 text-lilac-800 font-bold text-sm flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-full bg-wash text-accent font-bold text-sm flex items-center justify-center shrink-0">
                     {t.initials}
                   </div>
                   <div>
-                    <p className="font-bold text-blackish text-sm">{t.name}</p>
-                    <p className="text-xs text-blackish/45">{t.role}</p>
+                    <p className="font-bold text-ink text-sm">{t.name}</p>
+                    <p className="text-xs text-ink/45">{t.role}</p>
                   </div>
                 </footer>
               </blockquote>
@@ -303,18 +304,18 @@ export default function Landing() {
       </section>
 
       {/* Pricing teaser */}
-      <section id="preise" className="py-16 sm:py-20 px-5 sm:px-6 bg-gradient-to-b from-lilac-100/80 to-lilac-50">
+      <section id="preise" className="py-16 sm:py-20 px-5 sm:px-6 bg-gradient-to-b from-wash/80 to-paper">
         <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-blackish mb-4 tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-ink mb-4 tracking-tight">
             Fair und transparent
           </h2>
-          <p className="text-blackish/55 mb-8 leading-relaxed">
+          <p className="text-ink/55 mb-8 leading-relaxed">
             Bis 5 Mitarbeitende dauerhaft kostenlos. 14 Tage Pro ohne Kreditkarte. Wenn Dein Team wächst, wächst Shifteroo mit — ohne Tool-Wechsel.
           </p>
           <button
             type="button"
             onClick={() => setShowAuth('register')}
-            className="px-8 py-3.5 bg-lilac-800 text-white rounded-full text-base font-bold hover:bg-lilac-900 transition-all hover:scale-[1.02]"
+            className="px-8 py-3.5 bg-accent text-white rounded-full text-base font-bold hover:bg-ink transition-all hover:scale-[1.02]"
           >
             Kostenlos starten
           </button>
@@ -322,9 +323,9 @@ export default function Landing() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="py-16 sm:py-20 px-5 sm:px-6 bg-lilac-50">
+      <section id="faq" className="py-16 sm:py-20 px-5 sm:px-6 bg-paper">
         <div className="max-w-2xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-center text-blackish mb-10 tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-center text-ink mb-10 tracking-tight">
             Häufig gestellte Fragen
           </h2>
           <div className="space-y-3">
@@ -333,7 +334,7 @@ export default function Landing() {
               return (
                 <div
                   key={item.q}
-                  className="bg-white rounded-2xl border border-lilac-100 shadow-card overflow-hidden"
+                  className="bg-white rounded-2xl border border-hairline shadow-card overflow-hidden"
                 >
                   <button
                     type="button"
@@ -341,15 +342,15 @@ export default function Landing() {
                     onClick={() => setOpenFaq(open ? null : i)}
                     aria-expanded={open}
                   >
-                    <span className="font-bold text-blackish text-sm sm:text-base pr-2">{item.q}</span>
+                    <span className="font-bold text-ink text-sm sm:text-base pr-2">{item.q}</span>
                     <span
-                      className={`text-lilac-500 shrink-0 transition-transform text-lg leading-none ${open ? 'rotate-45' : ''}`}
+                      className={`text-terracotta shrink-0 transition-transform text-lg leading-none ${open ? 'rotate-45' : ''}`}
                     >
                       +
                     </span>
                   </button>
                   {open && (
-                    <div className="px-5 pb-5 text-sm text-blackish/60 leading-relaxed border-t border-lilac-50 pt-3">
+                    <div className="px-5 pb-5 text-sm text-ink/60 leading-relaxed border-t border-paper pt-3">
                       {item.a}
                     </div>
                   )}
@@ -362,17 +363,17 @@ export default function Landing() {
 
       {/* Bottom CTA */}
       <section className="py-16 sm:py-20 px-5 sm:px-6">
-        <div className="max-w-3xl mx-auto bg-lilac-800 rounded-4xl p-8 sm:p-12 text-center shadow-banner">
+        <div className="max-w-3xl mx-auto bg-accent rounded-4xl p-8 sm:p-12 text-center shadow-soft">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-3 tracking-tight">
             14 Tage kostenlos. Volle Funktionalität. Kein Risiko.
           </h2>
-          <p className="text-lilac-200 mb-8 text-sm sm:text-base">
+          <p className="text-muted mb-8 text-sm sm:text-base">
             Keine Kreditkarte · In 2 Minuten startklar · 100 % DSGVO · Gehostet in Deutschland
           </p>
           <button
             type="button"
             onClick={() => setShowAuth('register')}
-            className="px-8 py-3.5 bg-lime-300 text-blackish border-4 border-lime-300 hover:border-lime-400 hover:bg-lime-400 rounded-full text-base font-bold transition-all hover:scale-[1.02] inline-block"
+            className="px-8 py-3.5 bg-accent text-white border border-accent hover:bg-ink rounded-full text-base font-bold transition-all hover:scale-[1.02] inline-block"
           >
             Jetzt Shifteroo starten
           </button>
@@ -380,43 +381,43 @@ export default function Landing() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-lilac-200/90 border-t border-lilac-300/40 pt-14 pb-10 px-5 sm:px-6">
+      <footer className="bg-hairline/90 border-t border-hairline/40 pt-14 pb-10 px-5 sm:px-6">
         <div className="max-w-6xl mx-auto grid sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <div className="bg-lilac-800 text-white w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-sm">S</div>
-              <span className="font-extrabold text-blackish">Shifteroo</span>
+              <div className="bg-accent text-white w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-sm">S</div>
+              <span className="font-extrabold text-ink">Shifteroo</span>
             </div>
-            <p className="text-sm text-blackish/50 leading-relaxed">
+            <p className="text-sm text-ink/50 leading-relaxed">
               Planen. Erfassen. Abrechnen. — für Cafés, Einzelhandel, Salons und Handwerk in DACH.
             </p>
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-lilac-800 mb-3">Produkt</p>
-            <ul className="space-y-2 text-sm text-blackish/55">
-              <li><a href="#features" className="hover:text-lilac-800">Funktionen</a></li>
-              <li><a href="#preise" className="hover:text-lilac-800">Preise</a></li>
-              <li><a href="#kunden" className="hover:text-lilac-800">Kunden</a></li>
-              <li><a href="#faq" className="hover:text-lilac-800">Ressourcen</a></li>
+            <p className="text-xs font-bold uppercase tracking-wider text-accent mb-3">Produkt</p>
+            <ul className="space-y-2 text-sm text-ink/55">
+              <li><a href="#features" className="hover:text-accent">Funktionen</a></li>
+              <li><a href="#preise" className="hover:text-accent">Preise</a></li>
+              <li><a href="#kunden" className="hover:text-accent">Kunden</a></li>
+              <li><a href="#faq" className="hover:text-accent">Ressourcen</a></li>
             </ul>
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-lilac-800 mb-3">Rechtliches</p>
-            <ul className="space-y-2 text-sm text-blackish/55">
-              <li><a href="#" className="hover:text-lilac-800">Impressum</a></li>
-              <li><a href="#" className="hover:text-lilac-800">Datenschutz</a></li>
-              <li><a href="#" className="hover:text-lilac-800">AGB</a></li>
+            <p className="text-xs font-bold uppercase tracking-wider text-accent mb-3">Rechtliches</p>
+            <ul className="space-y-2 text-sm text-ink/55">
+              <li><a href="#" className="hover:text-accent">Impressum</a></li>
+              <li><a href="#" className="hover:text-accent">Datenschutz</a></li>
+              <li><a href="#" className="hover:text-accent">AGB</a></li>
             </ul>
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-lilac-800 mb-3">Sicherheit</p>
-            <p className="text-sm text-blackish/55 leading-relaxed">
+            <p className="text-xs font-bold uppercase tracking-wider text-accent mb-3">Sicherheit</p>
+            <p className="text-sm text-ink/55 leading-relaxed">
               🇩🇪 Gehostet in Frankfurt am Main<br />
               100 % DSGVO-konform · EU-Server
             </p>
           </div>
         </div>
-        <div className="max-w-6xl mx-auto flex flex-wrap justify-between gap-3 pt-6 border-t border-lilac-300/50 text-xs text-lilac-500">
+        <div className="max-w-6xl mx-auto flex flex-wrap justify-between gap-3 pt-6 border-t border-hairline/50 text-xs text-terracotta">
           <p>© {new Date().getFullYear()} Shifteroo. Made in Berlin.</p>
           <p>Keine Datenweitergabe an Dritte</p>
         </div>
@@ -425,24 +426,24 @@ export default function Landing() {
       {/* Auth Modal */}
       {showAuth && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-lilac-300/70 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-pill/70 backdrop-blur-sm p-4"
           onClick={() => setShowAuth(null)}
         >
           <div
-            className="bg-white rounded-4xl shadow-banner w-full max-w-md p-7 sm:p-8 max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-4xl shadow-soft w-full max-w-md p-7 sm:p-8 max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex mb-6 gap-1 bg-lilac-50 rounded-full p-1">
+            <div className="flex mb-6 gap-1 bg-paper rounded-full p-1">
               <button
                 type="button"
-                className={`flex-1 py-2 text-sm font-semibold rounded-full transition-all ${showAuth === 'login' ? 'bg-white text-lilac-800 shadow-sm' : 'text-lilac-400 hover:text-lilac-500'}`}
+                className={`flex-1 py-2 text-sm font-semibold rounded-full transition-all ${showAuth === 'login' ? 'bg-white text-accent shadow-sm' : 'text-muted hover:text-terracotta'}`}
                 onClick={() => setShowAuth('login')}
               >
                 Anmelden
               </button>
               <button
                 type="button"
-                className={`flex-1 py-2 text-sm font-semibold rounded-full transition-all ${showAuth === 'register' ? 'bg-white text-lilac-800 shadow-sm' : 'text-lilac-400 hover:text-lilac-500'}`}
+                className={`flex-1 py-2 text-sm font-semibold rounded-full transition-all ${showAuth === 'register' ? 'bg-white text-accent shadow-sm' : 'text-muted hover:text-terracotta'}`}
                 onClick={() => setShowAuth('register')}
               >
                 Registrieren
@@ -452,30 +453,30 @@ export default function Landing() {
             {showAuth === 'login' ? (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-blackish/70 mb-1">Benutzername</label>
+                  <label className="block text-sm font-medium text-ink/70 mb-1">Benutzername</label>
                   <input
                     type="text"
                     value={loginUser}
                     onChange={(e) => setLoginUser(e.target.value)}
                     required
-                    className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                    className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-blackish/70 mb-1">Passwort</label>
+                  <label className="block text-sm font-medium text-ink/70 mb-1">Passwort</label>
                   <input
                     type="password"
                     value={loginPass}
                     onChange={(e) => setLoginPass(e.target.value)}
                     required
-                    className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                    className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none"
                   />
                 </div>
                 {loginError && <p className="text-red-500 text-sm">{loginError}</p>}
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3 bg-lime-300 text-blackish border-4 border-lime-300 hover:border-lime-400 hover:bg-lime-400 rounded-full font-bold transition-all disabled:opacity-50"
+                  className="w-full py-3 bg-accent text-white border border-accent hover:bg-ink rounded-full font-bold transition-all disabled:opacity-50"
                 >
                   {loading ? 'Wird angemeldet...' : 'Anmelden'}
                 </button>
@@ -484,65 +485,65 @@ export default function Landing() {
               <form onSubmit={handleRegister} className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-blackish/70 mb-1">Vorname</label>
+                    <label className="block text-sm font-medium text-ink/70 mb-1">Vorname</label>
                     <input
                       type="text"
                       value={regData.first_name}
                       onChange={(e) => setRegData({ ...regData, first_name: e.target.value })}
                       required
-                      className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                      className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-blackish/70 mb-1">Nachname</label>
+                    <label className="block text-sm font-medium text-ink/70 mb-1">Nachname</label>
                     <input
                       type="text"
                       value={regData.last_name}
                       onChange={(e) => setRegData({ ...regData, last_name: e.target.value })}
                       required
-                      className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                      className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-blackish/70 mb-1">E-Mail</label>
+                  <label className="block text-sm font-medium text-ink/70 mb-1">E-Mail</label>
                   <input
                     type="email"
                     value={regData.email}
                     onChange={(e) => setRegData({ ...regData, email: e.target.value })}
                     required
-                    className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                    className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-blackish/70 mb-1">Benutzername</label>
+                  <label className="block text-sm font-medium text-ink/70 mb-1">Benutzername</label>
                   <input
                     type="text"
                     value={regData.username}
                     onChange={(e) => setRegData({ ...regData, username: e.target.value })}
                     required
-                    className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                    className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-blackish/70 mb-1">Passwort</label>
+                    <label className="block text-sm font-medium text-ink/70 mb-1">Passwort</label>
                     <input
                       type="password"
                       value={regData.password}
                       onChange={(e) => setRegData({ ...regData, password: e.target.value })}
                       required
-                      className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                      className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-blackish/70 mb-1">Bestätigen</label>
+                    <label className="block text-sm font-medium text-ink/70 mb-1">Bestätigen</label>
                     <input
                       type="password"
                       value={regData.password_confirm}
                       onChange={(e) => setRegData({ ...regData, password_confirm: e.target.value })}
                       required
-                      className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none"
+                      className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none"
                     />
                   </div>
                 </div>
@@ -550,7 +551,7 @@ export default function Landing() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3 bg-lime-300 text-blackish border-4 border-lime-300 hover:border-lime-400 hover:bg-lime-400 rounded-full font-bold transition-all disabled:opacity-50"
+                  className="w-full py-3 bg-accent text-white border border-accent hover:bg-ink rounded-full font-bold transition-all disabled:opacity-50"
                 >
                   {loading ? 'Konto wird erstellt...' : 'Kostenlos registrieren'}
                 </button>
@@ -560,7 +561,7 @@ export default function Landing() {
             <button
               type="button"
               onClick={() => setShowAuth(null)}
-              className="mt-4 w-full text-sm text-lilac-400 hover:text-lilac-500"
+              className="mt-4 w-full text-sm text-muted hover:text-terracotta"
             >
               Schließen
             </button>

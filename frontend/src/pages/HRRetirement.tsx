@@ -42,7 +42,7 @@ export default function HRRetirement() {
         <button
           onClick={() => setSelectedTab('plans')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            selectedTab === 'plans' ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            selectedTab === 'plans' ? 'bg-accent text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
           }`}
         >
           Retirement Plans
@@ -50,7 +50,7 @@ export default function HRRetirement() {
         <button
           onClick={() => setSelectedTab('enrollment')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            selectedTab === 'enrollment' ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            selectedTab === 'enrollment' ? 'bg-accent text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
           }`}
         >
           Employee Enrollment
@@ -62,25 +62,25 @@ export default function HRRetirement() {
           {plans.map((plan) => (
             <div key={plan.id} className="bg-white rounded-lg shadow p-5 flex items-start justify-between">
               <div>
-                <h3 className="font-semibold text-gray-800">{plan.name}</h3>
-                <p className="text-sm text-gray-500">{plan.type}</p>
+                <h3 className="font-semibold text-stone-800">{plan.name}</h3>
+                <p className="text-sm text-stone-500">{plan.type}</p>
                 <div className="flex gap-4 mt-2 text-sm">
                   <div>
-                    <span className="text-gray-400">Total: </span>
+                    <span className="text-stone-400">Total: </span>
                     <span className="font-medium">{plan.contributionRate}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400">Employee: </span>
+                    <span className="text-stone-400">Employee: </span>
                     <span className="font-medium">{plan.employeeContribution}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400">Employer: </span>
+                    <span className="text-stone-400">Employer: </span>
                     <span className="font-medium">{plan.employerContribution}</span>
                   </div>
                 </div>
               </div>
               <span className={`text-xs px-3 py-1 rounded-full ${
-                plan.enrolled ? 'bg-lilac-100 text-lilac-800' : 'bg-gray-100 text-gray-500'
+                plan.enrolled ? 'bg-wash text-accent' : 'bg-stone-100 text-stone-500'
               }`}>
                 {plan.enrolled ? 'Active' : 'Not enrolled'}
               </span>
@@ -93,7 +93,7 @@ export default function HRRetirement() {
         <div className="bg-white rounded-lg shadow">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-gray-50 text-left text-gray-500">
+              <tr className="bg-stone-50 text-left text-stone-500">
                 <th className="px-4 py-3 font-medium">Employee</th>
                 <th className="px-4 py-3 font-medium">Department</th>
                 <th className="px-4 py-3 font-medium">Gesetzliche RV</th>
@@ -103,21 +103,21 @@ export default function HRRetirement() {
             </thead>
             <tbody className="divide-y">
               {employees.map((emp) => (
-                <tr key={emp.name} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-4 py-3 font-medium text-gray-800">{emp.name}</td>
-                  <td className="px-4 py-3 text-gray-600">{emp.department}</td>
+                <tr key={emp.name} className="hover:bg-stone-50 transition-colors">
+                  <td className="px-4 py-3 font-medium text-stone-800">{emp.name}</td>
+                  <td className="px-4 py-3 text-stone-600">{emp.department}</td>
                   <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${emp.gesRente ? 'bg-lilac-100 text-lilac-800' : 'bg-gray-100 text-gray-400'}`}>
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${emp.gesRente ? 'bg-wash text-accent' : 'bg-stone-100 text-stone-400'}`}>
                       {emp.gesRente ? 'Enrolled' : '—'}
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${emp.bAV ? 'bg-lilac-100 text-lilac-800' : 'bg-gray-100 text-gray-400'}`}>
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${emp.bAV ? 'bg-wash text-accent' : 'bg-stone-100 text-stone-400'}`}>
                       {emp.bAV ? 'Enrolled' : '—'}
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <button className="text-lilac-800 hover:text-lilac-800 text-xs font-medium">Manage</button>
+                    <button className="text-accent hover:text-accent text-xs font-medium">Manage</button>
                   </td>
                 </tr>
               ))}

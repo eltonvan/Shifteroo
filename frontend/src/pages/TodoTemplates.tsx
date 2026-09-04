@@ -66,7 +66,7 @@ export default function TodoTemplates() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">Aufgaben-Checklisten</h1>
+      <h1 className="text-2xl font-bold text-stone-800 mb-6">Aufgaben-Checklisten</h1>
 
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <h2 className="text-lg font-bold mb-4">Neue Checkliste</h2>
@@ -76,7 +76,7 @@ export default function TodoTemplates() {
             placeholder="Name (z.B. Schließdienst, Reinigung)"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
+            className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none"
           />
           <div className="space-y-2">
             {items.map((item, idx) => (
@@ -86,20 +86,20 @@ export default function TodoTemplates() {
                   placeholder={`Punkt ${idx + 1}`}
                   value={item}
                   onChange={(e) => updateItem(idx, e.target.value)}
-                  className="flex-1 border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
+                  className="flex-1 border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none"
                 />
                 <button onClick={() => removeItem(idx)} className="text-red-500 hover:text-red-700 text-sm px-2">✕</button>
               </div>
             ))}
           </div>
           <div className="flex gap-3">
-            <button onClick={addItem} className="text-lilac-800 text-sm font-medium hover:text-lilac-800 transition-colors">
+            <button onClick={addItem} className="text-accent text-sm font-medium hover:text-accent transition-colors">
               + Punkt hinzufügen
             </button>
             <button
               onClick={() => createMutation.mutate()}
               disabled={!name.trim() || createMutation.isPending}
-              className="px-4 py-2 bg-lilac-800 text-white rounded-lg text-sm font-medium hover:bg-lilac-900 disabled:opacity-50 transition-colors"
+              className="px-4 py-2 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink disabled:opacity-50 transition-colors"
             >
               {createMutation.isPending ? 'Erstelle...' : 'Checkliste erstellen'}
             </button>
@@ -112,15 +112,15 @@ export default function TodoTemplates() {
           <h2 className="text-lg font-bold">Vorhandene Checklisten</h2>
         </div>
         {isLoading ? (
-          <div className="p-6 text-gray-500">Lade...</div>
+          <div className="p-6 text-stone-500">Lade...</div>
         ) : templates.length === 0 ? (
-          <div className="p-6 text-gray-400">Noch keine Checklisten erstellt</div>
+          <div className="p-6 text-stone-400">Noch keine Checklisten erstellt</div>
         ) : (
           <div className="divide-y">
             {templates.map((t) => (
               <div key={t.id} className="p-6">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-bold text-gray-800">{t.name}</h3>
+                  <h3 className="font-bold text-stone-800">{t.name}</h3>
                   <button
                     onClick={() => deleteMutation.mutate(t.id)}
                     className="text-red-500 hover:text-red-700 text-sm font-medium transition-colors"
@@ -129,12 +129,12 @@ export default function TodoTemplates() {
                   </button>
                 </div>
                 {t.items.length === 0 ? (
-                  <p className="text-xs text-gray-400">Keine Punkte</p>
+                  <p className="text-xs text-stone-400">Keine Punkte</p>
                 ) : (
                   <ul className="space-y-1">
                     {t.items.map((item, idx) => (
-                      <li key={item.id ?? idx} className="flex items-center gap-2 text-sm text-gray-600">
-                        <span className="text-gray-300">{idx + 1}.</span>
+                      <li key={item.id ?? idx} className="flex items-center gap-2 text-sm text-stone-600">
+                        <span className="text-stone-300">{idx + 1}.</span>
                         {item.description}
                       </li>
                     ))}

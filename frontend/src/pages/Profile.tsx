@@ -43,7 +43,7 @@ export default function Profile() {
       <div className="flex gap-1 mb-6 border-b">
         {(['info', 'password'] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === t ? 'border-lilac-800 text-lilac-800' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === t ? 'border-accent text-accent' : 'border-transparent text-stone-500 hover:text-stone-700'}`}>
             {t === 'info' ? 'Persönliche Daten' : 'Passwort ändern'}
           </button>
         ))}
@@ -53,21 +53,21 @@ export default function Profile() {
         <div className="bg-white rounded-xl border p-6 space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-xs text-gray-500">Vorname</label>
-              <p className="font-medium text-gray-800">{user.first_name || '—'}</p>
+              <label className="text-xs text-stone-500">Vorname</label>
+              <p className="font-medium text-stone-800">{user.first_name || '—'}</p>
             </div>
             <div>
-              <label className="text-xs text-gray-500">Nachname</label>
-              <p className="font-medium text-gray-800">{user.last_name || '—'}</p>
+              <label className="text-xs text-stone-500">Nachname</label>
+              <p className="font-medium text-stone-800">{user.last_name || '—'}</p>
             </div>
           </div>
           <div>
-            <label className="text-xs text-gray-500">Benutzername</label>
-            <p className="font-medium text-gray-800">{user.username}</p>
+            <label className="text-xs text-stone-500">Benutzername</label>
+            <p className="font-medium text-stone-800">{user.username}</p>
           </div>
           <div>
-            <label className="text-xs text-gray-500">E-Mail</label>
-            <p className="font-medium text-gray-800">{user.email}</p>
+            <label className="text-xs text-stone-500">E-Mail</label>
+            <p className="font-medium text-stone-800">{user.email}</p>
           </div>
           <button onClick={logout} className="text-sm text-red-600 hover:text-red-800 font-medium">Abmelden</button>
         </div>
@@ -75,25 +75,25 @@ export default function Profile() {
 
       {tab === 'password' && (
         <div className="bg-white rounded-xl border p-6 space-y-4">
-          {msg && <div className="p-3 bg-lilac-50 text-lilac-800 rounded-lg text-sm">{msg}</div>}
+          {msg && <div className="p-3 bg-paper text-accent rounded-lg text-sm">{msg}</div>}
           {err && <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm">{err}</div>}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Aktuelles Passwort</label>
+            <label className="block text-sm font-medium text-stone-700 mb-1">Aktuelles Passwort</label>
             <input type="password" value={passForm.old_password} onChange={(e) => setPassForm({...passForm, old_password: e.target.value})}
-              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Neues Passwort</label>
+            <label className="block text-sm font-medium text-stone-700 mb-1">Neues Passwort</label>
             <input type="password" value={passForm.new_password} onChange={(e) => setPassForm({...passForm, new_password: e.target.value})}
-              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Neues Passwort bestätigen</label>
+            <label className="block text-sm font-medium text-stone-700 mb-1">Neues Passwort bestätigen</label>
             <input type="password" value={passForm.new_confirm} onChange={(e) => setPassForm({...passForm, new_confirm: e.target.value})}
-              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none" />
+              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
           </div>
           <button onClick={handlePassword} disabled={saving}
-            className="px-5 py-2 bg-lilac-800 text-white rounded-lg text-sm font-medium hover:bg-lilac-900 disabled:opacity-50">
+            className="px-5 py-2 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink disabled:opacity-50">
             {saving ? 'Speichere...' : 'Passwort ändern'}
           </button>
         </div>

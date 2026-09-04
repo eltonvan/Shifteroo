@@ -7,32 +7,45 @@ export default {
   theme: {
     extend: {
       colors: {
-        blackish: '#212121',
-        lilac: {
-          0: '#FFFFFF',
-          50: '#ECE7F2',
-          100: '#EDE6F6',
-          200: '#D1BAD8',
-          300: '#C1B8CF',
-          400: '#AF9CCC',
-          500: '#9A88B6',
-          800: '#6B5B8A',
-          900: '#4A3D6B',
-          950: '#2D1F4E',
+        // Warm ink / paper editorial palette
+        ink: '#1C1917',          // headings, heavy text (stone-900 warm)
+        body: '#44403C',         // body text (stone-700)
+        muted: '#78716C',        // meta / muted text (stone-500)
+        paper: '#FBF9F5',        // app canvas (warm parchment)
+        parchment: '#F7F5F0',    // secondary wash
+        wash: '#F3EFEA',         // sidebar / secondary wash
+        pill: '#EFEAE2',         // pill navigation bg
+        hairline: '#E7E2DA',     // subtle 1px borders
+        accent: '#2B2824',       // primary ink accent (buttons)
+        terracotta: '#C25E3E',   // signature accent (chips, links)
+        // Compliance semantics
+        amber: {
+          100: '#FEF3C7',
+          800: '#92400E',
+        },
+        sage: {
+          50: '#ECFDF5',
+          700: '#065F46',
         },
       },
       fontFamily: {
-        sans: ['"Manrope"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        serif: ['"Newsreader"', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       borderRadius: {
+        xl: '0.75rem',
         '2xl': '1rem',
         '3xl': '1.25rem',
-        '4xl': '2rem',
+        '4xl': '1.5rem',
       },
       boxShadow: {
-        'card': '0 2px 12px rgba(0,0,0,0.06)',
-        'card-hover': '0 8px 24px rgba(0,0,0,0.10)',
-        'banner': '0px 8px 12px 0 rgba(0,0,0,0.3)',
+        card: '0 1px 3px rgba(28,25,23,0.02)',
+        cardHover: '0 2px 8px rgba(28,25,23,0.05)',
+        soft: '0 1px 2px rgba(28,25,23,0.04)',
+      },
+      letterSpacing: {
+        tightest: '-0.02em',
       },
     },
   },

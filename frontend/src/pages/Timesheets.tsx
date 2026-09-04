@@ -88,11 +88,11 @@ export default function Timesheets() {
   const statusBadge = (s: string) => {
     const colors: Record<string, string> = {
       PENDING: 'bg-yellow-100 text-yellow-700',
-      APPROVED: 'bg-lilac-100 text-lilac-800',
+      APPROVED: 'bg-wash text-accent',
       FLAGGED: 'bg-red-100 text-red-700',
     }
     return (
-      <span className={`text-xs px-2 py-0.5 rounded-full ${colors[s] || 'bg-gray-100'}`}>
+      <span className={`text-xs px-2 py-0.5 rounded-full ${colors[s] || 'bg-stone-100'}`}>
         {s}
       </span>
     )
@@ -103,7 +103,7 @@ export default function Timesheets() {
       <h1 className="text-2xl font-bold mb-6">Timesheets</h1>
 
       <div className="mb-6">
-        <div className="border-b border-gray-200">
+        <div className="border-b border-stone-200">
           <nav className="flex space-x-8">
             {(['daily', 'pay-period'] as const).map((tab) => (
               <button
@@ -111,8 +111,8 @@ export default function Timesheets() {
                 onClick={() => setActiveTab(tab)}
                 className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                   activeTab === tab
-                    ? 'border-lilac-800 text-lilac-800'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    ? 'border-accent text-accent'
+                    : 'border-transparent text-stone-500 hover:text-stone-700 hover:border-stone-300'
                 }`}
               >
                 {tab === 'daily' ? 'Daily review' : 'Pay period review'}
@@ -128,19 +128,19 @@ export default function Timesheets() {
             type="date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
+            className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none"
           />
-          <span className="text-gray-400 text-sm">—</span>
+          <span className="text-stone-400 text-sm">—</span>
           <input
             type="date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
             placeholder="End date"
-            className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
+            className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none"
           />
           <button
             onClick={() => { setDateTo('') }}
-            className="text-xs text-gray-400 hover:text-gray-600"
+            className="text-xs text-stone-400 hover:text-stone-600"
           >
             clear end
           </button>
@@ -149,13 +149,13 @@ export default function Timesheets() {
         <div className="flex gap-2">
           <button
             onClick={() => setFilterFlagged(false)}
-            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${!filterFlagged ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${!filterFlagged ? 'bg-accent text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}
           >
             All ({entries.length})
           </button>
           <button
             onClick={() => setFilterFlagged(true)}
-            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${filterFlagged ? 'bg-lilac-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${filterFlagged ? 'bg-accent text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}
           >
             Needs review ({entries.filter((e) => e.status === 'FLAGGED').length})
           </button>
@@ -164,11 +164,11 @@ export default function Timesheets() {
 
       <div className="bg-white rounded-lg shadow overflow-hidden">
         {isLoading ? (
-          <div className="p-8 text-center text-gray-400">Loading timesheets...</div>
+          <div className="p-8 text-center text-stone-400">Loading timesheets...</div>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-gray-50 text-left text-gray-500">
+              <tr className="bg-stone-50 text-left text-stone-500">
                 <th className="px-4 py-3 font-medium">Team member</th>
                 <th className="px-4 py-3 font-medium">Clock in</th>
                 <th className="px-4 py-3 font-medium">Clock out</th>
@@ -182,21 +182,21 @@ export default function Timesheets() {
               {filtered.map((entry) => {
                 const name = entry.employee_name?.trim() || '—'
                 return (
-                  <tr key={entry.id} className="hover:bg-gray-50 transition-colors">
+                  <tr key={entry.id} className="hover:bg-stone-50 transition-colors">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="bg-lilac-100 rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold text-lilac-800">
+                        <div className="bg-wash rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold text-accent">
                           {initial(name)}
                         </div>
-                        <span className="font-medium text-gray-800">{name}</span>
+                        <span className="font-medium text-stone-800">{name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-gray-600">{formatTime(entry.clock_in)}</td>
-                    <td className="px-4 py-3 text-gray-600">{entry.clock_out ? formatTime(entry.clock_out) : '—'}</td>
+                    <td className="px-4 py-3 text-stone-600">{formatTime(entry.clock_in)}</td>
+                    <td className="px-4 py-3 text-stone-600">{entry.clock_out ? formatTime(entry.clock_out) : '—'}</td>
                     <td className="px-4 py-3">
                       <span className="font-medium">{hoursDiff(entry.clock_in, entry.clock_out, entry.break_minutes)}</span>
                     </td>
-                    <td className="px-4 py-3 text-gray-600">{entry.break_minutes > 0 ? `${entry.break_minutes} min` : '—'}</td>
+                    <td className="px-4 py-3 text-stone-600">{entry.break_minutes > 0 ? `${entry.break_minutes} min` : '—'}</td>
                     <td className="px-4 py-3">{statusBadge(entry.status)}</td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
@@ -204,7 +204,7 @@ export default function Timesheets() {
                           <button
                             onClick={() => approveMut.mutate(entry.id)}
                             disabled={approveMut.isPending}
-                            className="text-lilac-800 hover:text-lilac-800 text-xs font-medium disabled:opacity-50"
+                            className="text-accent hover:text-accent text-xs font-medium disabled:opacity-50"
                           >
                             Approve
                           </button>
@@ -228,37 +228,37 @@ export default function Timesheets() {
         )}
 
         {!isLoading && filtered.length === 0 && (
-          <div className="p-8 text-center text-gray-400">No time entries found for this period.</div>
+          <div className="p-8 text-center text-stone-400">No time entries found for this period.</div>
         )}
       </div>
 
       <div className="mt-4 bg-white rounded-lg shadow p-4 flex flex-wrap gap-6 text-sm">
         <div>
-          <span className="text-gray-400">Entries:</span>{' '}
+          <span className="text-stone-400">Entries:</span>{' '}
           <span className="font-medium">{filtered.length}</span>
         </div>
         <div>
-          <span className="text-gray-400">People:</span>{' '}
+          <span className="text-stone-400">People:</span>{' '}
           <span className="font-medium">{peopleSet.size}</span>
         </div>
         <div>
-          <span className="text-gray-400">Active:</span>{' '}
+          <span className="text-stone-400">Active:</span>{' '}
           <span className="font-medium text-orange-600">{activeCount}</span>
         </div>
         <div>
-          <span className="text-gray-400">Approved:</span>{' '}
-          <span className="font-medium text-lilac-800">{filtered.filter((e) => e.status === 'APPROVED').length}</span>
+          <span className="text-stone-400">Approved:</span>{' '}
+          <span className="font-medium text-accent">{filtered.filter((e) => e.status === 'APPROVED').length}</span>
         </div>
         <div>
-          <span className="text-gray-400">Flagged:</span>{' '}
+          <span className="text-stone-400">Flagged:</span>{' '}
           <span className="font-medium text-red-600">{filtered.filter((e) => e.status === 'FLAGGED').length}</span>
         </div>
         <div>
-          <span className="text-gray-400">Total hours:</span>{' '}
-          <span className="font-medium text-lilac-800">{totalHours.toFixed(1)}</span>
+          <span className="text-stone-400">Total hours:</span>{' '}
+          <span className="font-medium text-accent">{totalHours.toFixed(1)}</span>
         </div>
         <div>
-          <span className="text-gray-400">Total breaks:</span>{' '}
+          <span className="text-stone-400">Total breaks:</span>{' '}
           <span className="font-medium">{paidBreakSum} min</span>
         </div>
       </div>

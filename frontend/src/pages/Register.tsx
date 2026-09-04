@@ -32,53 +32,53 @@ export default function Register() {
   }
 
   return (
-    <div className="flex items-center justify-center min-h-[80vh] bg-lilac-50">
+    <div className="flex items-center justify-center min-h-[80vh] bg-paper">
       <div className="w-full max-w-md bg-white rounded-3xl shadow-card p-8">
         <div className="flex justify-center mb-6">
-          <div className="bg-lilac-800 text-white w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-xl">S</div>
+          <div className="bg-accent text-white w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-xl">S</div>
         </div>
-        <h1 className="text-2xl font-extrabold mb-6 text-center text-blackish">Registrieren</h1>
+        <h1 className="text-2xl font-extrabold mb-6 text-center text-ink">Registrieren</h1>
         {error && <div className="bg-red-50 text-red-600 p-3 rounded-xl mb-4 text-sm">{error}</div>}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="reg-first-name" className="block text-sm font-medium text-blackish/70 mb-1">Vorname</label>
+              <label htmlFor="reg-first-name" className="block text-sm font-medium text-ink/70 mb-1">Vorname</label>
               <input id="reg-first-name" type="text" name="first_name" value={form.first_name} onChange={handleChange}
-                className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" required />
+                className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none transition-colors" required />
             </div>
             <div>
-              <label htmlFor="reg-last-name" className="block text-sm font-medium text-blackish/70 mb-1">Nachname</label>
+              <label htmlFor="reg-last-name" className="block text-sm font-medium text-ink/70 mb-1">Nachname</label>
               <input id="reg-last-name" type="text" name="last_name" value={form.last_name} onChange={handleChange}
-                className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" required />
+                className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none transition-colors" required />
             </div>
           </div>
           <div>
-            <label htmlFor="reg-username" className="block text-sm font-medium text-blackish/70 mb-1">Benutzername</label>
+            <label htmlFor="reg-username" className="block text-sm font-medium text-ink/70 mb-1">Benutzername</label>
             <input id="reg-username" type="text" name="username" value={form.username} onChange={handleChange}
-              className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" required />
+              className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none transition-colors" required />
           </div>
           <div>
-            <label htmlFor="reg-email" className="block text-sm font-medium text-blackish/70 mb-1">E-Mail</label>
+            <label htmlFor="reg-email" className="block text-sm font-medium text-ink/70 mb-1">E-Mail</label>
             <input id="reg-email" type="email" name="email" value={form.email} onChange={handleChange}
-              className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" required />
+              className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none transition-colors" required />
           </div>
           <div>
-            <label htmlFor="reg-password" className="block text-sm font-medium text-blackish/70 mb-1">Passwort</label>
+            <label htmlFor="reg-password" className="block text-sm font-medium text-ink/70 mb-1">Passwort</label>
             <input id="reg-password" type="password" name="password" value={form.password} onChange={handleChange}
-              className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" required />
+              className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none transition-colors" required />
           </div>
           <div>
-            <label htmlFor="reg-password-confirm" className="block text-sm font-medium text-blackish/70 mb-1">Passwort bestatigen</label>
+            <label htmlFor="reg-password-confirm" className="block text-sm font-medium text-ink/70 mb-1">Passwort bestatigen</label>
             <input id="reg-password-confirm" type="password" name="password_confirm" value={form.password_confirm} onChange={handleChange}
-              className="w-full border border-lilac-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-lilac-400 focus:border-lilac-400 focus:outline-none transition-colors" required />
+              className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none transition-colors" required />
           </div>
           <button type="submit"
-            className="w-full py-3 bg-lime-300 text-blackish border-4 border-lime-300 hover:border-lime-400 hover:bg-lime-400 rounded-full font-bold transition-all hover:scale-[1.02]">
+            className="w-full py-3 bg-accent text-white border border-accent hover:bg-ink rounded-full font-bold transition-all hover:scale-[1.02]">
             Registrieren
           </button>
         </form>
-        <p className="text-center text-sm text-blackish/50 mt-4">
-          Bereits registriert? <Link to="/login" className="text-lilac-800 hover:underline font-semibold">Anmelden</Link>
+        <p className="text-center text-sm text-ink/50 mt-4">
+          Bereits registriert? <Link to="/login" className="text-accent hover:underline font-semibold">Anmelden</Link>
         </p>
       </div>
     </div>

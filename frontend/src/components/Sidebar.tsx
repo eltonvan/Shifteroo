@@ -162,8 +162,8 @@ const Sidebar = () => {
       to={subItem.path}
       className={`block px-3 py-1.5 rounded text-sm transition-colors ${
         isActive(subItem.path)
-          ? 'bg-lilac-100 text-lilac-800 font-medium'
-          : 'text-gray-600 hover:bg-gray-100'
+          ? 'bg-wash text-accent font-medium'
+          : 'text-stone-600 hover:bg-stone-100'
       }`}
     >
       {subItem.title}
@@ -171,12 +171,12 @@ const Sidebar = () => {
   )
 
   return (
-    <div className="w-64 bg-white shadow-lg h-screen flex flex-col fixed z-30">
-      <div className="p-4 border-b">
+    <div className="w-64 bg-wash h-screen flex flex-col fixed z-30 border-r border-hairline">
+      <div className="p-4 border-b border-hairline">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <div className="bg-lilac-800 text-white p-2 rounded-xl font-extrabold text-sm">S</div>
-            <span className="font-extrabold text-blackish">Shifteroo</span>
+            <span className="font-serif text-2xl font-medium text-ink tracking-tightest">Shifteroo</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-terracotta mt-1" />
           </div>
         </div>
       </div>
@@ -188,10 +188,10 @@ const Sidebar = () => {
               {'path' in item ? (
                 <Link
                   to={item.path!}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                       isActive(item.path!)
-                        ? 'bg-lilac-100 text-lilac-800'
-                        : 'text-gray-700 hover:bg-gray-100'
+                        ? 'bg-white text-accent shadow-sm'
+                        : 'text-body hover:bg-white/60'
                     }`}
                 >
                   <span className="text-lg">{item.icon}</span>
@@ -201,10 +201,10 @@ const Sidebar = () => {
                 <div>
                   <button
                     onClick={() => toggle(item.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                       isActivePrefix('/' + item.id === '/home' ? '/dashboard' : '/' + item.id)
-                        ? 'bg-lilac-100 text-lilac-800'
-                        : 'text-gray-700 hover:bg-gray-100'
+                        ? 'bg-white text-accent shadow-sm'
+                        : 'text-body hover:bg-white/60'
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -212,7 +212,7 @@ const Sidebar = () => {
                       <span>{item.title}</span>
                     </div>
                     <svg
-                      className={`w-3.5 h-3.5 transition-transform text-gray-400 ${
+                      className={`w-3.5 h-3.5 transition-transform text-stone-400 ${
                         collapsed[item.id as keyof typeof collapsed] ? '' : 'rotate-90'
                       }`}
                       fill="none" stroke="currentColor" viewBox="0 0 24 24"
@@ -222,7 +222,7 @@ const Sidebar = () => {
                   </button>
 
                   {!collapsed[item.id as keyof typeof collapsed] && (
-                    <ul className="ml-6 mt-1 space-y-0.5 border-l-2 border-gray-100 pl-3">
+                    <ul className="ml-6 mt-1 space-y-0.5 border-l-2 border-stone-100 pl-3">
                       {item.items?.map((subItem: any) => {
                         if (subItem.subItems) {
                           const subKey = subItem.subKey as keyof typeof collapsed
@@ -233,13 +233,13 @@ const Sidebar = () => {
                                 onClick={() => toggle(subKey)}
                                   className={`w-full flex items-center justify-between px-3 py-1.5 rounded text-sm transition-colors ${
                                     isActivePrefix(subItem.subItems[0]?.path || '')
-                                      ? 'text-lilac-800 font-medium'
-                                      : 'text-gray-600 hover:bg-gray-100'
+                                      ? 'text-accent font-medium'
+                                      : 'text-stone-600 hover:bg-stone-100'
                                   }`}
                               >
                                 <span>{subItem.title}</span>
                                 <svg
-                                  className={`w-3 h-3 transition-transform text-gray-400 ${
+                                  className={`w-3 h-3 transition-transform text-stone-400 ${
                                     isExpanded ? 'rotate-90' : ''
                                   }`}
                                   fill="none" stroke="currentColor" viewBox="0 0 24 24"
@@ -266,10 +266,10 @@ const Sidebar = () => {
         </ul>
       </nav>
 
-      <div className="p-4 border-t text-xs text-gray-500">
+      <div className="p-4 border-t border-hairline text-xs text-stone-500">
         {user ? (
           <div className="space-y-2">
-            <p className="font-medium text-gray-700">
+            <p className="font-medium text-stone-700">
               {user.first_name || user.last_name
                 ? `${user.first_name} ${user.last_name}`.trim()
                 : user.username}
@@ -282,7 +282,7 @@ const Sidebar = () => {
             </button>
           </div>
         ) : (
-          <Link to="/login" className="text-lilac-800 hover:underline">Anmelden</Link>
+          <Link to="/login" className="text-accent hover:underline">Anmelden</Link>
         )}
       </div>
     </div>

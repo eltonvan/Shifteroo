@@ -48,11 +48,11 @@ export default function SettingsLayout() {
   return (
     <div className="flex gap-6 h-full">
       <nav className="w-56 shrink-0">
-        <h2 className="text-lg font-bold text-gray-800 mb-4">Settings</h2>
+        <h2 className="text-lg font-bold text-stone-800 mb-4">Settings</h2>
         <ul className="space-y-4">
           {settingsSections.map((section) => (
             <li key={section.title}>
-              <span className="block text-xs font-semibold uppercase text-gray-400 tracking-wider mb-1">
+              <span className="block text-xs font-semibold uppercase text-stone-400 tracking-wider mb-1">
                 {section.title}
               </span>
               <ul className="space-y-0.5">
@@ -63,8 +63,8 @@ export default function SettingsLayout() {
                       className={({ isActive }) =>
                         `block px-3 py-1.5 rounded text-sm transition-colors ${
                           isActive
-                            ? 'bg-lilac-50 text-lilac-800 font-medium'
-                            : 'text-gray-600 hover:bg-gray-100'
+                            ? 'bg-paper text-accent font-medium'
+                            : 'text-stone-600 hover:bg-stone-100'
                         }`
                       }
                     >

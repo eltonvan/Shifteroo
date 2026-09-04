@@ -58,17 +58,17 @@ export default function KioskPairing() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">Kopplungscodes</h1>
+      <h1 className="text-2xl font-bold text-stone-800 mb-6">Kopplungscodes</h1>
 
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <h2 className="text-lg font-bold mb-4">Neuen Code generieren</h2>
         <div className="flex gap-3 items-end">
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1">Standort</label>
+            <label className="block text-sm font-medium text-stone-600 mb-1">Standort</label>
             <select
               value={locationId}
               onChange={(e) => setLocationId(e.target.value)}
-              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-lilac-500 focus:outline-none"
+              className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none"
             >
               <option value="">Standort wählen</option>
               {locations.map((loc) => (
@@ -79,16 +79,16 @@ export default function KioskPairing() {
           <button
             onClick={() => createMutation.mutate()}
             disabled={!locationId || createMutation.isPending}
-            className="px-4 py-2 bg-lilac-800 text-white rounded-lg text-sm font-medium hover:bg-lilac-900 disabled:opacity-50 transition-colors"
+            className="px-4 py-2 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink disabled:opacity-50 transition-colors"
           >
             {createMutation.isPending ? 'Generiere...' : 'Code generieren'}
           </button>
         </div>
         {createMutation.isSuccess && createMutation.data && (
-          <div className="mt-4 p-4 bg-lilac-50 border border-lilac-200 rounded-lg">
-            <p className="text-sm font-medium text-lilac-800">Neuer Kopplungscode:</p>
-            <p className="text-2xl font-bold text-lilac-800 tracking-widest mt-1">{createMutation.data.code}</p>
-            <p className="text-xs text-lilac-800 mt-1">Gültig für 15 Minuten • Nach Verwendung einmalig</p>
+          <div className="mt-4 p-4 bg-paper border border-hairline rounded-lg">
+            <p className="text-sm font-medium text-accent">Neuer Kopplungscode:</p>
+            <p className="text-2xl font-bold text-accent tracking-widest mt-1">{createMutation.data.code}</p>
+            <p className="text-xs text-accent mt-1">Gültig für 15 Minuten • Nach Verwendung einmalig</p>
           </div>
         )}
       </div>
@@ -97,29 +97,29 @@ export default function KioskPairing() {
         <h2 className="text-lg font-bold px-6 pt-6 pb-2 border-b">Vorhandene Codes</h2>
         <table className="w-full">
           <thead>
-            <tr className="border-b bg-gray-50 text-left">
-              <th className="px-4 py-3 text-sm font-medium text-gray-600">Code</th>
-              <th className="px-4 py-3 text-sm font-medium text-gray-600">Standort</th>
-              <th className="px-4 py-3 text-sm font-medium text-gray-600">Erstellt von</th>
-              <th className="px-4 py-3 text-sm font-medium text-gray-600">Erstellt</th>
-              <th className="px-4 py-3 text-sm font-medium text-gray-600">Läuft ab</th>
-              <th className="px-4 py-3 text-sm font-medium text-gray-600">Status</th>
+            <tr className="border-b bg-stone-50 text-left">
+              <th className="px-4 py-3 text-sm font-medium text-stone-600">Code</th>
+              <th className="px-4 py-3 text-sm font-medium text-stone-600">Standort</th>
+              <th className="px-4 py-3 text-sm font-medium text-stone-600">Erstellt von</th>
+              <th className="px-4 py-3 text-sm font-medium text-stone-600">Erstellt</th>
+              <th className="px-4 py-3 text-sm font-medium text-stone-600">Läuft ab</th>
+              <th className="px-4 py-3 text-sm font-medium text-stone-600">Status</th>
             </tr>
           </thead>
           <tbody>
             {sorted.length === 0 ? (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400">Keine Codes vorhanden</td></tr>
+              <tr><td colSpan={6} className="px-4 py-8 text-center text-stone-400">Keine Codes vorhanden</td></tr>
             ) : sorted.map((c) => (
-              <tr key={c.id} className="border-b hover:bg-gray-50">
-                <td className="px-4 py-3 text-sm font-mono font-bold text-gray-800">{c.code}</td>
-                <td className="px-4 py-3 text-sm text-gray-600">{c.location_name}</td>
-                <td className="px-4 py-3 text-sm text-gray-600">{c.created_by_name}</td>
-                <td className="px-4 py-3 text-sm text-gray-600">{new Date(c.created_at).toLocaleString('de-DE')}</td>
-                <td className="px-4 py-3 text-sm text-gray-600">{new Date(c.expires_at).toLocaleString('de-DE')}</td>
+              <tr key={c.id} className="border-b hover:bg-stone-50">
+                <td className="px-4 py-3 text-sm font-mono font-bold text-stone-800">{c.code}</td>
+                <td className="px-4 py-3 text-sm text-stone-600">{c.location_name}</td>
+                <td className="px-4 py-3 text-sm text-stone-600">{c.created_by_name}</td>
+                <td className="px-4 py-3 text-sm text-stone-600">{new Date(c.created_at).toLocaleString('de-DE')}</td>
+                <td className="px-4 py-3 text-sm text-stone-600">{new Date(c.expires_at).toLocaleString('de-DE')}</td>
                 <td className="px-4 py-3">
                   <span className={`text-xs px-2 py-1 rounded-full ${
-                    c.used_at ? 'bg-gray-100 text-gray-500' :
-                    c.is_valid ? 'bg-lilac-100 text-lilac-800' : 'bg-red-100 text-red-700'
+                    c.used_at ? 'bg-stone-100 text-stone-500' :
+                    c.is_valid ? 'bg-wash text-accent' : 'bg-red-100 text-red-700'
                   }`}>
                     {c.used_at ? 'Verwendet' : c.is_valid ? 'Aktiv' : 'Abgelaufen'}
                   </span>

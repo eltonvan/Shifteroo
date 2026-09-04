@@ -27,7 +27,7 @@ const SettingsForm = lazy(() => import('./pages/Settings/SettingsForm'))
 const ComingSoon = lazy(() => import('./pages/ComingSoon'))
 
 function PageFallback() {
-  return <p className="text-gray-500">Laden...</p>
+  return <p className="text-stone-500">Laden...</p>
 }
 
 function App() {
@@ -76,11 +76,11 @@ function App() {
   )
 
   if (isPublic) {
-    return <div className="min-h-screen bg-lilac-50">{routes}</div>
+    return <div className="min-h-screen bg-paper">{routes}</div>
   }
 
   return (
-    <div className="flex min-h-screen bg-lilac-50">
+    <div className="flex min-h-screen bg-paper">
       <Sidebar />
       <main className="ml-64 flex-1 p-8">{routes}</main>
     </div>
