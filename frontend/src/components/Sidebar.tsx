@@ -46,10 +46,9 @@ const Sidebar = () => {
       title: 'Team',
       icon: '👥',
       items: [
-        { path: '/roster', title: 'Roster List' },
-        { path: '/employees', title: 'Employee Profiles' },
-        { path: '/wages', title: 'Wages' },
-        { path: '/contracts', title: 'Contract Types' },
+        { path: '/employees', title: 'Mitarbeiter' },
+        { path: '/locations', title: 'Standorte' },
+        { path: '/wages', title: 'Löhne' },
       ],
     },
     {
@@ -104,7 +103,6 @@ const Sidebar = () => {
         { path: '/task-manager', title: 'Task Manager' },
         { path: '/todo-templates', title: 'Checklisten' },
         { path: '/todo-assignments', title: 'Aufgaben zuweisen' },
-        { path: '/manager-log', title: 'Manager Log' },
         { path: '/reports', title: 'Reports' },
       ],
     },

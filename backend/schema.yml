@@ -1133,6 +1133,77 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/reports/compliance-violations/:
+    get:
+      operationId: reports_compliance_violations_retrieve
+      parameters:
+      - in: query
+        name: end_date
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      - in: query
+        name: period
+        schema:
+          type: string
+        description: this_week, last_week, this_month, last_month
+      - in: query
+        name: start_date
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      tags:
+      - reports
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/reports/minijob-status/:
+    get:
+      operationId: reports_minijob_status_retrieve
+      parameters:
+      - in: query
+        name: period
+        schema:
+          type: string
+        description: this_month, last_month
+      tags:
+      - reports
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/reports/timesheet-export/:
+    get:
+      operationId: reports_timesheet_export_retrieve
+      parameters:
+      - in: query
+        name: end_date
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      - in: query
+        name: period
+        schema:
+          type: string
+        description: this_week, last_week, this_month, last_month
+      - in: query
+        name: start_date
+        schema:
+          type: string
+        description: YYYY-MM-DD
+      tags:
+      - reports
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
   /api/shifts/:
     get:
       operationId: shifts_list

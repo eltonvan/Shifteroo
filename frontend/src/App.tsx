@@ -9,18 +9,22 @@ const Register = lazy(() => import('./pages/Register'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Timesheets = lazy(() => import('./pages/Timesheets'))
 const Schedule = lazy(() => import('./pages/Schedule'))
+const Employees = lazy(() => import('./pages/Employees'))
+const Reports = lazy(() => import('./pages/Reports'))
+const Locations = lazy(() => import('./pages/Locations'))
+const Profile = lazy(() => import('./pages/Profile'))
 const TaskManager = lazy(() => import('./pages/TaskManager'))
 const KioskDevices = lazy(() => import('./pages/KioskDevices'))
 const KioskPairing = lazy(() => import('./pages/KioskPairing'))
 const TodoTemplates = lazy(() => import('./pages/TodoTemplates'))
 const TodoAssignments = lazy(() => import('./pages/TodoAssignments'))
-const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage'))
 const HRDocuments = lazy(() => import('./pages/HRDocuments'))
 const HROnboarding = lazy(() => import('./pages/HROnboarding'))
 const HRRetirement = lazy(() => import('./pages/HRRetirement'))
 const HRHealthInsurance = lazy(() => import('./pages/HRHealthInsurance'))
 const SettingsLayout = lazy(() => import('./pages/Settings/SettingsLayout'))
 const SettingsForm = lazy(() => import('./pages/Settings/SettingsForm'))
+const ComingSoon = lazy(() => import('./pages/ComingSoon'))
 
 function PageFallback() {
   return <p className="text-gray-500">Laden...</p>
@@ -38,24 +42,26 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/schedules" element={<ProtectedRoute><Schedule /></ProtectedRoute>} />
-        <Route path="/my-week" element={<ProtectedRoute><PlaceholderPage title="My Week" description="Ihre persönliche Wochenübersicht." /></ProtectedRoute>} />
-        <Route path="/roster" element={<ProtectedRoute><PlaceholderPage title="Roster List" description="Mitarbeiterliste." /></ProtectedRoute>} />
-        <Route path="/employees" element={<ProtectedRoute><PlaceholderPage title="Employee Profiles" description="Mitarbeiterprofile." /></ProtectedRoute>} />
-        <Route path="/wages" element={<ProtectedRoute><PlaceholderPage title="Wages" description="Lohn- und Gehaltsübersicht." /></ProtectedRoute>} />
-        <Route path="/contracts" element={<ProtectedRoute><PlaceholderPage title="Contract Types" description="Vertragstypen." /></ProtectedRoute>} />
-        <Route path="/schedule" element={<ProtectedRoute><PlaceholderPage title="Schedule" description="Schichtplan-Matrix." /></ProtectedRoute>} />
-        <Route path="/time-off" element={<ProtectedRoute><PlaceholderPage title="Time Off" description="Urlaubsanträge." /></ProtectedRoute>} />
-        <Route path="/my-availability" element={<ProtectedRoute><PlaceholderPage title="My Availability" description="Bevorzugte Arbeitszeiten." /></ProtectedRoute>} />
-        <Route path="/team-availability" element={<ProtectedRoute><PlaceholderPage title="Team Availability" description="Team-Verfügbarkeit." /></ProtectedRoute>} />
+        <Route path="/schedule" element={<Navigate to="/schedules" replace />} />
+        <Route path="/employees" element={<ProtectedRoute><Employees /></ProtectedRoute>} />
+        <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
+        <Route path="/locations" element={<ProtectedRoute><Locations /></ProtectedRoute>} />
+        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/timesheets" element={<ProtectedRoute><Timesheets /></ProtectedRoute>} />
-        <Route path="/hire" element={<ProtectedRoute><PlaceholderPage title="Hire" description="Stellenausschreibungen." /></ProtectedRoute>} />
+        <Route path="/my-week" element={<ProtectedRoute><ComingSoon title="My Week" description="Persönliche Wochenübersicht in Vorbereitung." /></ProtectedRoute>} />
+        <Route path="/roster" element={<ProtectedRoute><ComingSoon title="Roster List" description="Mitarbeiterliste in Vorbereitung." /></ProtectedRoute>} />
+        <Route path="/wages" element={<ProtectedRoute><ComingSoon title="Wages" description="Lohn- und Gehaltsübersicht in Vorbereitung." /></ProtectedRoute>} />
+        <Route path="/contracts" element={<ProtectedRoute><ComingSoon title="Contract Types" description="Vertragstypen in Vorbereitung." /></ProtectedRoute>} />
+        <Route path="/time-off" element={<ProtectedRoute><ComingSoon title="Time Off" description="Urlaubsanträge in Vorbereitung." /></ProtectedRoute>} />
+        <Route path="/my-availability" element={<ProtectedRoute><ComingSoon title="My Availability" description="Bevorzugte Arbeitszeiten in Vorbereitung." /></ProtectedRoute>} />
+        <Route path="/team-availability" element={<ProtectedRoute><ComingSoon title="Team Availability" description="Team-Verfügbarkeit in Vorbereitung." /></ProtectedRoute>} />
+        <Route path="/hire" element={<ProtectedRoute><ComingSoon title="Hire" description="Stellenausschreibungen in Vorbereitung." /></ProtectedRoute>} />
         <Route path="/documents" element={<ProtectedRoute><HRDocuments /></ProtectedRoute>} />
         <Route path="/onboarding" element={<ProtectedRoute><HROnboarding /></ProtectedRoute>} />
         <Route path="/retirement" element={<ProtectedRoute><HRRetirement /></ProtectedRoute>} />
         <Route path="/health-insurance" element={<ProtectedRoute><HRHealthInsurance /></ProtectedRoute>} />
         <Route path="/task-manager" element={<ProtectedRoute><TaskManager /></ProtectedRoute>} />
-        <Route path="/manager-log" element={<ProtectedRoute><PlaceholderPage title="Manager Log" description="Tägliche Manager-Notizen." /></ProtectedRoute>} />
-        <Route path="/reports" element={<ProtectedRoute><PlaceholderPage title="Reports" description="Arbeitskostenberichte." /></ProtectedRoute>} />
+        <Route path="/manager-log" element={<ProtectedRoute><ComingSoon title="Manager Log" description="Manager-Notizen in Vorbereitung." /></ProtectedRoute>} />
         <Route path="/kiosk/devices" element={<ProtectedRoute><KioskDevices /></ProtectedRoute>} />
         <Route path="/kiosk/pairing" element={<ProtectedRoute><KioskPairing /></ProtectedRoute>} />
         <Route path="/todo-templates" element={<ProtectedRoute><TodoTemplates /></ProtectedRoute>} />

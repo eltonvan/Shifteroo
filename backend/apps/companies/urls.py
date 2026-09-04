@@ -9,6 +9,7 @@ from .kiosk_views import (
     KioskPairView, KioskIdentifyView, KioskClockInView, KioskClockOutView,
     KioskTodosView,
 )
+from .reporting_views import compliance_violations, minijob_status, timesheet_export
 
 router = DefaultRouter()
 router.register(r'companies', CompanyViewSet, basename='company')
@@ -27,4 +28,7 @@ urlpatterns = [
     path('kiosk/clock-in/', KioskClockInView.as_view(), name='kiosk-clock-in'),
     path('kiosk/clock-out/', KioskClockOutView.as_view(), name='kiosk-clock-out'),
     path('kiosk/tasks/', KioskTodosView.as_view(), name='kiosk-tasks'),
+    path('reports/compliance-violations/', compliance_violations, name='compliance-violations'),
+    path('reports/minijob-status/', minijob_status, name='minijob-status'),
+    path('reports/timesheet-export/', timesheet_export, name='timesheet-export'),
 ]
