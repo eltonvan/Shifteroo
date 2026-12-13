@@ -1,10 +1,18 @@
 from datetime import timedelta
 from decimal import Decimal
 from django.contrib.auth.models import User
+from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.core.cache import cache
 from rest_framework import serializers
+from rest_framework.exceptions import Throttled
 from apps.authentication.serializers import UserSerializer
 from config.compliance import STATUTORY_DEFAULTS
-from .models import Company, Location, CompanyEmployeeProfile, Shift, TimeEntry, AuditLog, KioskDevice, DevicePairingCode
+from .access import EMPLOYEE
+from .base import ScopedPrimaryKeyRelatedField, TenantModelSerializer
+from .models import (
+    Company, Location, CompanyEmployeeProfile, Shift, TimeEntry, TimeEntryCorrection,
+    AuditLog, KioskDevice, DevicePairingCode, pin_lookup_hash,
+)
 
 
 class CompanySerializer(serializers.ModelSerializer):
@@ -13,66 +21,155 @@ class CompanySerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'address', 'tax_id', 'created_at', 'updated_at']
 
 
-class LocationSerializer(serializers.ModelSerializer):
+class LocationSerializer(TenantModelSerializer):
     company_name = serializers.CharField(source='company.name', read_only=True)
 
     class Meta:
         model = Location
         fields = ['id', 'company', 'company_name', 'name', 'address', 'geofence_radius', 'coordinates', 'created_at', 'updated_at']
+        read_only_fields = ('company',)
 
 
-class CompanyEmployeeProfileSerializer(serializers.ModelSerializer):
+def validate_minimum_wage(value):
+    min_wage = STATUTORY_DEFAULTS['MINIMUM_WAGE_HOURLY_EUR']
+    if value < min_wage:
+        raise serializers.ValidationError(
+            f"Stundenlohn darf nicht unter dem gesetzlichen Mindestlohn von "
+            f"{min_wage} EUR liegen (MiLoG)"
+        )
+    return value
+
+
+def validate_pin_format(value):
+    if value and (not value.isdigit() or not 4 <= len(value) <= 6):
+        raise serializers.ValidationError('PIN muss 4-6 Ziffern enthalten')
+    return value
+
+
+PIN_COLLISION_LIMIT = 5  # per non-owner and hour
+
+
+def validate_pin_free(company, pin, instance=None, membership=None):
+    """PINs identify people at the kiosk, so they must be unique.
+
+    Saying "taken" reveals that somebody uses that PIN, so non-owners get only
+    a few such answers before they are blocked.
+    """
+    key = None
+    if membership and not membership.is_owner:
+        key = f'pin_collisions:{membership.user.pk}'
+        if cache.get(key, 0) >= PIN_COLLISION_LIMIT:
+            raise Throttled(detail='Zu viele PIN-Versuche. Bitte später erneut versuchen.')
+
+    taken = CompanyEmployeeProfile.objects.filter(company=company, pin_lookup=pin_lookup_hash(company.id, pin))
+    if instance:
+        taken = taken.exclude(pk=instance.pk)
+    if taken.exists():
+        if key:
+            cache.set(key, cache.get(key, 0) + 1, 3600)
+        raise serializers.ValidationError({'pin': 'Diese PIN ist bereits vergeben.'})
+
+
+class CompanyEmployeeProfileSerializer(TenantModelSerializer):
     user = UserSerializer(read_only=True)
-    user_id = serializers.PrimaryKeyRelatedField(
-        queryset=User.objects.all(), source='user', write_only=True
-    )
+    location = ScopedPrimaryKeyRelatedField(queryset=Location.objects.all())
     location_name = serializers.CharField(source='location.name', read_only=True)
     contract_type_display = serializers.CharField(source='get_contract_type_display', read_only=True)
     role_display = serializers.CharField(source='get_role_display', read_only=True)
+    is_active = serializers.BooleanField(source='user.is_active', read_only=True)
 
-    pin = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    pin = serializers.CharField(write_only=True, required=False, allow_blank=True, validators=[validate_pin_format])
+
+    owner_only_fields = ('role', 'contract_type', 'max_hours_per_week', 'hourly_wage', 'minijob_monthly_cap', 'location')
+    private_fields = ('hourly_wage', 'minijob_monthly_cap', 'pin_set_at')
+    write_once_fields = ('user_id',)
 
     class Meta:
         model = CompanyEmployeeProfile
         fields = [
-            'id', 'user', 'user_id', 'company', 'location', 'location_name',
+            'id', 'user', 'company', 'location', 'location_name',
             'role', 'role_display', 'contract_type', 'contract_type_display', 'max_hours_per_week',
-            'hourly_wage', 'minijob_monthly_cap', 'pin', 'pin_set_at',
-            'created_at', 'updated_at',
+            'hourly_wage', 'minijob_monthly_cap', 'pin', 'pin_set_at', 'is_active',
+            'must_change_password', 'created_at', 'updated_at',
         ]
-        read_only_fields = ('pin_set_at',)
+        read_only_fields = ('company', 'pin_set_at', 'must_change_password')
 
-    def validate_pin(self, value):
-        if value:
-            if not value.isdigit():
-                raise serializers.ValidationError('PIN muss 4-6 Ziffern enthalten')
-            if len(value) < 4 or len(value) > 6:
-                raise serializers.ValidationError('PIN muss 4-6 Ziffern enthalten')
-        return value
+    def validate_hourly_wage(self, value):
+        return validate_minimum_wage(value)
 
     def update(self, instance, validated_data):
         pin = validated_data.pop('pin', None)
         if pin is not None:
             if pin:
+                validate_pin_free(instance.company, pin, instance, self.membership)
                 instance.set_pin(pin)
             else:
                 instance.pin_hash = ''
                 instance.pin_lookup = ''
                 instance.pin_set_at = None
-                instance.save(update_fields=['pin_hash', 'pin_lookup', 'pin_set_at'])
         return super().update(instance, validated_data)
 
-    def validate_hourly_wage(self, value):
-        min_wage = STATUTORY_DEFAULTS['MINIMUM_WAGE_HOURLY_EUR']
-        if value < min_wage:
-            raise serializers.ValidationError(
-                f"Stundenlohn darf nicht unter dem gesetzlichen Mindestlohn von "
-                f"{min_wage} EUR liegen (MiLoG)"
-            )
+
+class EmployeeSummarySerializer(serializers.ModelSerializer):
+    """Employee as embedded in other resources: no wages, no PIN data."""
+    user = UserSerializer(read_only=True)
+    location_name = serializers.CharField(source='location.name', read_only=True)
+
+    class Meta:
+        model = CompanyEmployeeProfile
+        fields = ['id', 'user', 'location', 'location_name']
+
+
+class EmployeeInviteSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)
+    username = serializers.CharField(
+        max_length=150, required=False, allow_blank=True, validators=[UnicodeUsernameValidator()])
+    location = ScopedPrimaryKeyRelatedField(queryset=Location.objects.all(), required=False)
+    role = serializers.ChoiceField(choices=CompanyEmployeeProfile.ROLES, default=EMPLOYEE)
+    contract_type = serializers.ChoiceField(choices=CompanyEmployeeProfile.CONTRACT_TYPES)
+    max_hours_per_week = serializers.FloatField(required=False, min_value=0, max_value=60)
+    hourly_wage = serializers.DecimalField(
+        max_digits=10, decimal_places=2, required=False, validators=[validate_minimum_wage])
+    pin = serializers.CharField(required=False, allow_blank=True, validators=[validate_pin_format])
+
+    def validate_email(self, value):
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError('An account with this e-mail already exists.')
+        return value
+
+    def validate_username(self, value):
+        if value and User.objects.filter(username__iexact=value).exists():
+            raise serializers.ValidationError('This username is taken.')
         return value
 
 
-class ShiftSerializer(serializers.ModelSerializer):
+class EmployeeInviteResponseSerializer(serializers.Serializer):
+    employee = CompanyEmployeeProfileSerializer()
+    one_time_password = serializers.CharField()
+
+
+class OnboardingLocationSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=255)
+    address = serializers.CharField()
+    geofence_radius = serializers.FloatField(default=100.0, min_value=0)
+    coordinates = serializers.CharField(max_length=255, default='0,0')
+
+
+class CompanyOnboardingSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=255)
+    address = serializers.CharField()
+    tax_id = serializers.CharField(max_length=100)
+    location = OnboardingLocationSerializer()
+
+    def validate_tax_id(self, value):
+        if Company.objects.filter(tax_id=value).exists():
+            raise serializers.ValidationError('A company with this tax ID already exists.')
+        return value
+
+
+class ShiftSerializer(TenantModelSerializer):
     employee_name = serializers.CharField(source='employee.user.get_full_name', read_only=True)
     location_name = serializers.CharField(source='location.name', read_only=True)
 
@@ -82,19 +179,15 @@ class ShiftSerializer(serializers.ModelSerializer):
             'id', 'location', 'location_name', 'employee', 'employee_name',
             'start_time', 'end_time', 'break_minutes', 'status', 'created_at', 'updated_at',
         ]
-
-    def validate_employee(self, value):
-        request = self.context.get('request')
-        if request and hasattr(request.user, 'company_employeeprofile'):
-            user_company = request.user.company_employeeprofile.company
-            if value.company != user_company:
-                raise serializers.ValidationError("Mitarbeiter gehort nicht zu Ihrem Unternehmen")
-        return value
+        extra_kwargs = {'break_minutes': {'min_value': 0}}
 
     def validate(self, data):
-        start_time = data['start_time']
-        end_time = data['end_time']
-        break_minutes = data.get('break_minutes', 0)
+        if not {'start_time', 'end_time', 'break_minutes'} & set(data):
+            return data  # e.g. publishing
+
+        start_time = self.merged(data, 'start_time')
+        end_time = self.merged(data, 'end_time')
+        break_minutes = self.merged(data, 'break_minutes') or 0
 
         if end_time <= start_time:
             raise serializers.ValidationError("Endzeit muss nach der Startzeit liegen")
@@ -126,33 +219,34 @@ class ShiftSerializer(serializers.ModelSerializer):
         return data
 
 
-class TimeEntrySerializer(serializers.ModelSerializer):
+# Changing any of these on a recorded entry is a correction.
+CORRECTABLE_FIELDS = ('clock_in', 'clock_out', 'break_minutes', 'shift')
+
+
+class TimeEntrySerializer(TenantModelSerializer):
     employee_name = serializers.CharField(source='employee.user.get_full_name', read_only=True)
+    reason = serializers.CharField(write_only=True, required=False)
+
+    write_once_fields = ('employee',)
 
     class Meta:
         model = TimeEntry
         fields = [
             'id', 'employee', 'employee_name', 'shift', 'clock_in', 'clock_out',
-            'break_minutes', 'approved_by', 'status', 'created_at', 'updated_at',
+            'break_minutes', 'approved_by', 'status', 'reason', 'created_at', 'updated_at',
         ]
         read_only_fields = ('approved_by',)
-
-    def validate_employee(self, value):
-        request = self.context.get('request')
-        if request and hasattr(request.user, 'company_employeeprofile'):
-            user_company = request.user.company_employeeprofile.company
-            if value.company != user_company:
-                raise serializers.ValidationError("Mitarbeiter gehort nicht zu Ihrem Unternehmen")
-        return value
+        extra_kwargs = {'break_minutes': {'min_value': 0}}
 
     def validate(self, data):
-        clock_in = data.get('clock_in')
-        clock_out = data.get('clock_out')
+        clock_in = self.merged(data, 'clock_in')
+        clock_out = self.merged(data, 'clock_out')
 
         max_daily = float(STATUTORY_DEFAULTS['ARBZG_MAX_DAILY_HOURS'])
         min_rest = float(STATUTORY_DEFAULTS['ARBZG_MIN_REST_HOURS'])
 
-        if clock_out and clock_in:
+        times_changed = bool({'clock_in', 'clock_out'} & set(data))
+        if times_changed and clock_out and clock_in:
             if clock_out <= clock_in:
                 raise serializers.ValidationError("Clock-out muss nach Clock-in liegen")
 
@@ -176,16 +270,33 @@ class TimeEntrySerializer(serializers.ModelSerializer):
                         f"Zwischen zwei Schichten mussen mindestens {min_rest} Stunden Ruhezeit liegen (ArbZG SS5)"
                     )
 
+        is_correction = self.instance is None or any(
+            name in data and data[name] != getattr(self.instance, name) for name in CORRECTABLE_FIELDS
+        )
+        if is_correction and not data.get('reason'):
+            raise serializers.ValidationError({'reason': 'A reason is required when recorded time is changed.'})
+
         return data
 
 
-class AuditLogSerializer(serializers.ModelSerializer):
+class TimeEntryCorrectionSerializer(TenantModelSerializer):
+    employee_name = serializers.CharField(source='time_entry.employee.user.get_full_name', read_only=True)
+    corrected_by_name = serializers.CharField(source='corrected_by.get_full_name', read_only=True)
+
+    class Meta:
+        model = TimeEntryCorrection
+        fields = ['id', 'time_entry', 'employee_name', 'corrected_by', 'corrected_by_name', 'corrected_at', 'reason', 'changes']
+        read_only_fields = fields
+
+
+class AuditLogSerializer(TenantModelSerializer):
     time_entry_id = serializers.IntegerField(source='time_entry.id', read_only=True)
     changed_by_name = serializers.CharField(source='changed_by.get_full_name', read_only=True)
 
     class Meta:
         model = AuditLog
         fields = ['id', 'time_entry', 'time_entry_id', 'changed_by', 'changed_by_name', 'action', 'payload', 'timestamp']
+        read_only_fields = fields
 
 
 class KioskPairInputSerializer(serializers.Serializer):
@@ -223,24 +334,28 @@ class KioskClockResponseSerializer(serializers.ModelSerializer):
         fields = ['id', 'employee', 'clock_in', 'clock_out', 'status']
 
 
-class DevicePairingCodeSerializer(serializers.ModelSerializer):
+class DevicePairingCodeSerializer(TenantModelSerializer):
     location_name = serializers.CharField(source='location.name', read_only=True)
     created_by_name = serializers.CharField(source='created_by.get_full_name', read_only=True)
 
     class Meta:
         model = DevicePairingCode
         fields = ['id', 'company', 'location', 'location_name', 'code', 'created_by', 'created_by_name', 'created_at', 'expires_at', 'used_at', 'is_valid']
-        read_only_fields = ['company', 'code', 'created_by', 'expires_at', 'is_valid']
+        read_only_fields = ['company', 'code', 'created_by', 'expires_at', 'used_at', 'is_valid']
 
 
 class KioskErrorSerializer(serializers.Serializer):
     error = serializers.CharField()
 
 
-class KioskDeviceSerializer(serializers.ModelSerializer):
+class KioskDeviceSerializer(TenantModelSerializer):
     location_name = serializers.CharField(source='location.name', read_only=True)
+    token_hint = serializers.SerializerMethodField()
 
     class Meta:
         model = KioskDevice
-        fields = ['id', 'company', 'location', 'location_name', 'name', 'device_token', 'is_active', 'paired_at', 'last_seen_at']
-        read_only_fields = ['device_token', 'paired_at']
+        fields = ['id', 'company', 'location', 'location_name', 'name', 'token_hint', 'is_active', 'paired_at', 'last_seen_at']
+        read_only_fields = ['company', 'location', 'paired_at', 'last_seen_at']
+
+    def get_token_hint(self, obj) -> str:
+        return obj.device_token[:8]

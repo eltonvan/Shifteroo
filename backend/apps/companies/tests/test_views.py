@@ -45,29 +45,19 @@ class EmployeeViewTests(TestCase):
         token, _ = Token.objects.get_or_create(user=self.user)
         self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
 
-    def test_create_employee(self):
-        new_user = create_user(username='newemp', email='newemp@test.com')
-        response = self.client.post('/api/employees/', {
-            'user_id': new_user.id,
-            'company': self.company.id,
-            'location': self.location.id,
-            'contract_type': 'FULL_TIME',
-            'hourly_wage': 15.00,
-            'max_hours_per_week': 40.0,
+    def _invite(self, wage):
+        return self.client.post('/api/employees/invite/', {
+            'email': 'newemp@test.com', 'first_name': 'New', 'last_name': 'Emp',
+            'location': self.location.id, 'contract_type': 'FULL_TIME',
+            'hourly_wage': wage, 'max_hours_per_week': 40.0,
         }, format='json')
+
+    def test_invite_employee(self):
+        response = self._invite(15.00)
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
 
-    def test_create_employee_below_minimum_wage_returns_400(self):
-        new_user = create_user(username='lowwage', email='low@test.com')
-        response = self.client.post('/api/employees/', {
-            'user_id': new_user.id,
-            'company': self.company.id,
-            'location': self.location.id,
-            'contract_type': 'FULL_TIME',
-            'hourly_wage': 10.00,
-            'max_hours_per_week': 40.0,
-        }, format='json')
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+    def test_invite_below_minimum_wage_returns_400(self):
+        self.assertEqual(self._invite(10.00).status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_list_employees(self):
         response = self.client.get('/api/employees/')
@@ -128,6 +118,7 @@ class TimeEntryViewTests(TestCase):
         response = self.client.post('/api/timeentries/', {
             'employee': self.profile.id,
             'clock_in': '2026-07-24T09:00:00Z',
+            'reason': 'Manual entry',
         }, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
@@ -136,6 +127,7 @@ class TimeEntryViewTests(TestCase):
             'employee': self.profile.id,
             'clock_in': '2026-07-24T09:00:00Z',
             'clock_out': '2026-07-24T17:00:00Z',
+            'reason': 'Manual entry',
         }, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 

@@ -13,8 +13,13 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 import os
 from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load environment variables from backend/.env (and repo root .env)
+load_dotenv(BASE_DIR / '.env')
+load_dotenv(BASE_DIR.parent / '.env')
 
 DJANGO_ENV = os.environ.get('DJANGO_ENV', 'development')
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
@@ -82,6 +87,8 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
+        'apps.companies.permissions.IsTenantMember',
+        'apps.companies.permissions.RolePermission',
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 50,
@@ -99,6 +106,7 @@ REST_FRAMEWORK = {
         'user': '100/minute',
         'kiosk_identify': '10/minute',
         'kiosk_pair': '10/minute',
+        'kiosk_clock': '10/minute',
     },
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }

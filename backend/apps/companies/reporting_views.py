@@ -8,7 +8,9 @@ from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from config.compliance import STATUTORY_DEFAULTS
 from apps.companies.models import CompanyEmployeeProfile, TimeEntry
-from apps.companies.permissions import IsCompanyMember
+from apps.companies.access import MANAGERS, OWNERS, get_membership, scope_queryset
+from apps.companies.params import parse_date_param
+from apps.companies.permissions import IsTenantMember, require_roles
 from apps.companies.tenant import get_current_company
 
 
@@ -18,22 +20,22 @@ def _parse_period(request):
     end_str = request.query_params.get('end_date')
 
     if start_str and end_str:
-        return date.fromisoformat(start_str), date.fromisoformat(end_str)
+        return parse_date_param(start_str, 'start_date'), parse_date_param(end_str, 'end_date')
 
     today = date.today()
     if period == 'this_week':
         monday = today - timedelta(days=today.weekday())
-        return monday, monday + timedelta(days=7)
+        return monday, monday + timedelta(days=6)
     elif period == 'last_week':
         last_monday = today - timedelta(days=today.weekday() + 7)
-        return last_monday, last_monday + timedelta(days=7)
+        return last_monday, last_monday + timedelta(days=6)
     elif period == 'last_month':
         first = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
         last = today.replace(day=1) - timedelta(days=1)
         return first, last
     else:  # this_month
         first = today.replace(day=1)
-        return first, (first + timedelta(days=32)).replace(day=1)
+        return first, (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
 
 
 @extend_schema(
@@ -45,15 +47,14 @@ def _parse_period(request):
     responses={200: None},
 )
 @api_view(['GET'])
-@permission_classes([IsAuthenticated, IsCompanyMember])
+@permission_classes([IsAuthenticated, IsTenantMember, require_roles(MANAGERS)])
 def compliance_violations(request):
     company = get_current_company(request)
     if not company:
         return Response([])
 
     date_from, date_to = _parse_period(request)
-    entries = TimeEntry.objects.filter(
-        employee__company=company,
+    entries = scope_queryset(TimeEntry.objects.all(), get_membership(request)).filter(
         clock_in__date__gte=date_from,
         clock_in__date__lte=date_to,
     ).select_related('employee__user').order_by('employee', 'clock_in')
@@ -146,7 +147,7 @@ def compliance_violations(request):
     responses={200: None},
 )
 @api_view(['GET'])
-@permission_classes([IsAuthenticated, IsCompanyMember])
+@permission_classes([IsAuthenticated, IsTenantMember, require_roles(OWNERS)])
 def minijob_status(request):
     company = get_current_company(request)
     if not company:
@@ -199,7 +200,7 @@ def minijob_status(request):
     responses={200: None},
 )
 @api_view(['GET'])
-@permission_classes([IsAuthenticated, IsCompanyMember])
+@permission_classes([IsAuthenticated, IsTenantMember, require_roles(OWNERS)])
 def timesheet_export(request):
     company = get_current_company(request)
     if not company:

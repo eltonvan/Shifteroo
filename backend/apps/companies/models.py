@@ -48,7 +48,7 @@ class CompanyEmployeeProfile(models.Model):
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='company_employeeprofile')
     company = models.ForeignKey(Company, on_delete=models.CASCADE)
-    location = models.ForeignKey(Location, on_delete=models.CASCADE)
+    location = models.ForeignKey(Location, on_delete=models.RESTRICT)
     role = models.CharField(max_length=20, choices=ROLES, default='EMPLOYEE')
     contract_type = models.CharField(max_length=20, choices=CONTRACT_TYPES)
     max_hours_per_week = models.FloatField(default=40.0)
@@ -86,7 +86,7 @@ class Shift(models.Model):
         ('PUBLISHED', 'Published'),
     ]
 
-    location = models.ForeignKey(Location, on_delete=models.CASCADE)
+    location = models.ForeignKey(Location, on_delete=models.RESTRICT)
     employee = models.ForeignKey(CompanyEmployeeProfile, on_delete=models.CASCADE)
     start_time = models.DateTimeField(db_index=True)
     end_time = models.DateTimeField(db_index=True)
@@ -106,8 +106,8 @@ class TimeEntry(models.Model):
         ('FLAGGED', 'Flagged'),
     ]
 
-    employee = models.ForeignKey(CompanyEmployeeProfile, on_delete=models.CASCADE)
-    shift = models.ForeignKey(Shift, on_delete=models.SET_NULL, null=True, blank=True)
+    employee = models.ForeignKey(CompanyEmployeeProfile, on_delete=models.PROTECT)
+    shift = models.ForeignKey(Shift, on_delete=models.RESTRICT, null=True, blank=True)
     clock_in = models.DateTimeField(db_index=True)
     clock_out = models.DateTimeField(null=True, blank=True)
     break_minutes = models.IntegerField(default=0)
@@ -140,6 +140,22 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.action} - {self.time_entry_id}"
+
+
+class TimeEntryCorrection(models.Model):
+    """One manual change to recorded working time. Append-only."""
+    time_entry = models.ForeignKey(TimeEntry, on_delete=models.PROTECT, related_name='corrections')
+    corrected_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    corrected_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    reason = models.TextField()
+    # {field: {"old": value, "new": value}}
+    changes = models.JSONField()
+
+    class Meta:
+        ordering = ['-corrected_at', '-id']
+
+    def __str__(self):
+        return f'Correction of entry {self.time_entry_id}'
 
 
 class KioskDevice(models.Model):

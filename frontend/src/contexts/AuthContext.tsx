@@ -1,12 +1,21 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
 import api from '../services/api'
 
+interface Membership {
+  company_id: number
+  company_name: string
+  role: 'OWNER' | 'SUPERVISOR' | 'EMPLOYEE'
+  location_id: number | null
+  must_change_password: boolean
+}
+
 interface User {
   id: number
   username: string
   email: string
   first_name: string
   last_name: string
+  membership: Membership | null
 }
 
 interface AuthContextType {
@@ -16,6 +25,7 @@ interface AuthContextType {
   register: (data: RegisterData) => Promise<void>
   loginWithGoogle: (idToken: string) => Promise<void>
   logout: () => void
+  refreshUser: () => Promise<void>
   isLoading: boolean
 }
 
@@ -35,6 +45,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(localStorage.getItem('token'))
   const [isLoading, setIsLoading] = useState(true)
 
+  const refreshUser = async () => {
+    const res = await api.get('/auth/user/')
+    setUser(res.data)
+  }
+
   useEffect(() => {
     if (token) {
       api.get('/auth/user/')
@@ -44,27 +59,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } else {
       setIsLoading(false)
     }
-  }, [token])
+    // Only on mount: login/register/google set the token and load the user themselves.
+  }, [])
+
+  // Sets the session from an auth response, then loads /auth/user/ so membership is populated.
+  // If that request fails, keep the user from the auth response (membership stays null).
+  const startSession = async (newToken: string, authUser: Omit<User, 'membership'> & { membership?: Membership | null }) => {
+    localStorage.setItem('token', newToken)
+    setToken(newToken)
+    setUser({ ...authUser, membership: authUser.membership ?? null })
+    await refreshUser().catch(() => {})
+  }
 
   const login = async (username: string, password: string) => {
     const res = await api.post('/auth/login/', { username, password })
-    localStorage.setItem('token', res.data.token)
-    setToken(res.data.token)
-    setUser(res.data.user)
+    await startSession(res.data.token, res.data.user)
   }
 
   const register = async (data: RegisterData) => {
     const res = await api.post('/auth/register/', data)
-    localStorage.setItem('token', res.data.token)
-    setToken(res.data.token)
-    setUser(res.data.user)
+    await startSession(res.data.token, res.data.user)
   }
 
   const loginWithGoogle = async (idToken: string) => {
     const res = await api.post('/auth/google/', { id_token: idToken })
-    localStorage.setItem('token', res.data.token)
-    setToken(res.data.token)
-    setUser(res.data.user)
+    await startSession(res.data.token, res.data.user)
   }
 
   const logout = () => {
@@ -75,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, loginWithGoogle, logout, isLoading }}>
+    <AuthContext.Provider value={{ user, token, login, register, loginWithGoogle, logout, refreshUser, isLoading }}>
       {children}
     </AuthContext.Provider>
   )

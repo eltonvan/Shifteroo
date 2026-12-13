@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api, { unwrapResults } from '../services/api'
+import api, { unwrapResults, formatApiErrors } from '../services/api'
+import { useAuth } from '../contexts/AuthContext'
 
 interface Employee {
   id: number
@@ -13,35 +14,34 @@ interface Employee {
   contract_type: string
   contract_type_display: string
   max_hours_per_week: number
-  hourly_wage: string
-  minijob_monthly_cap: string
+  hourly_wage?: string
+  minijob_monthly_cap?: string
   must_change_password: boolean
+  is_active: boolean
   pin_set_at: string | null
 }
 
 const EMPTY_FORM = {
-  first_name: '', last_name: '', email: '', username: '',
-  password: '', contract_type: 'PART_TIME',
+  first_name: '', last_name: '', email: '',
+  contract_type: 'PART_TIME',
   hourly_wage: '14.00', max_hours_per_week: '30', pin: '',
 }
 
 const CONTRACT_LABELS: Record<string, string> = { FULL_TIME: 'Vollzeit', PART_TIME: 'Teilzeit', MINIJOB: 'Minijob' }
 
-function generateOTP(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
-  let otp = ''
-  for (let i = 0; i < 8; i++) otp += chars[Math.floor(Math.random() * chars.length)]
-  return otp
-}
-
 export default function Employees() {
   const queryClient = useQueryClient()
+  const { user } = useAuth()
+  const role = user?.membership?.role
+  const isOwner = role === 'OWNER'
+  const canManage = isOwner || role === 'SUPERVISOR'
   const [search, setSearch] = useState('')
   const [showAdd, setShowAdd] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [otpResult, setOtpResult] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [editId, setEditId] = useState<number | null>(null)
 
   const { data: employees = [], isLoading } = useQuery({
@@ -54,9 +54,16 @@ export default function Employees() {
     queryFn: async () => unwrapResults<{ id: number; name: string }>((await api.get('/locations/')).data),
   })
 
-  const deleteMut = useMutation({
-    mutationFn: (id: number) => api.delete(`/employees/${id}/`),
+  const deactivateMut = useMutation({
+    mutationFn: (id: number) => api.post(`/employees/${id}/deactivate/`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employees'] }),
+    onError: (err) => setActionError(formatApiErrors(err, 'Deaktivieren fehlgeschlagen').join(' · ')),
+  })
+
+  const reactivateMut = useMutation({
+    mutationFn: (id: number) => api.post(`/employees/${id}/reactivate/`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employees'] }),
+    onError: (err) => setActionError(formatApiErrors(err, 'Reaktivieren fehlgeschlagen').join(' · ')),
   })
 
   const filtered = employees.filter((e) => {
@@ -71,36 +78,30 @@ export default function Employees() {
     setError('')
     setOtpResult(null)
     try {
+      const pinPayload = form.pin ? { pin: form.pin } : {}
       if (editId) {
-        await api.patch(`/employees/${editId}/`, {
-          contract_type: form.contract_type,
-          hourly_wage: form.hourly_wage,
-          max_hours_per_week: form.max_hours_per_week,
-        })
+        const payload = isOwner
+          ? {
+              contract_type: form.contract_type,
+              hourly_wage: form.hourly_wage,
+              max_hours_per_week: form.max_hours_per_week,
+              ...pinPayload,
+            }
+          : pinPayload
+        await api.patch(`/employees/${editId}/`, payload)
       } else {
-        const otp = generateOTP()
-        const userRes = await api.post('/auth/register/', {
-          username: form.username || form.email.split('@')[0],
-          email: form.email,
-          password: otp,
-          password_confirm: otp,
-          first_name: form.first_name,
-          last_name: form.last_name,
-        })
         const locId = locations.length > 0 ? locations[0].id : null
         if (!locId) { setError('Kein Standort verfügbar. Bitte zuerst einen Standort anlegen.'); setSaving(false); return }
-        await api.post('/employees/', {
-          user_id: userRes.data.user.id,
-          company: employees.length > 0 ? employees[0].company : 1,
+        const res = await api.post('/employees/invite/', {
+          email: form.email,
+          first_name: form.first_name,
+          last_name: form.last_name,
           location: locId,
-          role: 'EMPLOYEE',
           contract_type: form.contract_type,
-          max_hours_per_week: parseFloat(form.max_hours_per_week) || 30,
-          hourly_wage: form.hourly_wage,
-          minijob_monthly_cap: form.contract_type === 'MINIJOB' ? '538.00' : '0',
-          pin: form.pin || '',
+          ...pinPayload,
+          ...(isOwner ? { hourly_wage: form.hourly_wage, max_hours_per_week: parseFloat(form.max_hours_per_week) || 30 } : {}),
         })
-        setOtpResult(otp)
+        setOtpResult(res.data.one_time_password)
       }
       queryClient.invalidateQueries({ queryKey: ['employees'] })
       if (!editId) return
@@ -108,9 +109,19 @@ export default function Employees() {
       setForm(EMPTY_FORM)
       setEditId(null)
     } catch (err: any) {
-      setError(err?.response?.data ? JSON.stringify(err.response.data) : 'Fehler beim Speichern')
+      setError(formatApiErrors(err).join(' · '))
     } finally {
       setSaving(false)
+    }
+  }
+
+  function handleToggleActive(emp: Employee) {
+    const name = `${emp.user.first_name} ${emp.user.last_name}`.trim() || emp.user.username
+    setActionError('')
+    if (emp.is_active) {
+      if (confirm(`${name} wirklich deaktivieren?`)) deactivateMut.mutate(emp.id)
+    } else {
+      reactivateMut.mutate(emp.id)
     }
   }
 
@@ -120,16 +131,20 @@ export default function Employees() {
     <div>
       <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
         <h1 className="text-2xl font-bold">Mitarbeiter</h1>
-        <button onClick={() => { setShowAdd(true); setEditId(null); setForm(EMPTY_FORM); setOtpResult(null); setError('') }}
-          className="px-5 py-2.5 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink">
-          + Mitarbeiter einladen
-        </button>
+        {canManage && (
+          <button onClick={() => { setShowAdd(true); setEditId(null); setForm(EMPTY_FORM); setOtpResult(null); setError('') }}
+            className="px-5 py-2.5 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink">
+            + Mitarbeiter einladen
+          </button>
+        )}
       </div>
 
       <div className="mb-4">
         <input type="text" placeholder="Name, E-Mail oder Rolle suchen..." value={search} onChange={(e) => setSearch(e.target.value)}
           className="w-full max-w-md border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
       </div>
+
+      {actionError && <p className="text-red-600 text-xs bg-red-50 p-2 rounded mb-4">{actionError}</p>}
 
       <div className="bg-white rounded-xl shadow overflow-hidden border border-stone-200">
         {isLoading ? (
@@ -142,7 +157,7 @@ export default function Employees() {
                 <th className="px-4 py-3 font-medium">E-Mail</th>
                 <th className="px-4 py-3 font-medium">Rolle</th>
                 <th className="px-4 py-3 font-medium">Vertrag</th>
-                <th className="px-4 py-3 font-medium">Stundenlohn</th>
+                {isOwner && <th className="px-4 py-3 font-medium">Stundenlohn</th>}
                 <th className="px-4 py-3 font-medium">Soll-Stunden</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium"></th>
@@ -162,18 +177,28 @@ export default function Employees() {
                     <td className="px-4 py-3 text-stone-600">{emp.user.email}</td>
                     <td className="px-4 py-3"><span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">{emp.role_display}</span></td>
                     <td className="px-4 py-3 text-stone-600">{CONTRACT_LABELS[emp.contract_type] || emp.contract_type}</td>
-                    <td className="px-4 py-3 text-stone-600">{emp.hourly_wage} €</td>
+                    {isOwner && <td className="px-4 py-3 text-stone-600">{emp.hourly_wage} €</td>}
                     <td className="px-4 py-3 text-stone-600">{emp.max_hours_per_week}h/Woche</td>
                     <td className="px-4 py-3">
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${emp.must_change_password ? 'bg-yellow-100 text-yellow-700' : 'bg-wash text-accent'}`}>
-                        {emp.must_change_password ? 'Ausstehender Login' : 'Aktiv'}
-                      </span>
+                      {!emp.is_active ? (
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700">Deaktiviert</span>
+                      ) : (
+                        <span className={`text-xs px-2 py-0.5 rounded-full ${emp.must_change_password ? 'bg-yellow-100 text-yellow-700' : 'bg-wash text-accent'}`}>
+                          {emp.must_change_password ? 'Ausstehender Login' : 'Aktiv'}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
-                      <button onClick={() => { setEditId(emp.id); setForm({...EMPTY_FORM, contract_type: emp.contract_type, hourly_wage: emp.hourly_wage, max_hours_per_week: String(emp.max_hours_per_week) }); setShowAdd(true); setOtpResult(null); setError('') }}
-                        className="text-accent hover:text-accent text-xs font-medium">Bearbeiten</button>
-                      <button onClick={() => { if (confirm('Mitarbeiter wirklich löschen?')) deleteMut.mutate(emp.id) }}
-                        className="ml-3 text-red-600 hover:text-red-800 text-xs font-medium">Löschen</button>
+                      {(isOwner || (canManage && emp.role === 'EMPLOYEE')) && (
+                        <button onClick={() => { setEditId(emp.id); setForm({...EMPTY_FORM, contract_type: emp.contract_type, hourly_wage: emp.hourly_wage ?? EMPTY_FORM.hourly_wage, max_hours_per_week: String(emp.max_hours_per_week)}); setShowAdd(true); setOtpResult(null); setError('') }}
+                          className="text-accent hover:text-accent text-xs font-medium">Bearbeiten</button>
+                      )}
+                      {isOwner && (
+                        <button onClick={() => handleToggleActive(emp)}
+                          className={`ml-3 text-xs font-medium ${emp.is_active ? 'text-red-600 hover:text-red-800' : 'text-accent hover:text-accent'}`}>
+                          {emp.is_active ? 'Deaktivieren' : 'Reaktivieren'}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 )
@@ -224,34 +249,36 @@ export default function Employees() {
                     </div>
                   </>
                 )}
-                <div>
-                  <label className="block text-xs font-medium text-stone-700 mb-1">Vertragstyp</label>
-                  <select value={form.contract_type} onChange={(e) => setForm({...form, contract_type: e.target.value})}
-                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none">
-                    <option value="FULL_TIME">Vollzeit</option>
-                    <option value="PART_TIME">Teilzeit</option>
-                    <option value="MINIJOB">Minijob</option>
-                  </select>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
+                {(!editId || isOwner) && (
                   <div>
-                    <label className="block text-xs font-medium text-stone-700 mb-1">Stundenlohn (€)</label>
-                    <input type="number" step="0.01" value={form.hourly_wage} onChange={(e) => setForm({...form, hourly_wage: e.target.value})}
-                      className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-stone-700 mb-1">Soll-Stunden/Woche</label>
-                    <input type="number" step="0.5" value={form.max_hours_per_week} onChange={(e) => setForm({...form, max_hours_per_week: e.target.value})}
-                      className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
-                  </div>
-                </div>
-                {!editId && (
-                  <div>
-                    <label className="block text-xs font-medium text-stone-700 mb-1">Kiosk-PIN (optional, 4-6 Ziffern)</label>
-                    <input type="text" maxLength={6} value={form.pin} onChange={(e) => setForm({...form, pin: e.target.value.replace(/\D/g, '')})}
-                      className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Vertragstyp</label>
+                    <select value={form.contract_type} onChange={(e) => setForm({...form, contract_type: e.target.value})}
+                      className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none">
+                      <option value="FULL_TIME">Vollzeit</option>
+                      <option value="PART_TIME">Teilzeit</option>
+                      <option value="MINIJOB">Minijob</option>
+                    </select>
                   </div>
                 )}
+                {isOwner && (
+                  <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-stone-700 mb-1">Stundenlohn (€)</label>
+                        <input type="number" step="0.01" value={form.hourly_wage} onChange={(e) => setForm({...form, hourly_wage: e.target.value})}
+                          className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
+                      </div>
+                    <div>
+                      <label className="block text-xs font-medium text-stone-700 mb-1">Soll-Stunden/Woche</label>
+                      <input type="number" step="0.5" value={form.max_hours_per_week} onChange={(e) => setForm({...form, max_hours_per_week: e.target.value})}
+                        className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <label className="block text-xs font-medium text-stone-700 mb-1">Kiosk-PIN (optional, 4-6 Ziffern)</label>
+                  <input type="text" maxLength={6} value={form.pin} onChange={(e) => setForm({...form, pin: e.target.value.replace(/\D/g, '')})}
+                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
+                </div>
                 {error && <p className="text-red-600 text-xs bg-red-50 p-2 rounded">{error}</p>}
                 <div className="flex justify-end gap-2 pt-2">
                   <button onClick={() => { setShowAdd(false); setEditId(null) }} className="px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 rounded-lg">Abbrechen</button>

@@ -7,6 +7,12 @@ paths:
   /api/auditlogs/:
     get:
       operationId: auditlogs_list
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: query
         name: company_id
@@ -46,6 +52,12 @@ paths:
   /api/auditlogs/{id}/:
     get:
       operationId: auditlogs_retrieve
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -250,11 +262,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
+                $ref: '#/components/schemas/CurrentUser'
           description: ''
   /api/companies/:
     get:
       operationId: companies_list
+      description: Companies are never deleted through the API. New ones come from
+        onboarding.
       parameters:
       - name: ordering
         required: false
@@ -288,6 +302,8 @@ paths:
           description: ''
     post:
       operationId: companies_create
+      description: Companies are never deleted through the API. New ones come from
+        onboarding.
       tags:
       - companies
       requestBody:
@@ -315,6 +331,8 @@ paths:
   /api/companies/{id}/:
     get:
       operationId: companies_retrieve
+      description: Companies are never deleted through the API. New ones come from
+        onboarding.
       parameters:
       - in: path
         name: id
@@ -336,6 +354,8 @@ paths:
           description: ''
     put:
       operationId: companies_update
+      description: Companies are never deleted through the API. New ones come from
+        onboarding.
       parameters:
       - in: path
         name: id
@@ -369,6 +389,8 @@ paths:
           description: ''
     patch:
       operationId: companies_partial_update
+      description: Companies are never deleted through the API. New ones come from
+        onboarding.
       parameters:
       - in: path
         name: id
@@ -399,26 +421,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Company'
           description: ''
-    delete:
-      operationId: companies_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: Ein eindeutiger Ganzzahl-Wert, der company identifiziert.
-        required: true
-      tags:
-      - companies
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '204':
-          description: No response body
   /api/employees/:
     get:
       operationId: employees_list
+      description: Employees are added via `invite` and removed via `deactivate`,
+        never deleted.
       parameters:
       - in: query
         name: company_id
@@ -455,35 +462,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCompanyEmployeeProfileList'
           description: ''
-    post:
-      operationId: employees_create
-      tags:
-      - employees
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CompanyEmployeeProfileRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CompanyEmployeeProfileRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CompanyEmployeeProfileRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CompanyEmployeeProfile'
-          description: ''
   /api/employees/{id}/:
     get:
       operationId: employees_retrieve
+      description: Employees are added via `invite` and removed via `deactivate`,
+        never deleted.
       parameters:
       - in: path
         name: id
@@ -505,6 +488,8 @@ paths:
           description: ''
     put:
       operationId: employees_update
+      description: Employees are added via `invite` and removed via `deactivate`,
+        never deleted.
       parameters:
       - in: path
         name: id
@@ -538,6 +523,8 @@ paths:
           description: ''
     patch:
       operationId: employees_partial_update
+      description: Employees are added via `invite` and removed via `deactivate`,
+        never deleted.
       parameters:
       - in: path
         name: id
@@ -568,8 +555,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/CompanyEmployeeProfile'
           description: ''
-    delete:
-      operationId: employees_destroy
+  /api/employees/{id}/deactivate/:
+    post:
+      operationId: employees_deactivate_create
+      description: Employees are added via `invite` and removed via `deactivate`,
+        never deleted.
       parameters:
       - in: path
         name: id
@@ -583,11 +573,69 @@ paths:
       - tokenAuth: []
       - cookieAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyEmployeeProfile'
+          description: ''
+  /api/employees/{id}/reactivate/:
+    post:
+      operationId: employees_reactivate_create
+      description: Employees are added via `invite` and removed via `deactivate`,
+        never deleted.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der company employee profile identifiziert.
+        required: true
+      tags:
+      - employees
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyEmployeeProfile'
+          description: ''
+  /api/employees/invite/:
+    post:
+      operationId: employees_invite_create
+      description: Employees are added via `invite` and removed via `deactivate`,
+        never deleted.
+      tags:
+      - employees
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeInviteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmployeeInviteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmployeeInviteRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeInviteResponse'
+          description: ''
   /api/kiosk-devices/:
     get:
       operationId: kiosk_devices_list
+      description: Rename or revoke. Devices are created by pairing.
       parameters:
       - in: query
         name: company_id
@@ -627,6 +675,7 @@ paths:
   /api/kiosk-devices/{id}/:
     get:
       operationId: kiosk_devices_retrieve
+      description: Rename or revoke. Devices are created by pairing.
       parameters:
       - in: path
         name: id
@@ -636,6 +685,72 @@ paths:
         required: true
       tags:
       - kiosk-devices
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KioskDevice'
+          description: ''
+    put:
+      operationId: kiosk_devices_update
+      description: Rename or revoke. Devices are created by pairing.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der kiosk device identifiziert.
+        required: true
+      tags:
+      - kiosk-devices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KioskDeviceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/KioskDeviceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/KioskDeviceRequest'
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KioskDevice'
+          description: ''
+    patch:
+      operationId: kiosk_devices_partial_update
+      description: Rename or revoke. Devices are created by pairing.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der kiosk device identifiziert.
+        required: true
+      tags:
+      - kiosk-devices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedKioskDeviceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedKioskDeviceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedKioskDeviceRequest'
       security:
       - tokenAuth: []
       - cookieAuth: []
@@ -829,6 +944,12 @@ paths:
   /api/locations/:
     get:
       operationId: locations_list
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: query
         name: company_id
@@ -867,6 +988,12 @@ paths:
           description: ''
     post:
       operationId: locations_create
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       tags:
       - locations
       requestBody:
@@ -894,6 +1021,12 @@ paths:
   /api/locations/{id}/:
     get:
       operationId: locations_retrieve
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -915,6 +1048,12 @@ paths:
           description: ''
     put:
       operationId: locations_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -948,6 +1087,12 @@ paths:
           description: ''
     patch:
       operationId: locations_partial_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -980,6 +1125,12 @@ paths:
           description: ''
     delete:
       operationId: locations_destroy
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -995,9 +1146,44 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/onboarding/company/:
+    post:
+      operationId: onboarding_company_create
+      description: A new account creates its company and first location, and becomes
+        owner.
+      tags:
+      - onboarding
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyOnboardingRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CompanyOnboardingRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CompanyOnboardingRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+          description: ''
   /api/pairing-codes/:
     get:
       operationId: pairing_codes_list
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: query
         name: company_id
@@ -1036,6 +1222,12 @@ paths:
           description: ''
     post:
       operationId: pairing_codes_create
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       tags:
       - pairing-codes
       requestBody:
@@ -1063,6 +1255,12 @@ paths:
   /api/pairing-codes/{id}/:
     get:
       operationId: pairing_codes_retrieve
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1072,71 +1270,6 @@ paths:
         required: true
       tags:
       - pairing-codes
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DevicePairingCode'
-          description: ''
-    put:
-      operationId: pairing_codes_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: Ein eindeutiger Ganzzahl-Wert, der device pairing code identifiziert.
-        required: true
-      tags:
-      - pairing-codes
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DevicePairingCodeRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DevicePairingCodeRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/DevicePairingCodeRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DevicePairingCode'
-          description: ''
-    patch:
-      operationId: pairing_codes_partial_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: Ein eindeutiger Ganzzahl-Wert, der device pairing code identifiziert.
-        required: true
-      tags:
-      - pairing-codes
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedDevicePairingCodeRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedDevicePairingCodeRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedDevicePairingCodeRequest'
       security:
       - tokenAuth: []
       - cookieAuth: []
@@ -1149,6 +1282,12 @@ paths:
           description: ''
     delete:
       operationId: pairing_codes_destroy
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1238,6 +1377,12 @@ paths:
   /api/shifts/:
     get:
       operationId: shifts_list
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: query
         name: company_id
@@ -1304,6 +1449,12 @@ paths:
           description: ''
     post:
       operationId: shifts_create
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       tags:
       - shifts
       requestBody:
@@ -1331,6 +1482,12 @@ paths:
   /api/shifts/{id}/:
     get:
       operationId: shifts_retrieve
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1352,6 +1509,12 @@ paths:
           description: ''
     put:
       operationId: shifts_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1385,6 +1548,12 @@ paths:
           description: ''
     patch:
       operationId: shifts_partial_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1417,6 +1586,12 @@ paths:
           description: ''
     delete:
       operationId: shifts_destroy
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1435,6 +1610,7 @@ paths:
   /api/task-assignment-items/:
     get:
       operationId: task_assignment_items_list
+      description: Items are created from a template when it is assigned.
       parameters:
       - in: query
         name: company_id
@@ -1471,35 +1647,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedTaskAssignmentItemList'
           description: ''
-    post:
-      operationId: task_assignment_items_create
-      tags:
-      - task-assignment-items
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TaskAssignmentItemRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TaskAssignmentItemRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TaskAssignmentItemRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TaskAssignmentItem'
-          description: ''
   /api/task-assignment-items/{id}/:
     get:
       operationId: task_assignment_items_retrieve
+      description: Items are created from a template when it is assigned.
       parameters:
       - in: path
         name: id
@@ -1521,6 +1672,7 @@ paths:
           description: ''
     put:
       operationId: task_assignment_items_update
+      description: Items are created from a template when it is assigned.
       parameters:
       - in: path
         name: id
@@ -1554,6 +1706,7 @@ paths:
           description: ''
     patch:
       operationId: task_assignment_items_partial_update
+      description: Items are created from a template when it is assigned.
       parameters:
       - in: path
         name: id
@@ -1586,6 +1739,7 @@ paths:
           description: ''
     delete:
       operationId: task_assignment_items_destroy
+      description: Items are created from a template when it is assigned.
       parameters:
       - in: path
         name: id
@@ -1604,6 +1758,12 @@ paths:
   /api/task-assignments/:
     get:
       operationId: task_assignments_list
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: query
         name: company_id
@@ -1642,6 +1802,12 @@ paths:
           description: ''
     post:
       operationId: task_assignments_create
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       tags:
       - task-assignments
       requestBody:
@@ -1669,6 +1835,12 @@ paths:
   /api/task-assignments/{id}/:
     get:
       operationId: task_assignments_retrieve
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1690,6 +1862,12 @@ paths:
           description: ''
     put:
       operationId: task_assignments_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1723,6 +1901,12 @@ paths:
           description: ''
     patch:
       operationId: task_assignments_partial_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1755,6 +1939,12 @@ paths:
           description: ''
     delete:
       operationId: task_assignments_destroy
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1773,6 +1963,12 @@ paths:
   /api/task-template-items/:
     get:
       operationId: task_template_items_list
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: query
         name: company_id
@@ -1811,6 +2007,12 @@ paths:
           description: ''
     post:
       operationId: task_template_items_create
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       tags:
       - task-template-items
       requestBody:
@@ -1838,6 +2040,12 @@ paths:
   /api/task-template-items/{id}/:
     get:
       operationId: task_template_items_retrieve
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1859,6 +2067,12 @@ paths:
           description: ''
     put:
       operationId: task_template_items_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1892,6 +2106,12 @@ paths:
           description: ''
     patch:
       operationId: task_template_items_partial_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1924,6 +2144,12 @@ paths:
           description: ''
     delete:
       operationId: task_template_items_destroy
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -1942,6 +2168,12 @@ paths:
   /api/task-templates/:
     get:
       operationId: task_templates_list
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: query
         name: company_id
@@ -1980,6 +2212,12 @@ paths:
           description: ''
     post:
       operationId: task_templates_create
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       tags:
       - task-templates
       requestBody:
@@ -2007,6 +2245,12 @@ paths:
   /api/task-templates/{id}/:
     get:
       operationId: task_templates_retrieve
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2028,6 +2272,12 @@ paths:
           description: ''
     put:
       operationId: task_templates_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2061,6 +2311,12 @@ paths:
           description: ''
     patch:
       operationId: task_templates_partial_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2093,6 +2349,12 @@ paths:
           description: ''
     delete:
       operationId: task_templates_destroy
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2111,6 +2373,12 @@ paths:
   /api/tasks/:
     get:
       operationId: tasks_list
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: query
         name: assigned_to
@@ -2177,6 +2445,12 @@ paths:
           description: ''
     post:
       operationId: tasks_create
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       tags:
       - tasks
       requestBody:
@@ -2204,6 +2478,12 @@ paths:
   /api/tasks/{id}/:
     get:
       operationId: tasks_retrieve
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2225,6 +2505,12 @@ paths:
           description: ''
     put:
       operationId: tasks_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2258,6 +2544,12 @@ paths:
           description: ''
     patch:
       operationId: tasks_partial_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2290,6 +2582,12 @@ paths:
           description: ''
     delete:
       operationId: tasks_destroy
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2308,6 +2606,12 @@ paths:
   /api/time-cards/:
     get:
       operationId: time_cards_list
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: query
         name: company_id
@@ -2359,6 +2663,12 @@ paths:
           description: ''
     post:
       operationId: time_cards_create
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       tags:
       - time-cards
       requestBody:
@@ -2386,6 +2696,12 @@ paths:
   /api/time-cards/{id}/:
     get:
       operationId: time_cards_retrieve
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2407,6 +2723,12 @@ paths:
           description: ''
     put:
       operationId: time_cards_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2440,6 +2762,12 @@ paths:
           description: ''
     patch:
       operationId: time_cards_partial_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2472,6 +2800,12 @@ paths:
           description: ''
     delete:
       operationId: time_cards_destroy
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2487,9 +2821,81 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/time-corrections/:
+    get:
+      operationId: time_corrections_list
+      description: Separate log of every manual change to recorded time.
+      parameters:
+      - in: query
+        name: company_id
+        schema:
+          type: integer
+        description: 'Superuser only: ID of tenant company to masquerade as.'
+      - name: ordering
+        required: false
+        in: query
+        description: Feld, das zum Sortieren der Ergebnisse verwendet werden soll.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Ein Suchbegriff.
+        schema:
+          type: string
+      - in: query
+        name: time_entry
+        schema:
+          type: integer
+      - in: query
+        name: time_entry__employee
+        schema:
+          type: integer
+      tags:
+      - time-corrections
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTimeEntryCorrectionList'
+          description: ''
+  /api/time-corrections/{id}/:
+    get:
+      operationId: time_corrections_retrieve
+      description: Separate log of every manual change to recorded time.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der time entry correction identifiziert.
+        required: true
+      tags:
+      - time-corrections
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeEntryCorrection'
+          description: ''
   /api/timeentries/:
     get:
       operationId: timeentries_list
+      description: Entries are corrected, never deleted.
       parameters:
       - in: query
         name: clock_in
@@ -2554,6 +2960,7 @@ paths:
           description: ''
     post:
       operationId: timeentries_create
+      description: Entries are corrected, never deleted.
       tags:
       - timeentries
       requestBody:
@@ -2581,6 +2988,7 @@ paths:
   /api/timeentries/{id}/:
     get:
       operationId: timeentries_retrieve
+      description: Entries are corrected, never deleted.
       parameters:
       - in: path
         name: id
@@ -2602,6 +3010,7 @@ paths:
           description: ''
     put:
       operationId: timeentries_update
+      description: Entries are corrected, never deleted.
       parameters:
       - in: path
         name: id
@@ -2635,6 +3044,7 @@ paths:
           description: ''
     patch:
       operationId: timeentries_partial_update
+      description: Entries are corrected, never deleted.
       parameters:
       - in: path
         name: id
@@ -2665,26 +3075,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/TimeEntry'
           description: ''
-    delete:
-      operationId: timeentries_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: Ein eindeutiger Ganzzahl-Wert, der time entry identifiziert.
-        required: true
-      tags:
-      - timeentries
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '204':
-          description: No response body
   /api/timeentries/compliance/:
     get:
       operationId: timeentries_compliance_retrieve
+      description: Entries are corrected, never deleted.
       parameters:
       - in: query
         name: company_id
@@ -2716,6 +3110,7 @@ paths:
   /api/timeentries/summary/:
     get:
       operationId: timeentries_summary_retrieve
+      description: Entries are corrected, never deleted.
       parameters:
       - in: query
         name: company_id
@@ -2743,6 +3138,12 @@ paths:
   /api/timesheet-entries/:
     get:
       operationId: timesheet_entries_list
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: query
         name: company_id
@@ -2804,6 +3205,12 @@ paths:
           description: ''
     post:
       operationId: timesheet_entries_create
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       tags:
       - timesheet-entries
       requestBody:
@@ -2831,6 +3238,12 @@ paths:
   /api/timesheet-entries/{id}/:
     get:
       operationId: timesheet_entries_retrieve
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2852,6 +3265,12 @@ paths:
           description: ''
     put:
       operationId: timesheet_entries_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2885,6 +3304,12 @@ paths:
           description: ''
     patch:
       operationId: timesheet_entries_partial_update
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2917,6 +3342,12 @@ paths:
           description: ''
     delete:
       operationId: timesheet_entries_destroy
+      description: |-
+        Scopes `queryset` to the requester and enforces `role_policy`.
+
+        role_policy maps action -> roles. Unlisted actions are denied.
+        `own_path` names the field linking a row to an employee; without it
+        employees see no rows.
       parameters:
       - in: path
         name: id
@@ -2952,28 +3383,35 @@ components:
           readOnly: true
         time_entry:
           type: integer
+          readOnly: true
           nullable: true
         time_entry_id:
           type: integer
           readOnly: true
         changed_by:
           type: integer
+          readOnly: true
           nullable: true
         changed_by_name:
           type: string
           readOnly: true
         action:
-          $ref: '#/components/schemas/ActionEnum'
-        payload: {}
+          allOf:
+          - $ref: '#/components/schemas/ActionEnum'
+          readOnly: true
+        payload:
+          readOnly: true
         timestamp:
           type: string
           format: date-time
           readOnly: true
       required:
       - action
+      - changed_by
       - changed_by_name
       - id
       - payload
+      - time_entry
       - time_entry_id
       - timestamp
     AuthTokenResponse:
@@ -3043,6 +3481,7 @@ components:
           readOnly: true
         company:
           type: integer
+          readOnly: true
         location:
           type: integer
         location_name:
@@ -3074,6 +3513,12 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        must_change_password:
+          type: boolean
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -3088,8 +3533,10 @@ components:
       - contract_type_display
       - created_at
       - id
+      - is_active
       - location
       - location_name
+      - must_change_password
       - pin_set_at
       - role_display
       - updated_at
@@ -3097,11 +3544,6 @@ components:
     CompanyEmployeeProfileRequest:
       type: object
       properties:
-        user_id:
-          type: integer
-          writeOnly: true
-        company:
-          type: integer
         location:
           type: integer
         role:
@@ -3123,10 +3565,29 @@ components:
           type: string
           writeOnly: true
       required:
-      - company
       - contract_type
       - location
-      - user_id
+    CompanyOnboardingRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        address:
+          type: string
+          minLength: 1
+        tax_id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        location:
+          $ref: '#/components/schemas/OnboardingLocationRequest'
+      required:
+      - address
+      - location
+      - name
+      - tax_id
     CompanyRequest:
       type: object
       properties:
@@ -3155,6 +3616,43 @@ components:
         * `FULL_TIME` - Full Time
         * `PART_TIME` - Part Time
         * `MINIJOB` - Minijob
+    CurrentUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          title: Benutzername
+          description: Erforderlich. 150 Zeichen oder weniger. Nur Buchstaben, Ziffern
+            und @/./+/-/_.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          title: E-Mail-Adresse
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        first_name:
+          type: string
+          title: Vorname
+          maxLength: 150
+        last_name:
+          type: string
+          title: Nachname
+          maxLength: 150
+        membership:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+      - id
+      - membership
+      - username
     DevicePairingCode:
       type: object
       properties:
@@ -3189,6 +3687,7 @@ components:
         used_at:
           type: string
           format: date-time
+          readOnly: true
           nullable: true
         is_valid:
           type: boolean
@@ -3204,15 +3703,97 @@ components:
       - is_valid
       - location
       - location_name
+      - used_at
     DevicePairingCodeRequest:
       type: object
       properties:
         location:
           type: integer
-        used_at:
+      required:
+      - location
+    EmployeeInviteRequest:
+      type: object
+      properties:
+        email:
           type: string
-          format: date-time
-          nullable: true
+          format: email
+          minLength: 1
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        username:
+          oneOf:
+          - type: string
+            pattern: ^[\w.@+-]+$
+            maxLength: 150
+          - type: string
+            maxLength: 0
+        location:
+          type: integer
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          default: EMPLOYEE
+        contract_type:
+          $ref: '#/components/schemas/ContractTypeEnum'
+        max_hours_per_week:
+          type: number
+          format: double
+          maximum: 60
+          minimum: 0
+        hourly_wage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        pin:
+          type: string
+      required:
+      - contract_type
+      - email
+      - first_name
+      - last_name
+    EmployeeInviteResponse:
+      type: object
+      properties:
+        employee:
+          $ref: '#/components/schemas/CompanyEmployeeProfile'
+        one_time_password:
+          type: string
+      required:
+      - employee
+      - one_time_password
+    EmployeeSummary:
+      type: object
+      description: 'Employee as embedded in other resources: no wages, no PIN data.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/User'
+          readOnly: true
+        location:
+          type: integer
+        location_name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - location
+      - location_name
+      - user
+    EmployeeSummaryRequest:
+      type: object
+      description: 'Employee as embedded in other resources: no wages, no PIN data.'
+      properties:
+        location:
+          type: integer
       required:
       - location
     ForcePasswordResetRequest:
@@ -3289,15 +3870,17 @@ components:
           readOnly: true
         company:
           type: integer
+          readOnly: true
         location:
           type: integer
+          readOnly: true
         location_name:
           type: string
           readOnly: true
         name:
           type: string
           maxLength: 255
-        device_token:
+        token_hint:
           type: string
           readOnly: true
         is_active:
@@ -3309,14 +3892,24 @@ components:
         last_seen_at:
           type: string
           format: date-time
+          readOnly: true
           nullable: true
       required:
       - company
-      - device_token
       - id
+      - last_seen_at
       - location
       - location_name
       - paired_at
+      - token_hint
+    KioskDeviceRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        is_active:
+          type: boolean
     KioskError:
       type: object
       properties:
@@ -3389,6 +3982,7 @@ components:
           readOnly: true
         company:
           type: integer
+          readOnly: true
         company_name:
           type: string
           readOnly: true
@@ -3426,8 +4020,6 @@ components:
     LocationRequest:
       type: object
       properties:
-        company:
-          type: integer
         name:
           type: string
           minLength: 1
@@ -3446,7 +4038,6 @@ components:
           maxLength: 255
       required:
       - address
-      - company
       - coordinates
       - geofence_radius
       - name
@@ -3479,6 +4070,29 @@ components:
           type: string
       required:
       - message
+    OnboardingLocationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        address:
+          type: string
+          minLength: 1
+        geofence_radius:
+          type: number
+          format: double
+          minimum: 0
+          default: 100.0
+        coordinates:
+          type: string
+          minLength: 1
+          default: 0,0
+          maxLength: 255
+      required:
+      - address
+      - name
     PaginatedAuditLogList:
       type: object
       required:
@@ -3778,6 +4392,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TimeCard'
+    PaginatedTimeEntryCorrectionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeEntryCorrection'
     PaginatedTimeEntryList:
       type: object
       required:
@@ -3827,11 +4464,6 @@ components:
     PatchedCompanyEmployeeProfileRequest:
       type: object
       properties:
-        user_id:
-          type: integer
-          writeOnly: true
-        company:
-          type: integer
         location:
           type: integer
         role:
@@ -3866,20 +4498,17 @@ components:
           type: string
           minLength: 1
           maxLength: 100
-    PatchedDevicePairingCodeRequest:
+    PatchedKioskDeviceRequest:
       type: object
       properties:
-        location:
-          type: integer
-        used_at:
+        name:
           type: string
-          format: date-time
-          nullable: true
+          maxLength: 255
+        is_active:
+          type: boolean
     PatchedLocationRequest:
       type: object
       properties:
-        company:
-          type: integer
         name:
           type: string
           minLength: 1
@@ -3912,7 +4541,7 @@ components:
         break_minutes:
           type: integer
           maximum: 9223372036854775807
-          minimum: -9223372036854775808
+          minimum: 0
           format: int64
         status:
           $ref: '#/components/schemas/ShiftStatusEnum'
@@ -3975,6 +4604,8 @@ components:
           maximum: 9223372036854775807
           minimum: -9223372036854775808
           format: int64
+        template:
+          type: integer
     PatchedTaskTemplateRequest:
       type: object
       properties:
@@ -3985,6 +4616,9 @@ components:
     PatchedTimeCardRequest:
       type: object
       properties:
+        employee_id:
+          type: integer
+          writeOnly: true
         timesheet_entry_id:
           type: integer
           writeOnly: true
@@ -3999,8 +4633,6 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-        timesheet_entry:
-          type: integer
     PatchedTimeEntryRequest:
       type: object
       properties:
@@ -4019,10 +4651,14 @@ components:
         break_minutes:
           type: integer
           maximum: 9223372036854775807
-          minimum: -9223372036854775808
+          minimum: 0
           format: int64
         status:
           $ref: '#/components/schemas/TimeEntryStatusEnum'
+        reason:
+          type: string
+          writeOnly: true
+          minLength: 1
     PatchedTimesheetEntryRequest:
       type: object
       properties:
@@ -4136,7 +4772,7 @@ components:
         break_minutes:
           type: integer
           maximum: 9223372036854775807
-          minimum: -9223372036854775808
+          minimum: 0
           format: int64
         status:
           $ref: '#/components/schemas/ShiftStatusEnum'
@@ -4174,7 +4810,7 @@ components:
         break_minutes:
           type: integer
           maximum: 9223372036854775807
-          minimum: -9223372036854775808
+          minimum: 0
           format: int64
         status:
           $ref: '#/components/schemas/ShiftStatusEnum'
@@ -4199,7 +4835,7 @@ components:
           readOnly: true
         assigned_to:
           allOf:
-          - $ref: '#/components/schemas/CompanyEmployeeProfile'
+          - $ref: '#/components/schemas/EmployeeSummary'
           readOnly: true
         title:
           type: string
@@ -4237,7 +4873,7 @@ components:
           readOnly: true
         employee:
           allOf:
-          - $ref: '#/components/schemas/CompanyEmployeeProfile'
+          - $ref: '#/components/schemas/EmployeeSummary'
           readOnly: true
         template:
           type: integer
@@ -4407,7 +5043,6 @@ components:
           format: int64
         template:
           type: integer
-          readOnly: true
       required:
       - description
       - id
@@ -4424,8 +5059,11 @@ components:
           maximum: 9223372036854775807
           minimum: -9223372036854775808
           format: int64
+        template:
+          type: integer
       required:
       - description
+      - template
     TaskTemplateRequest:
       type: object
       properties:
@@ -4443,7 +5081,10 @@ components:
           readOnly: true
         employee:
           allOf:
-          - $ref: '#/components/schemas/CompanyEmployeeProfile'
+          - $ref: '#/components/schemas/EmployeeSummary'
+          readOnly: true
+        timesheet_entry:
+          type: integer
           readOnly: true
         date:
           type: string
@@ -4464,8 +5105,6 @@ components:
           type: string
           format: date-time
           readOnly: true
-        timesheet_entry:
-          type: integer
       required:
       - created_at
       - date
@@ -4477,6 +5116,9 @@ components:
     TimeCardRequest:
       type: object
       properties:
+        employee_id:
+          type: integer
+          writeOnly: true
         timesheet_entry_id:
           type: integer
           writeOnly: true
@@ -4491,12 +5133,10 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-        timesheet_entry:
-          type: integer
       required:
       - date
+      - employee_id
       - hours_worked
-      - timesheet_entry
       - timesheet_entry_id
     TimeEntry:
       type: object
@@ -4522,7 +5162,7 @@ components:
         break_minutes:
           type: integer
           maximum: 9223372036854775807
-          minimum: -9223372036854775808
+          minimum: 0
           format: int64
         approved_by:
           type: integer
@@ -4546,6 +5186,43 @@ components:
       - employee_name
       - id
       - updated_at
+    TimeEntryCorrection:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        time_entry:
+          type: integer
+          readOnly: true
+        employee_name:
+          type: string
+          readOnly: true
+        corrected_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        corrected_by_name:
+          type: string
+          readOnly: true
+        corrected_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        changes:
+          readOnly: true
+      required:
+      - changes
+      - corrected_at
+      - corrected_by
+      - corrected_by_name
+      - employee_name
+      - id
+      - reason
+      - time_entry
     TimeEntryRequest:
       type: object
       properties:
@@ -4564,10 +5241,14 @@ components:
         break_minutes:
           type: integer
           maximum: 9223372036854775807
-          minimum: -9223372036854775808
+          minimum: 0
           format: int64
         status:
           $ref: '#/components/schemas/TimeEntryStatusEnum'
+        reason:
+          type: string
+          writeOnly: true
+          minLength: 1
       required:
       - clock_in
       - employee
@@ -4589,7 +5270,7 @@ components:
           readOnly: true
         employee:
           allOf:
-          - $ref: '#/components/schemas/CompanyEmployeeProfile'
+          - $ref: '#/components/schemas/EmployeeSummary'
           readOnly: true
         week_start_date:
           type: string

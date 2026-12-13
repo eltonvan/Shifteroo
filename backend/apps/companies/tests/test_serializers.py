@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta
 from django.test import TestCase
 from rest_framework.exceptions import ValidationError
+from rest_framework.request import Request
+from rest_framework.test import APIRequestFactory
 from apps.companies.serializers import (
     ShiftSerializer, TimeEntrySerializer,
     CompanyEmployeeProfileSerializer,
@@ -11,11 +13,19 @@ from .factory import (
 )
 
 
+def as_user(user):
+    """Serializer context: relations are only resolvable for a requester."""
+    request = Request(APIRequestFactory().post('/'))
+    request.user = user
+    return {'request': request}
+
+
 class ShiftSerializerValidationTests(TestCase):
     """ArbZG SS3 (10-hour limit) and SS4 (break requirements)."""
 
     def setUp(self):
         ctx = setup_full_test_context()
+        self.context = as_user(ctx['user_a'])
         self.profile = ctx['profile_a']
         self.location = ctx['location_a']
 
@@ -31,7 +41,7 @@ class ShiftSerializerValidationTests(TestCase):
         return data
 
     def test_valid_8_hour_shift_passes(self):
-        serializer = ShiftSerializer(data=self._build_data())
+        serializer = ShiftSerializer(context=self.context, data=self._build_data())
         self.assertTrue(serializer.is_valid())
 
     def test_valid_9_hour_shift_with_45min_break_passes(self):
@@ -40,7 +50,7 @@ class ShiftSerializerValidationTests(TestCase):
             end_time=datetime(2026, 7, 24, 17, 0),
             break_minutes=45,
         )
-        serializer = ShiftSerializer(data=data)
+        serializer = ShiftSerializer(context=self.context, data=data)
         self.assertTrue(serializer.is_valid())
 
     def test_6_hour_shift_with_30min_break_passes(self):
@@ -49,7 +59,7 @@ class ShiftSerializerValidationTests(TestCase):
             end_time=datetime(2026, 7, 24, 15, 0),
             break_minutes=30,
         )
-        serializer = ShiftSerializer(data=data)
+        serializer = ShiftSerializer(context=self.context, data=data)
         self.assertTrue(serializer.is_valid())
 
     def test_exceeds_10_hours_returns_error(self):
@@ -58,7 +68,7 @@ class ShiftSerializerValidationTests(TestCase):
             end_time=datetime(2026, 7, 24, 17, 1),
             break_minutes=45,
         )
-        serializer = ShiftSerializer(data=data)
+        serializer = ShiftSerializer(context=self.context, data=data)
         self.assertFalse(serializer.is_valid())
         self.assertIn('ArbZG', str(serializer.errors))
 
@@ -68,7 +78,7 @@ class ShiftSerializerValidationTests(TestCase):
             end_time=datetime(2026, 7, 24, 17, 5),
             break_minutes=30,
         )
-        serializer = ShiftSerializer(data=data)
+        serializer = ShiftSerializer(context=self.context, data=data)
         self.assertFalse(serializer.is_valid())
         self.assertIn('45 Minuten', str(serializer.errors))
 
@@ -78,7 +88,7 @@ class ShiftSerializerValidationTests(TestCase):
             end_time=datetime(2026, 7, 24, 15, 0),
             break_minutes=15,
         )
-        serializer = ShiftSerializer(data=data)
+        serializer = ShiftSerializer(context=self.context, data=data)
         self.assertFalse(serializer.is_valid())
         self.assertIn('30 Minuten', str(serializer.errors))
 
@@ -87,11 +97,11 @@ class ShiftSerializerValidationTests(TestCase):
             start_time=datetime(2026, 7, 24, 17, 0),
             end_time=datetime(2026, 7, 24, 9, 0),
         )
-        serializer = ShiftSerializer(data=data)
+        serializer = ShiftSerializer(context=self.context, data=data)
         self.assertFalse(serializer.is_valid())
 
     def test_missing_required_fields_returns_error(self):
-        serializer = ShiftSerializer(data={'break_minutes': 0})
+        serializer = ShiftSerializer(context=self.context, data={'break_minutes': 0})
         self.assertFalse(serializer.is_valid())
 
     def test_exactly_10_hour_shift_passes(self):
@@ -101,7 +111,7 @@ class ShiftSerializerValidationTests(TestCase):
             end_time=datetime(2026, 7, 24, 17, 0),
             break_minutes=60,
         )
-        serializer = ShiftSerializer(data=data)
+        serializer = ShiftSerializer(context=self.context, data=data)
         self.assertTrue(serializer.is_valid())
 
     def test_9h_1min_shift_requires_45min_break(self):
@@ -110,7 +120,7 @@ class ShiftSerializerValidationTests(TestCase):
             end_time=datetime(2026, 7, 24, 17, 1),
             break_minutes=30,
         )
-        serializer = ShiftSerializer(data=data)
+        serializer = ShiftSerializer(context=self.context, data=data)
         self.assertFalse(serializer.is_valid())
 
     def test_5h_59min_shift_no_break_required(self):
@@ -120,7 +130,7 @@ class ShiftSerializerValidationTests(TestCase):
             end_time=datetime(2026, 7, 24, 14, 59),
             break_minutes=0,
         )
-        serializer = ShiftSerializer(data=data)
+        serializer = ShiftSerializer(context=self.context, data=data)
         self.assertTrue(serializer.is_valid())
 
 
@@ -129,10 +139,12 @@ class TimeEntrySerializerValidationTests(TestCase):
 
     def setUp(self):
         ctx = setup_full_test_context()
+        self.context = as_user(ctx['user_a'])
         self.profile = ctx['profile_a']
 
     def test_valid_time_entry_passes(self):
-        serializer = TimeEntrySerializer(data={
+        serializer = TimeEntrySerializer(context=self.context, data={
+            'reason': 'test',
             'employee': self.profile.id,
             'clock_in': datetime(2026, 7, 24, 9, 0),
             'clock_out': datetime(2026, 7, 24, 17, 0),
@@ -140,7 +152,8 @@ class TimeEntrySerializerValidationTests(TestCase):
         self.assertTrue(serializer.is_valid())
 
     def test_exceeds_10_hours_returns_error(self):
-        serializer = TimeEntrySerializer(data={
+        serializer = TimeEntrySerializer(context=self.context, data={
+            'reason': 'test',
             'employee': self.profile.id,
             'clock_in': datetime(2026, 7, 24, 7, 0),
             'clock_out': datetime(2026, 7, 24, 17, 1),
@@ -149,7 +162,8 @@ class TimeEntrySerializerValidationTests(TestCase):
         self.assertIn('10.0 Stunden', str(serializer.errors))
 
     def test_clock_out_before_clock_in_returns_error(self):
-        serializer = TimeEntrySerializer(data={
+        serializer = TimeEntrySerializer(context=self.context, data={
+            'reason': 'test',
             'employee': self.profile.id,
             'clock_in': datetime(2026, 7, 24, 17, 0),
             'clock_out': datetime(2026, 7, 24, 9, 0),
@@ -157,7 +171,8 @@ class TimeEntrySerializerValidationTests(TestCase):
         self.assertFalse(serializer.is_valid())
 
     def test_clock_in_without_clock_out_passes(self):
-        serializer = TimeEntrySerializer(data={
+        serializer = TimeEntrySerializer(context=self.context, data={
+            'reason': 'test',
             'employee': self.profile.id,
             'clock_in': datetime(2026, 7, 24, 9, 0),
         })
@@ -170,7 +185,8 @@ class TimeEntrySerializerValidationTests(TestCase):
         create_time_entry(self.profile, clock_out=prev_clock_out)
 
         # New entry starts only 10 hours later - violates 11-hour rest
-        serializer = TimeEntrySerializer(data={
+        serializer = TimeEntrySerializer(context=self.context, data={
+            'reason': 'test',
             'employee': self.profile.id,
             'clock_in': datetime(2026, 7, 24, 8, 0),
         })
@@ -182,7 +198,8 @@ class TimeEntrySerializerValidationTests(TestCase):
         prev_clock_out = datetime(2026, 7, 23, 21, 0)
         create_time_entry(self.profile, clock_out=prev_clock_out)
 
-        serializer = TimeEntrySerializer(data={
+        serializer = TimeEntrySerializer(context=self.context, data={
+            'reason': 'test',
             'employee': self.profile.id,
             'clock_in': datetime(2026, 7, 24, 8, 0),
         })
@@ -192,14 +209,15 @@ class TimeEntrySerializerValidationTests(TestCase):
         """Only entries with clock_out are checked for rest period."""
         create_time_entry(self.profile, clock_out=None)  # still clocked in
 
-        serializer = TimeEntrySerializer(data={
+        serializer = TimeEntrySerializer(context=self.context, data={
+            'reason': 'test',
             'employee': self.profile.id,
             'clock_in': datetime(2026, 7, 24, 8, 0),
         })
         self.assertTrue(serializer.is_valid())
 
     def test_missing_clock_in_returns_error(self):
-        serializer = TimeEntrySerializer(data={'employee': self.profile.id})
+        serializer = TimeEntrySerializer(context=self.context, data={'employee': self.profile.id})
         self.assertFalse(serializer.is_valid())
 
 
@@ -208,12 +226,13 @@ class WageValidationTests(TestCase):
 
     def setUp(self):
         ctx = setup_full_test_context()
+        self.context = as_user(ctx['user_a'])
         self.company = ctx['company_a']
         self.location = ctx['location_a']
         self.user = ctx['user_a']
 
     def test_wage_above_minimum_passes(self):
-        serializer = CompanyEmployeeProfileSerializer(data={
+        serializer = CompanyEmployeeProfileSerializer(context=self.context, data={
             'user_id': self.user.id,
             'company': self.company.id,
             'location': self.location.id,
@@ -224,7 +243,7 @@ class WageValidationTests(TestCase):
         self.assertTrue(serializer.is_valid())
 
     def test_wage_below_minimum_returns_error(self):
-        serializer = CompanyEmployeeProfileSerializer(data={
+        serializer = CompanyEmployeeProfileSerializer(context=self.context, data={
             'user_id': self.user.id,
             'company': self.company.id,
             'location': self.location.id,
@@ -236,7 +255,7 @@ class WageValidationTests(TestCase):
         self.assertIn('Mindestlohn', str(serializer.errors))
 
     def test_wage_at_minimum_boundary_passes(self):
-        serializer = CompanyEmployeeProfileSerializer(data={
+        serializer = CompanyEmployeeProfileSerializer(context=self.context, data={
             'user_id': self.user.id,
             'company': self.company.id,
             'location': self.location.id,

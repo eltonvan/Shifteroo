@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api, { unwrapResults } from '../services/api'
+import api, { unwrapResults, formatApiErrors } from '../services/api'
 
 interface KioskDevice {
   id: number
@@ -7,7 +8,7 @@ interface KioskDevice {
   location: number
   location_name: string
   name: string
-  device_token: string
+  token_hint: string
   is_active: boolean
   paired_at: string
   last_seen_at: string | null
@@ -19,16 +20,31 @@ const fetchDevices = async (): Promise<KioskDevice[]> => {
 }
 
 export default function KioskDevices() {
+  const queryClient = useQueryClient()
+  const [actionError, setActionError] = useState('')
   const { data: devices = [], isLoading } = useQuery({
     queryKey: ['kiosk-devices'],
     queryFn: fetchDevices,
   })
+
+  const revokeMut = useMutation({
+    mutationFn: (id: number) => api.patch(`/kiosk-devices/${id}/`, { is_active: false }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['kiosk-devices'] }),
+    onError: (err) => setActionError(formatApiErrors(err, 'Sperren fehlgeschlagen').join(' · ')),
+  })
+
+  function handleRevoke(d: KioskDevice) {
+    setActionError('')
+    if (confirm(`Gerät "${d.name}" wirklich sperren?`)) revokeMut.mutate(d.id)
+  }
 
   if (isLoading) return <div className="p-6 text-stone-500">Lade Geräte...</div>
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-stone-800 mb-6">Gekoppelte Geräte</h1>
+
+      {actionError && <p className="text-red-600 text-xs bg-red-50 p-2 rounded mb-4">{actionError}</p>}
 
       <div className="bg-white rounded-lg shadow overflow-hidden">
         <table className="w-full">
@@ -40,11 +56,12 @@ export default function KioskDevices() {
               <th className="px-4 py-3 text-sm font-medium text-stone-600">Gekoppelt</th>
               <th className="px-4 py-3 text-sm font-medium text-stone-600">Zuletzt gesehen</th>
               <th className="px-4 py-3 text-sm font-medium text-stone-600">Token</th>
+              <th className="px-4 py-3 text-sm font-medium text-stone-600"></th>
             </tr>
           </thead>
           <tbody>
             {devices.length === 0 ? (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-stone-400">Keine Geräte gekoppelt</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-stone-400">Keine Geräte gekoppelt</td></tr>
             ) : devices.map((d) => (
               <tr key={d.id} className="border-b hover:bg-stone-50">
                 <td className="px-4 py-3 text-sm font-medium text-stone-800">{d.name}</td>
@@ -58,7 +75,13 @@ export default function KioskDevices() {
                 <td className="px-4 py-3 text-sm text-stone-600">
                   {d.last_seen_at ? new Date(d.last_seen_at).toLocaleString('de-DE') : '—'}
                 </td>
-                <td className="px-4 py-3 text-xs text-stone-400 font-mono max-w-[120px] truncate">{d.device_token.slice(0, 16)}…</td>
+                <td className="px-4 py-3 text-xs text-stone-400 font-mono max-w-[120px] truncate">{d.token_hint}…</td>
+                <td className="px-4 py-3">
+                  {d.is_active && (
+                    <button onClick={() => handleRevoke(d)}
+                      className="text-red-600 hover:text-red-800 text-xs font-medium">Sperren</button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

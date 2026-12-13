@@ -30,6 +30,7 @@ class AuditLogAutoCreationTests(TestCase):
         response = self.client.post('/api/timeentries/', {
             'employee': self.profile.id,
             'clock_in': '2026-07-24T09:00:00Z',
+            'reason': 'Manual entry',
         }, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
@@ -64,17 +65,10 @@ class AuditLogAutoCreationTests(TestCase):
         entry.refresh_from_db()
         self.assertEqual(entry.approved_by, self.user)
 
-    def test_delete_time_entry_creates_audit_log(self):
-        from apps.companies.models import AuditLog
-
+    def test_time_entries_cannot_be_deleted(self):
         entry = create_time_entry(self.profile)
-        entry_id = entry.id
-        response = self.client.delete(f'/api/timeentries/{entry_id}/')
-        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
-
-        self.assertTrue(AuditLog.objects.filter(
-            changed_by=self.user, action='DELETE'
-        ).exists())
+        response = self.client.delete(f'/api/timeentries/{entry.id}/')
+        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
 
     def test_audit_log_is_read_only(self):
         from apps.companies.models import AuditLog

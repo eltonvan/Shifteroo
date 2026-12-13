@@ -15,6 +15,7 @@ def find_employee_by_pin(company, pin):
     employee = CompanyEmployeeProfile.objects.filter(
         company=company,
         pin_lookup=lookup,
+        user__is_active=True,
     ).exclude(pin_hash='').select_related('user').first()
     if employee and employee.check_pin(pin):
         return employee

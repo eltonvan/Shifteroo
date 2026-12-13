@@ -1,32 +1,42 @@
 from rest_framework import permissions
 
+from .access import get_membership
 
-class IsCompanyMember(permissions.BasePermission):
+
+class IsTenantMember(permissions.BasePermission):
+    message = 'No company associated with this account.'
+
     def has_permission(self, request, view):
-        if not request.user or not request.user.is_authenticated:
+        membership = get_membership(request)
+        if membership is None:
             return False
-        if getattr(request.user, 'is_superuser', False):
-            return True
-        if getattr(request.user, 'is_staff', False):
-            return True
-        return getattr(request.user, 'company_employeeprofile', None) is not None
+        if membership.must_change_password:
+            self.message = 'Password change required.'
+            return False
+        return True
 
-    def has_object_permission(self, request, view, obj):
-        if getattr(request.user, 'is_superuser', False):
-            return True
-        if getattr(request.user, 'is_staff', False):
-            return True
-        if hasattr(obj, 'company'):
-            company = obj.company
-        elif hasattr(obj, 'employee') and hasattr(obj.employee, 'company'):
-            company = obj.employee.company
-        elif hasattr(obj, 'assigned_to') and obj.assigned_to is not None:
-            company = obj.assigned_to.company
-        elif hasattr(obj, 'location') and hasattr(obj.location, 'company'):
-            company = obj.location.company
-        elif hasattr(obj, 'template') and hasattr(obj.template, 'company'):
-            company = obj.template.company
-        else:
+
+class RolePermission(permissions.BasePermission):
+    """Checks `view.role_policy[view.action]`. Anything unlisted is denied."""
+
+    def has_permission(self, request, view):
+        if not hasattr(view, 'action'):
             return False
-        user_profile = getattr(request.user, 'company_employeeprofile', None)
-        return user_profile is not None and user_profile.company_id == company.id
+        if view.action is None:
+            return True  # method not mapped: DRF answers 405
+        membership = get_membership(request)
+        allowed = view.role_policy.get(view.action, frozenset())
+        if view.action == 'metadata':
+            return membership is not None
+        return membership is not None and membership.role in allowed
+
+
+def require_roles(roles):
+    """Permission class for function views."""
+
+    class HasRole(permissions.BasePermission):
+        def has_permission(self, request, view):
+            membership = get_membership(request)
+            return membership is not None and membership.role in roles
+
+    return HasRole

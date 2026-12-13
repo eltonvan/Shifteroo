@@ -1,15 +1,15 @@
-from rest_framework import viewsets
+from rest_framework import mixins, viewsets
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.permissions import IsAuthenticated
 from drf_spectacular.utils import extend_schema, OpenApiParameter
+
+from apps.companies.access import ALL_ROLES, MANAGERS, OWNERS
+from apps.companies.base import TenantViewSetMixin
 from .models import Task, TaskTemplate, TaskTemplateItem, TaskAssignment, TaskAssignmentItem, TimesheetEntry, TimeCard
 from .serializers import (
     TaskSerializer, TaskTemplateSerializer, TaskTemplateItemSerializer,
     TaskAssignmentSerializer, TaskAssignmentItemSerializer,
     TimesheetEntrySerializer, TimeCardSerializer,
 )
-from apps.companies.permissions import IsCompanyMember
-from apps.companies.tenant import get_current_company
 
 
 _COMPANY_ID_PARAM = OpenApiParameter(
@@ -18,97 +18,64 @@ _COMPANY_ID_PARAM = OpenApiParameter(
 )
 
 
-def _resolve_queryset(request, base_qs, company_filter):
-    company = get_current_company(request)
-    if company:
-        return company_filter(company)
-    if getattr(request.user, 'is_superuser', False) or getattr(request.user, 'is_staff', False):
-        return base_qs
-    return base_qs.none()
+def _policy(read, write, update=None, destroy=None):
+    update = update or write
+    return {
+        'list': read, 'retrieve': read, 'create': write,
+        'update': update, 'partial_update': update, 'destroy': destroy or write,
+    }
 
 
-def _company_for_create(request):
-    company = get_current_company(request, required=True)
-    return company
-
-
-class TaskViewSet(viewsets.ModelViewSet):
-    serializer_class = TaskSerializer
-    permission_classes = [IsAuthenticated, IsCompanyMember]
-    filterset_fields = ['status', 'assigned_to', 'frequency']
+class _Base(TenantViewSetMixin, viewsets.ModelViewSet):
+    # Fields an employee may change on their own rows.
+    employee_writable = frozenset()
 
     @extend_schema(parameters=[_COMPANY_ID_PARAM])
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    def get_queryset(self):
-        return _resolve_queryset(
-            self.request,
-            Task.objects.all().select_related('assigned_to__user', 'created_by').order_by('-created_at'),
-            lambda c: Task.objects.filter(assigned_to__company=c).select_related('assigned_to__user', 'created_by').order_by('-created_at'),
-        )
+    def perform_update(self, serializer):
+        if self.membership.is_employee and set(serializer.validated_data) - self.employee_writable:
+            raise PermissionDenied(f'You may only change: {", ".join(sorted(self.employee_writable))}')
+        serializer.save()
+
+
+class TaskViewSet(_Base):
+    queryset = Task.objects.select_related('assigned_to__user', 'assigned_to__location', 'created_by').order_by('-created_at', '-id')
+    serializer_class = TaskSerializer
+    own_path = 'assigned_to'
+    employee_writable = frozenset({'status'})
+    role_policy = _policy(ALL_ROLES, MANAGERS, update=ALL_ROLES)
+    filterset_fields = ['status', 'assigned_to', 'frequency']
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 
 
-class TaskTemplateViewSet(viewsets.ModelViewSet):
+class TaskTemplateViewSet(_Base):
+    queryset = TaskTemplate.objects.prefetch_related('items').order_by('name', 'id')
     serializer_class = TaskTemplateSerializer
-    permission_classes = [IsAuthenticated, IsCompanyMember]
-
-    @extend_schema(parameters=[_COMPANY_ID_PARAM])
-    def list(self, request, *args, **kwargs):
-        return super().list(request, *args, **kwargs)
-
-    def get_queryset(self):
-        return _resolve_queryset(
-            self.request,
-            TaskTemplate.objects.all().prefetch_related('items').order_by('name'),
-            lambda c: TaskTemplate.objects.filter(company=c).prefetch_related('items').order_by('name'),
-        )
+    # Deleting cascades to assignments at every location.
+    role_policy = _policy(MANAGERS, MANAGERS, destroy=OWNERS)
 
     def perform_create(self, serializer):
-        company = _company_for_create(self.request)
-        serializer.save(company=company, created_by=self.request.user)
+        serializer.save(company=self.membership.company, created_by=self.request.user)
 
 
-class TaskTemplateItemViewSet(viewsets.ModelViewSet):
+class TaskTemplateItemViewSet(_Base):
+    queryset = TaskTemplateItem.objects.select_related('template').order_by('template', 'order', 'id')
     serializer_class = TaskTemplateItemSerializer
-    permission_classes = [IsAuthenticated, IsCompanyMember]
-
-    @extend_schema(parameters=[_COMPANY_ID_PARAM])
-    def list(self, request, *args, **kwargs):
-        return super().list(request, *args, **kwargs)
-
-    def get_queryset(self):
-        return _resolve_queryset(
-            self.request,
-            TaskTemplateItem.objects.all().select_related('template'),
-            lambda c: TaskTemplateItem.objects.filter(template__company=c).select_related('template'),
-        )
-
-    def perform_create(self, serializer):
-        company = get_current_company(self.request)
-        template = serializer.validated_data.get('template')
-        if company and template and template.company_id != company.id:
-            raise PermissionDenied()
-        serializer.save()
+    role_policy = _policy(MANAGERS, MANAGERS)
 
 
-class TaskAssignmentViewSet(viewsets.ModelViewSet):
+class TaskAssignmentViewSet(_Base):
+    queryset = TaskAssignment.objects.select_related(
+        'employee__user', 'employee__location', 'template', 'assigned_by',
+    ).prefetch_related('items').order_by('-assigned_at', '-id')
     serializer_class = TaskAssignmentSerializer
-    permission_classes = [IsAuthenticated, IsCompanyMember]
-
-    @extend_schema(parameters=[_COMPANY_ID_PARAM])
-    def list(self, request, *args, **kwargs):
-        return super().list(request, *args, **kwargs)
-
-    def get_queryset(self):
-        return _resolve_queryset(
-            self.request,
-            TaskAssignment.objects.all().select_related('employee__user', 'template', 'assigned_by').prefetch_related('items').order_by('-assigned_at'),
-            lambda c: TaskAssignment.objects.filter(employee__company=c).select_related('employee__user', 'template', 'assigned_by').prefetch_related('items').order_by('-assigned_at'),
-        )
+    own_path = 'employee'
+    employee_writable = frozenset({'is_completed'})
+    role_policy = _policy(ALL_ROLES, MANAGERS, update=ALL_ROLES)
 
     def perform_create(self, serializer):
         assignment = serializer.save(assigned_by=self.request.user)
@@ -121,51 +88,38 @@ class TaskAssignmentViewSet(viewsets.ModelViewSet):
                 )
 
 
-class TaskAssignmentItemViewSet(viewsets.ModelViewSet):
+class TaskAssignmentItemViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
+                                mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+    """Items are created from a template when it is assigned."""
+    queryset = TaskAssignmentItem.objects.select_related('assignment').order_by('assignment', 'id')
     serializer_class = TaskAssignmentItemSerializer
-    permission_classes = [IsAuthenticated, IsCompanyMember]
+    own_path = 'assignment__employee'
+    role_policy = {
+        'list': ALL_ROLES, 'retrieve': ALL_ROLES,
+        'update': ALL_ROLES, 'partial_update': ALL_ROLES, 'destroy': MANAGERS,
+    }
 
     @extend_schema(parameters=[_COMPANY_ID_PARAM])
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    def get_queryset(self):
-        return _resolve_queryset(
-            self.request,
-            TaskAssignmentItem.objects.all().select_related('assignment'),
-            lambda c: TaskAssignmentItem.objects.filter(assignment__employee__company=c).select_related('assignment'),
-        )
+    def perform_update(self, serializer):
+        if self.membership.is_employee and set(serializer.validated_data) - {'is_completed'}:
+            raise PermissionDenied('You may only change: is_completed')
+        serializer.save()
 
 
-class TimesheetEntryViewSet(viewsets.ModelViewSet):
+class TimesheetEntryViewSet(_Base):
+    queryset = TimesheetEntry.objects.select_related('employee__user', 'employee__location').order_by('-week_start_date', '-id')
     serializer_class = TimesheetEntrySerializer
-    permission_classes = [IsAuthenticated, IsCompanyMember]
+    own_path = 'employee'
+    role_policy = _policy(ALL_ROLES, OWNERS)
     filterset_fields = ['status', 'employee', 'week_start_date']
 
-    @extend_schema(parameters=[_COMPANY_ID_PARAM])
-    def list(self, request, *args, **kwargs):
-        return super().list(request, *args, **kwargs)
 
-    def get_queryset(self):
-        return _resolve_queryset(
-            self.request,
-            TimesheetEntry.objects.all().select_related('employee__user').order_by('-week_start_date'),
-            lambda c: TimesheetEntry.objects.filter(employee__company=c).select_related('employee__user').order_by('-week_start_date'),
-        )
-
-
-class TimeCardViewSet(viewsets.ModelViewSet):
+class TimeCardViewSet(_Base):
+    queryset = TimeCard.objects.select_related('employee__user', 'employee__location', 'timesheet_entry').order_by('-date', '-id')
     serializer_class = TimeCardSerializer
-    permission_classes = [IsAuthenticated, IsCompanyMember]
+    own_path = 'employee'
+    role_policy = _policy(ALL_ROLES, OWNERS)
     filterset_fields = ['employee', 'date', 'timesheet_entry']
-
-    @extend_schema(parameters=[_COMPANY_ID_PARAM])
-    def list(self, request, *args, **kwargs):
-        return super().list(request, *args, **kwargs)
-
-    def get_queryset(self):
-        return _resolve_queryset(
-            self.request,
-            TimeCard.objects.all().select_related('employee__user', 'timesheet_entry').order_by('-date'),
-            lambda c: TimeCard.objects.filter(employee__company=c).select_related('employee__user', 'timesheet_entry').order_by('-date'),
-        )

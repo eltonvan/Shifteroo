@@ -35,11 +35,11 @@ def create_location(company, name='Test Location', address='456 Test Ave',
 
 
 def create_employee_profile(user, company, location, contract_type='MINIJOB',
-                            max_hours_per_week=40.0, hourly_wage=13.00, minijob_monthly_cap=538.00):
+                            max_hours_per_week=40.0, hourly_wage=13.00, minijob_monthly_cap=538.00, role='EMPLOYEE'):
     return CompanyEmployeeProfile.objects.create(
         user=user, company=company, location=location,
         contract_type=contract_type, max_hours_per_week=max_hours_per_week,
-        hourly_wage=hourly_wage, minijob_monthly_cap=minijob_monthly_cap,
+        hourly_wage=hourly_wage, minijob_monthly_cap=minijob_monthly_cap, role=role,
     )
 
 
@@ -94,8 +94,8 @@ def setup_full_test_context():
     loc_b = create_location(company_b)
     user_a = create_user(username='user_a')
     user_b = create_user(username='user_b')
-    profile_a = create_employee_profile(user_a, company_a, loc_a)
-    profile_b = create_employee_profile(user_b, company_b, loc_b)
+    profile_a = create_employee_profile(user_a, company_a, loc_a, role='OWNER')
+    profile_b = create_employee_profile(user_b, company_b, loc_b, role='OWNER')
     return {
         'company_a': company_a, 'company_b': company_b,
         'location_a': loc_a, 'location_b': loc_b,
@@ -138,3 +138,30 @@ def setup_kiosk_test_context():
     ctx['employee_with_pin'].set_pin('1234')
     ctx['employee_with_pin'].save(update_fields=['pin_hash', 'pin_lookup', 'pin_set_at'])
     return ctx
+
+
+def setup_role_context():
+    """Company A with two locations and one user per role, plus company B."""
+    company_a = create_company(name='Role A')
+    company_b = create_company(name='Role B')
+    ctx = {
+        'company_a': company_a, 'company_b': company_b,
+        'a1': create_location(company_a, name='A1'),
+        'a2': create_location(company_a, name='A2'),
+        'b1': create_location(company_b, name='B1'),
+    }
+    for key, location, role in [
+        ('owner', 'a1', 'OWNER'), ('sup', 'a1', 'SUPERVISOR'),
+        ('emp1', 'a1', 'EMPLOYEE'), ('emp2', 'a2', 'EMPLOYEE'),
+        ('owner_b', 'b1', 'OWNER'),
+    ]:
+        user = create_user(username=key, email=f'{key}@example.com')
+        ctx[key] = create_employee_profile(user, ctx[location].company, ctx[location], role=role)
+    return ctx
+
+
+def api_client(user):
+    from rest_framework.test import APIClient
+    client = APIClient()
+    client.force_authenticate(user=User.objects.get(pk=user.pk))
+    return client

@@ -3,6 +3,13 @@ from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth import authenticate
 
+def _clear_password_flag(user):
+    profile = getattr(user, 'company_employeeprofile', None)
+    if profile and profile.must_change_password:
+        profile.must_change_password = False
+        profile.save(update_fields=['must_change_password'])
+
+
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
@@ -56,6 +63,39 @@ class ChangePasswordSerializer(serializers.Serializer):
         user = self.context['request'].user
         user.set_password(self.validated_data['new_password'])
         user.save()
+        _clear_password_flag(user)
+
+
+class MembershipSerializer(serializers.Serializer):
+    company_id = serializers.IntegerField()
+    company_name = serializers.CharField()
+    role = serializers.CharField()
+    location_id = serializers.IntegerField()
+    must_change_password = serializers.BooleanField()
+
+
+def membership_of(user):
+    """What the frontend needs to know to show the right screens."""
+    profile = getattr(user, 'company_employeeprofile', None)
+    if not profile:
+        return None
+    return {
+        'company_id': profile.company_id,
+        'company_name': profile.company.name,
+        'role': profile.role,
+        'location_id': profile.location_id,
+        'must_change_password': profile.must_change_password,
+    }
+
+
+class CurrentUserSerializer(UserSerializer):
+    membership = serializers.SerializerMethodField()
+
+    class Meta(UserSerializer.Meta):
+        fields = UserSerializer.Meta.fields + ('membership',)
+
+    def get_membership(self, user) -> dict:
+        return membership_of(user)
 
 
 class AuthTokenResponseSerializer(serializers.Serializer):
@@ -85,8 +125,5 @@ class ForcePasswordResetSerializer(serializers.Serializer):
         user = self.context['request'].user
         user.set_password(self.validated_data['new_password'])
         user.save(update_fields=['password'])
-        profile = getattr(user, 'company_employeeprofile', None)
-        if profile:
-            profile.must_change_password = False
-            profile.save(update_fields=['must_change_password'])
+        _clear_password_flag(user)
         return user

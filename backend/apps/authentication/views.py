@@ -10,7 +10,7 @@ from drf_spectacular.utils import extend_schema
 from .serializers import (
     UserSerializer, RegisterSerializer, LoginSerializer, ChangePasswordSerializer,
     AuthTokenResponseSerializer, MessageSerializer, ForcePasswordResetSerializer,
-    GoogleLoginSerializer,
+    GoogleLoginSerializer, CurrentUserSerializer,
 )
 
 
@@ -131,11 +131,11 @@ def logout_view(request):
     return Response({'message': 'Successfully logged out'}, status=status.HTTP_200_OK)
 
 
-@extend_schema(responses={200: UserSerializer})
+@extend_schema(responses={200: CurrentUserSerializer})
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def get_user(request):
-    serializer = UserSerializer(request.user)
+    serializer = CurrentUserSerializer(request.user)
     return Response(serializer.data)
 
 
@@ -160,6 +160,10 @@ def change_password(request):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def force_change_password(request):
+    # No old password is asked for, so only allow it while a change is pending.
+    profile = getattr(request.user, 'company_employeeprofile', None)
+    if not profile or not profile.must_change_password:
+        return Response({'detail': 'No password change pending.'}, status=status.HTTP_403_FORBIDDEN)
     serializer = ForcePasswordResetSerializer(data=request.data, context={'request': request})
     if serializer.is_valid():
         serializer.save()

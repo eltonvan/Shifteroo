@@ -33,7 +33,6 @@ export default function Locations() {
     setSaving(true)
     try {
       const payload = {
-        company: locations[0]?.company || 1,
         name: form.name,
         address: form.address,
         geofence_radius: parseFloat(form.geofence_radius),

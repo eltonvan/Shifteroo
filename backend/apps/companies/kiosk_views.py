@@ -15,7 +15,7 @@ from .serializers import (
 from apps.tasks.models import TaskAssignment
 from apps.tasks.serializers import TaskAssignmentSerializer
 from .authentication import DeviceTokenAuthentication
-from .throttling import KioskIdentifyThrottle, KioskPairThrottle
+from .throttling import KioskIdentifyThrottle, KioskPairThrottle, KioskClockThrottle
 from .utils import find_employee_by_pin
 
 
@@ -111,6 +111,7 @@ def _clock_employee(request):
 class KioskClockInView(APIView):
     authentication_classes = [DeviceTokenAuthentication]
     permission_classes = [IsAuthenticated]
+    throttle_classes = [KioskClockThrottle]
 
     @extend_schema(
         request=KioskClockInputSerializer,
@@ -155,6 +156,7 @@ class KioskClockInView(APIView):
 class KioskClockOutView(APIView):
     authentication_classes = [DeviceTokenAuthentication]
     permission_classes = [IsAuthenticated]
+    throttle_classes = [KioskClockThrottle]
 
     @extend_schema(
         request=KioskClockInputSerializer,

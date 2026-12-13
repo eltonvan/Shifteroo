@@ -124,16 +124,9 @@ class TenantContextTests(TestCase):
         self.assertIn(self.profile_a.id, employee_ids)
         self.assertNotIn(self.profile_b.id, employee_ids)
 
-    def test_superuser_sees_all_companies_without_override(self):
-        from apps.companies.tests.factory import create_time_entry
-        create_time_entry(self.profile_a)
-        create_time_entry(self.profile_b)
-
+    def test_superuser_without_override_is_refused(self):
         response = self._call_viewset(TimeEntryViewSet, user=self.superuser)
-        results = response.data.get('results', response.data)
-        employee_ids = {r['employee'] for r in results}
-        self.assertIn(self.profile_a.id, employee_ids)
-        self.assertIn(self.profile_b.id, employee_ids)
+        self.assertEqual(response.status_code, 403)
 
     def test_superuser_masquerade_company_a(self):
         from apps.companies.tests.factory import create_time_entry

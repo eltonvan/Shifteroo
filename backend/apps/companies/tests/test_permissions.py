@@ -127,7 +127,7 @@ class UnauthenticatedAccessTests(TestCase):
 class CompanyCreateTests(TestCase):
     def setUp(self):
         self.client = APIClient()
-        self.admin_user = create_user(username='admin', is_staff=True)
+        self.admin_user = create_user(username='admin', is_staff=True, is_superuser=True)
         token, _ = Token.objects.get_or_create(user=self.admin_user)
         self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
 

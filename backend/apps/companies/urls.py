@@ -3,7 +3,8 @@ from rest_framework.routers import DefaultRouter
 from .views import (
     CompanyViewSet, LocationViewSet, CompanyEmployeeProfileViewSet,
     ShiftViewSet, TimeEntryViewSet, AuditLogViewSet,
-    DevicePairingCodeViewSet, KioskDeviceViewSet,
+    DevicePairingCodeViewSet, KioskDeviceViewSet, TimeEntryCorrectionViewSet,
+    onboard_company,
 )
 from .kiosk_views import (
     KioskPairView, KioskIdentifyView, KioskClockInView, KioskClockOutView,
@@ -17,12 +18,14 @@ router.register(r'locations', LocationViewSet, basename='location')
 router.register(r'employees', CompanyEmployeeProfileViewSet, basename='companyemployeeprofile')
 router.register(r'shifts', ShiftViewSet, basename='shift')
 router.register(r'timeentries', TimeEntryViewSet, basename='timeentry')
+router.register(r'time-corrections', TimeEntryCorrectionViewSet, basename='timeentrycorrection')
 router.register(r'auditlogs', AuditLogViewSet, basename='auditlog')
 router.register(r'pairing-codes', DevicePairingCodeViewSet, basename='devicepairingcode')
 router.register(r'kiosk-devices', KioskDeviceViewSet, basename='kioskdevice')
 
 urlpatterns = [
     path('', include(router.urls)),
+    path('onboarding/company/', onboard_company, name='onboard-company'),
     path('kiosk/pair/', KioskPairView.as_view(), name='kiosk-pair'),
     path('kiosk/identify/', KioskIdentifyView.as_view(), name='kiosk-identify'),
     path('kiosk/clock-in/', KioskClockInView.as_view(), name='kiosk-clock-in'),
