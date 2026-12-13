@@ -1,4 +1,6 @@
+from datetime import timedelta
 from django.test import TestCase
+from apps.companies.models import TimeEntry
 from rest_framework.test import APIClient
 from rest_framework import status
 from rest_framework.authtoken.models import Token
@@ -258,7 +260,7 @@ class EmployeePinViaApiTests(TestCase):
 
     def test_clear_pin_via_api(self):
         self.profile.set_pin('1234')
-        self.profile.save(update_fields=['pin_hash', 'pin_lookup', 'pin_set_at'])
+        self.profile.save(update_fields=['pin_hash', 'pin_lookup', 'pin_offline', 'pin_set_at'])
 
         url = f'/api/employees/{self.profile.id}/'
         response = self.client.patch(url, {'pin': ''}, format='json')
@@ -336,3 +338,45 @@ class KioskDeviceListTests(TestCase):
         ids = [d['id'] for d in response.data['results']]
         self.assertIn(self.device.id, ids)
         self.assertNotIn(other_device.id, ids)
+
+
+class KioskBreakTests(TestCase):
+    def setUp(self):
+        ctx = setup_kiosk_test_context()
+        self.profile = ctx['employee_with_pin']
+        self.headers = {'HTTP_X_DEVICE_TOKEN': ctx['device_token']}
+        self.client = APIClient()
+        self.entry = TimeEntry.objects.create(
+            employee=self.profile, clock_in=timezone.now() - timedelta(hours=7),
+        )
+
+    def _clock_out(self, **extra):
+        return self.client.post(
+            '/api/kiosk/clock-out/', {'employee_id': self.profile.id, 'pin': '1234', **extra},
+            format='json', **self.headers,
+        )
+
+    def test_break_is_recorded(self):
+        response = self._clock_out(break_minutes=30)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.entry.refresh_from_db()
+        self.assertEqual(self.entry.break_minutes, 30)
+
+    def test_negative_break_is_rejected(self):
+        self.assertEqual(self._clock_out(break_minutes=-5).status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_break_longer_than_work_is_rejected_and_entry_stays_open(self):
+        self.assertEqual(self._clock_out(break_minutes=480).status_code, status.HTTP_400_BAD_REQUEST)
+        self.entry.refresh_from_db()
+        self.assertIsNone(self.entry.clock_out)
+
+
+class KioskCorsTests(TestCase):
+    def test_browser_may_send_the_device_token(self):
+        response = APIClient().options(
+            '/api/kiosk/identify/',
+            HTTP_ORIGIN='http://localhost:5173',
+            HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST',
+            HTTP_ACCESS_CONTROL_REQUEST_HEADERS='content-type,x-device-token',
+        )
+        self.assertIn('x-device-token', response['access-control-allow-headers'])

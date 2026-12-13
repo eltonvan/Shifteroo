@@ -31,8 +31,9 @@ class DeviceTokenAuthentication(BaseAuthentication):
 
         now = timezone.now()
         last = device.last_seen_at
-        if last is None or now - last > timedelta(seconds=60):
-            KioskDevice.objects.filter(pk=device.pk).update(last_seen_at=now)
+        address = request.META.get('REMOTE_ADDR') or None
+        if last is None or now - last > timedelta(seconds=60) or device.last_ip != address:
+            KioskDevice.objects.filter(pk=device.pk).update(last_seen_at=now, last_ip=address)
 
         return (KioskDeviceUser(device), device)
 

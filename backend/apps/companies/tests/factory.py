@@ -35,7 +35,7 @@ def create_location(company, name='Test Location', address='456 Test Ave',
 
 
 def create_employee_profile(user, company, location, contract_type='MINIJOB',
-                            max_hours_per_week=40.0, hourly_wage=13.00, minijob_monthly_cap=538.00, role='EMPLOYEE'):
+                            max_hours_per_week=40.0, hourly_wage=15.00, minijob_monthly_cap=633.00, role='EMPLOYEE'):
     return CompanyEmployeeProfile.objects.create(
         user=user, company=company, location=location,
         contract_type=contract_type, max_hours_per_week=max_hours_per_week,
@@ -136,7 +136,7 @@ def setup_kiosk_test_context():
     ctx['device_token'] = device.device_token
     ctx['employee_with_pin'] = ctx['profile_a']
     ctx['employee_with_pin'].set_pin('1234')
-    ctx['employee_with_pin'].save(update_fields=['pin_hash', 'pin_lookup', 'pin_set_at'])
+    ctx['employee_with_pin'].save(update_fields=['pin_hash', 'pin_lookup', 'pin_offline', 'pin_set_at'])
     return ctx
 
 

@@ -1,240 +1,365 @@
-import { useState, useMemo } from 'react'
+import { useMemo, useState, type DragEvent } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api, { unwrapResults } from '../services/api'
+import api, { fetchAll, formatApiErrors } from '../services/api'
+import { useAuth } from '../contexts/AuthContext'
+import { addDays, dayKey, isoWeek, span, startOfWeek, timeKey } from '../utils/dates'
 
 interface Employee {
   id: number
-  user: { id: number; first_name: string; last_name: string }
-  contract_type: string
+  user: { first_name: string; last_name: string; username: string }
+  location: number
+  location_name: string
   max_hours_per_week: number
-  role: string
+  hourly_wage?: string
+  is_active: boolean
 }
 
 interface Shift {
   id: number
   employee: number
-  employee_name: string
   location: number
-  location_name: string
   start_time: string
   end_time: string
   break_minutes: number
-  status: string
+  status: 'DRAFT' | 'PUBLISHED'
 }
+
+interface Editor {
+  id: number | null
+  employee: number
+  day: string
+  from: string
+  to: string
+  break_minutes: number
+  status: Shift['status']
+}
+
+type Changes = Partial<Omit<Shift, 'id'>>
 
 const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
-function formatDate(offset: number, monday: Date): string {
-  const d = new Date(monday)
-  d.setDate(monday.getDate() + offset)
-  return d.toISOString().slice(0, 10)
-}
+const fullName = (e: Employee) => `${e.user.first_name} ${e.user.last_name}`.trim() || e.user.username
+const hoursOf = (s: Shift) =>
+  (new Date(s.end_time).getTime() - new Date(s.start_time).getTime()) / 3600000 - s.break_minutes / 60
+const euro = (n: number) => n.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })
 
-function formatDayHead(monday: Date, offset: number): string {
-  const d = new Date(monday)
-  d.setDate(monday.getDate() + offset)
-  return `${d.getDate()}.${d.getMonth() + 1}.`
-}
-
-function todayWeekRange(): { monday: Date; label: string } {
-  const today = new Date()
-  const day = today.getDay()
-  const diff = day === 0 ? -6 : 1 - day
-  const monday = new Date(today)
-  monday.setDate(today.getDate() + diff)
-  monday.setHours(0, 0, 0, 0)
-  const sunday = new Date(monday)
-  sunday.setDate(monday.getDate() + 6)
-  const weekNum = Math.ceil((monday.getDate() - 1 - (new Date(monday.getFullYear(), 0, 1).getDay() || 7) + 1) / 7)
-  return { monday, label: `KW ${weekNum} • ${monday.getDate()}.${monday.getMonth() + 1}. - ${sunday.getDate()}.${sunday.getMonth() + 1}.${sunday.getFullYear()}` }
+/** Colour by time of day, so early and closing shifts stand out. */
+function shiftColor(s: Shift) {
+  const start = new Date(s.start_time).getHours()
+  const end = new Date(s.end_time)
+  const closing = end.getHours() >= 20 || dayKey(end) !== dayKey(new Date(s.start_time))
+  // Pop Pink for closing, Luminous Blue for early, Clay for midday.
+  const color = closing ? '#B02468' : start < 11 ? '#2148C8' : '#9C4A2F'
+  return s.status === 'PUBLISHED'
+    ? { backgroundColor: color, borderColor: color, color: '#fff' }
+    : { backgroundColor: `${color}14`, borderColor: color, color, borderStyle: 'dashed' }
 }
 
 export default function Schedule() {
   const queryClient = useQueryClient()
-  const [view, setView] = useState<'week'>('week')
-  const [{ monday, label }, setWeekRange] = useState(todayWeekRange)
-  const [showModal, setShowModal] = useState<{ day: string; employeeId: number } | null>(null)
-  const [shiftForm, setShiftForm] = useState({ start: '08:00', end: '16:00', break_minutes: 30, notes: '' })
+  const { user } = useAuth()
+  const role = user?.membership?.role
+  const canEdit = role === 'OWNER' || role === 'SUPERVISOR'
+  const showWages = role === 'OWNER'
 
-  const { data: employees = [] } = useQuery({
-    queryKey: ['employees'],
-    queryFn: async () => unwrapResults<Employee>((await api.get('/employees/')).data),
+  const [monday, setMonday] = useState(() => startOfWeek(new Date()))
+  const [locationFilter, setLocationFilter] = useState('')
+  const [editor, setEditor] = useState<Editor | null>(null)
+  const [dropTarget, setDropTarget] = useState('')
+  const [error, setError] = useState('')
+  const [editorError, setEditorError] = useState('')
+
+  const days = useMemo(() => DAYS.map((_, i) => addDays(monday, i)), [monday])
+  const window_ = { start: monday.toISOString(), end: addDays(monday, 7).toISOString() }
+  const shiftKey = ['shifts', 'week', window_.start]
+
+  const { data: employees = [], isLoading } = useQuery({
+    queryKey: ['employees', 'all'],
+    queryFn: () => fetchAll<Employee>('/employees/'),
   })
-
   const { data: shifts = [] } = useQuery({
-    queryKey: ['shifts', formatDate(0, monday), formatDate(6, monday)],
-    queryFn: async () => unwrapResults<Shift>((await api.get(`/shifts/?start_time__gte=${formatDate(0, monday)}T00:00:00&start_time__lt=${formatDate(7, monday)}T00:00:00`)).data),
+    queryKey: shiftKey,
+    queryFn: () => fetchAll<Shift>('/shifts/', { start_time__gte: window_.start, start_time__lt: window_.end }),
   })
 
-  const createMut = useMutation({
-    mutationFn: async (data: any) => (await api.post('/shifts/', data)).data,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['shifts'] }),
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['shifts'] })
+
+  // Moving a block updates the screen at once and rolls back if the server refuses.
+  const move = useMutation({
+    mutationFn: ({ id, changes }: { id: number; changes: Changes }) => api.patch(`/shifts/${id}/`, changes),
+    onMutate: async ({ id, changes }) => {
+      setError('')
+      await queryClient.cancelQueries({ queryKey: shiftKey })
+      const previous = queryClient.getQueryData<Shift[]>(shiftKey)
+      queryClient.setQueryData<Shift[]>(shiftKey, (rows = []) =>
+        rows.map((s) => (s.id === id ? { ...s, ...changes } : s)))
+      return { previous }
+    },
+    onError: (err, _vars, context) => {
+      queryClient.setQueryData(shiftKey, context?.previous)
+      setError(formatApiErrors(err, 'Schicht konnte nicht verschoben werden').join(' · '))
+    },
+    onSettled: refresh,
   })
-  const deleteMut = useMutation({
+
+  const copy = useMutation({
+    mutationFn: (shift: Changes) => api.post('/shifts/', shift),
+    onSuccess: refresh,
+    onError: (err) => setError(formatApiErrors(err, 'Schicht konnte nicht kopiert werden').join(' · ')),
+  })
+
+  const save = useMutation({
+    mutationFn: async (form: Editor) => {
+      const employee = employees.find((e) => e.id === form.employee)!
+      const { start, end } = span(form.day, form.from, form.to)
+      const existing = shifts.find((s) => s.id === form.id)
+      const body = {
+        employee: employee.id,
+        location: existing && existing.employee === employee.id ? existing.location : employee.location,
+        start_time: start.toISOString(),
+        end_time: end.toISOString(),
+        break_minutes: form.break_minutes,
+        status: form.status,
+      }
+      return form.id ? api.patch(`/shifts/${form.id}/`, body) : api.post('/shifts/', body)
+    },
+    onSuccess: () => { setEditor(null); refresh() },
+    onError: (err) => setEditorError(formatApiErrors(err).join(' · ')),
+  })
+
+  const remove = useMutation({
     mutationFn: (id: number) => api.delete(`/shifts/${id}/`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['shifts'] }),
+    onSuccess: () => { setEditor(null); refresh() },
+    onError: (err) => setEditorError(formatApiErrors(err, 'Löschen fehlgeschlagen').join(' · ')),
   })
 
-  const shiftMap = useMemo(() => {
-    const map: Record<string, Shift[]> = {}
-    for (const s of shifts) {
-      const key = `${s.employee}_${s.start_time.slice(0, 10)}`
-      if (!map[key]) map[key] = []
-      map[key].push(s)
+  const publish = useMutation({
+    mutationFn: () => api.post('/shifts/publish/', window_, {
+      params: locationFilter ? { location: locationFilter } : undefined,
+    }),
+    onSuccess: refresh,
+    onError: (err) => setError(formatApiErrors(err, 'Veröffentlichen fehlgeschlagen').join(' · ')),
+  })
+
+  const locations = [...new Map(employees.map((e) => [e.location, e.location_name])).entries()]
+  const visibleShifts = shifts.filter((s) => !locationFilter || s.location === Number(locationFilter))
+  const rows = employees.filter((e) => {
+    const hasShift = visibleShifts.some((s) => s.employee === e.id)
+    if (locationFilter && e.location !== Number(locationFilter)) return hasShift
+    return e.is_active || hasShift
+  })
+  const drafts = visibleShifts.filter((s) => s.status === 'DRAFT').length
+  const wageOf = (s: Shift) => Number(employees.find((e) => e.id === s.employee)?.hourly_wage ?? 0) * hoursOf(s)
+  const cellShifts = (employeeId: number, day: Date) =>
+    visibleShifts
+      .filter((s) => s.employee === employeeId && dayKey(new Date(s.start_time)) === dayKey(day))
+      .sort((a, b) => a.start_time.localeCompare(b.start_time))
+
+  function handleDrop(event: DragEvent, employee: Employee, day: Date) {
+    event.preventDefault()
+    setDropTarget('')
+    const shift = shifts.find((s) => s.id === Number(event.dataTransfer.getData('text/plain')))
+    if (!shift) return
+    const oldStart = new Date(shift.start_time)
+    const start = span(dayKey(day), timeKey(oldStart), timeKey(oldStart)).start
+    const end = new Date(start.getTime() + new Date(shift.end_time).getTime() - oldStart.getTime())
+    const changes: Changes = {
+      employee: employee.id,
+      location: shift.employee === employee.id ? shift.location : employee.location,
+      start_time: start.toISOString(),
+      end_time: end.toISOString(),
     }
-    return map
-  }, [shifts])
-
-  const scheduledHours = useMemo(() => {
-    const map: Record<number, number> = {}
-    for (const s of shifts) {
-      const hours = (new Date(s.end_time).getTime() - new Date(s.start_time).getTime()) / 3600000 - s.break_minutes / 60
-      map[s.employee] = (map[s.employee] || 0) + hours
+    if (event.altKey) {
+      setError('')
+      copy.mutate({ ...changes, break_minutes: shift.break_minutes, status: 'DRAFT' })
+    } else if (shift.employee !== employee.id || dayKey(oldStart) !== dayKey(day)) {
+      move.mutate({ id: shift.id, changes })
     }
-    return map
-  }, [shifts])
-
-  function prevWeek() { const d = new Date(monday); d.setDate(monday.getDate() - 7); setWeekRange({ monday: d, label: '' }) }
-  function nextWeek() { const d = new Date(monday); d.setDate(monday.getDate() + 7); setWeekRange({ monday: d, label: '' }) }
-  function goToday() { setWeekRange(todayWeekRange()) }
-
-  const initial = (name: string) => name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?'
-
-  async function handleAddShift() {
-    if (!showModal) return
-    const start = `${showModal.day}T${shiftForm.start}:00`
-    const end = `${showModal.day}T${shiftForm.end}:00`
-    await createMut.mutateAsync({
-      employee: showModal.employeeId,
-      location: 1,
-      start_time: start,
-      end_time: end,
-      break_minutes: shiftForm.break_minutes,
-    })
-    setShowModal(null)
-    setShiftForm({ start: '08:00', end: '16:00', break_minutes: 30, notes: '' })
   }
 
-  function getShiftColor(idx: number) {
-    const colors = ['bg-blue-100 text-blue-800 border-blue-200', 'bg-purple-100 text-purple-800 border-purple-200', 'bg-amber-100 text-amber-800 border-amber-200', 'bg-pink-100 text-pink-800 border-pink-200']
-    return colors[idx % colors.length]
+  function openEditor(employeeId: number, day: Date, shift?: Shift) {
+    setEditorError('')
+    setEditor(shift
+      ? {
+          id: shift.id, employee: shift.employee, day: dayKey(new Date(shift.start_time)),
+          from: timeKey(new Date(shift.start_time)), to: timeKey(new Date(shift.end_time)),
+          break_minutes: shift.break_minutes, status: shift.status,
+        }
+      : { id: null, employee: employeeId, day: dayKey(day), from: '09:00', to: '17:00', break_minutes: 30, status: 'DRAFT' })
   }
+
+  const field = 'w-full border border-hairline rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none'
+  const navButton = 'px-3 py-1.5 border border-hairline bg-white rounded-lg text-sm hover:bg-wash'
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
-        <h1 className="text-2xl font-bold text-stone-900">Dienstplan</h1>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setView('week')} className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${view === 'week' ? 'bg-accent text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}>Woche</button>
-          <button onClick={() => setView('week')} className="px-3 py-1.5 text-sm rounded-lg bg-stone-100 text-stone-400 cursor-not-allowed">Tag</button>
-          <button onClick={() => setView('week')} className="px-3 py-1.5 text-sm rounded-lg bg-stone-100 text-stone-400 cursor-not-allowed">Monat</button>
-        </div>
-      </div>
-
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
-        <div className="flex items-center gap-2">
-          <button onClick={prevWeek} className="px-3 py-1.5 border rounded-lg text-sm hover:bg-stone-50">&lt;</button>
-          <button onClick={goToday} className="px-3 py-1.5 bg-accent text-white rounded-lg text-sm font-medium">Heute</button>
-          <button onClick={nextWeek} className="px-3 py-1.5 border rounded-lg text-sm hover:bg-stone-50">&gt;</button>
-          <span className="text-sm text-stone-600 ml-2">{label}</span>
+        <h1 className="text-2xl font-bold text-ink">Dienstplan</h1>
+        <div className="flex items-center gap-2 flex-wrap">
+          <button className={navButton} onClick={() => setMonday(startOfWeek(new Date()))}>Heute</button>
+          <button className={navButton} aria-label="Vorherige Woche" onClick={() => setMonday(addDays(monday, -7))}>‹</button>
+          <span className="text-sm font-medium text-body min-w-[220px] text-center">
+            KW {isoWeek(monday)} · {monday.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })} –{' '}
+            {days[6].toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' })}
+          </span>
+          <button className={navButton} aria-label="Nächste Woche" onClick={() => setMonday(addDays(monday, 7))}>›</button>
+          {locations.length > 1 && (
+            <select value={locationFilter} onChange={(e) => setLocationFilter(e.target.value)} className={navButton}>
+              <option value="">Alle Standorte</option>
+              {locations.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          )}
+          {canEdit && (
+            <button onClick={() => publish.mutate()} disabled={!drafts || publish.isPending}
+              className="px-4 py-1.5 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink disabled:opacity-40">
+              Veröffentlichen ({drafts})
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow overflow-hidden border border-stone-200">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm border-collapse">
-            <thead>
-              <tr className="bg-stone-50">
-                <th className="text-left px-4 py-3 font-medium text-stone-500 w-56 sticky left-0 bg-stone-50 z-10">Mitarbeiter</th>
-                {DAYS.map((day, i) => (
-                  <th key={day} className="px-2 py-3 font-medium text-stone-500 text-center min-w-[120px]">
-                    <div>{day}</div>
-                    <div className="text-xs text-stone-400">{formatDayHead(monday, i)}</div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {employees.map((emp) => {
-                const hrs = scheduledHours[emp.id] || 0
-                const maxH = emp.max_hours_per_week || 40
-                const name = `${emp.user.first_name} ${emp.user.last_name}`.trim() || emp.user.last_name
-                return (
-                  <tr key={emp.id} className="hover:bg-stone-50">
-                    <td className="px-4 py-3 sticky left-0 bg-white z-10">
-                      <div className="flex items-center gap-2">
-                        <div className="bg-wash rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold text-accent">{initial(name)}</div>
-                        <div>
-                          <div className="font-medium text-stone-800 text-xs">{name}</div>
-                          <div className="text-xs text-stone-400">{emp.role} • {emp.contract_type === 'MINIJOB' ? 'Minijob' : emp.contract_type === 'PART_TIME' ? 'Teilzeit' : 'Vollzeit'}</div>
-                          <div className={`text-xs ${hrs > maxH ? 'text-red-600 font-bold' : 'text-stone-400'}`}>
-                            {hrs.toFixed(1)}h / {maxH}h
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    {DAYS.map((_, di) => {
-                      const dayStr = formatDate(di, monday)
-                      const key = `${emp.id}_${dayStr}`
-                      const dayShifts = shiftMap[key] || []
-                      return (
-                        <td key={di} className="px-1 py-2 align-top min-h-[60px]">
-                          <div className="flex flex-col gap-0.5 min-h-[48px]">
-                            {dayShifts.map((s, si) => (
-                              <div key={s.id} className={`px-1.5 py-0.5 rounded text-xs font-medium border cursor-pointer relative group ${getShiftColor(si)}`}>
-                                <div className="truncate">{s.start_time.slice(11, 16)}-{s.end_time.slice(11, 16)}</div>
-                                <button
-                                  onClick={() => deleteMut.mutate(s.id)}
-                                  className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full text-xs hidden group-hover:flex items-center justify-center"
-                                >×</button>
+      {canEdit && (
+        <p className="text-xs text-muted mb-3">
+          Schicht ziehen zum Verschieben (mit Alt/⌥ kopieren), anklicken zum Bearbeiten. Gestrichelt = Entwurf.
+        </p>
+      )}
+      {error && <p role="alert" className="text-red-700 text-sm bg-red-50 p-2 rounded-lg mb-3">{error}</p>}
+
+      <div className="bg-white rounded-xl border border-hairline overflow-x-auto">
+        <table className="w-full text-sm border-collapse table-fixed min-w-[1040px]">
+          <thead>
+            <tr className="border-b border-hairline">
+              <th className="text-left px-3 py-3 font-medium text-muted w-52 sticky left-0 bg-white z-10">
+                Team ({rows.length})
+              </th>
+              {days.map((day, i) => (
+                <th key={i} className={`px-2 py-3 font-medium border-l border-hairline ${dayKey(day) === dayKey(new Date()) ? 'bg-wash text-ink' : 'text-muted'}`}>
+                  {DAYS[i]}, {day.getDate()}.
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((employee) => {
+              const own = shifts.filter((s) => s.employee === employee.id)
+              const hours = own.reduce((sum, s) => sum + hoursOf(s), 0)
+              return (
+                <tr key={employee.id} className="border-b border-hairline">
+                  <td className="px-3 py-2 sticky left-0 bg-white z-10 align-top">
+                    <div className="font-medium text-ink truncate">{fullName(employee)}</div>
+                    <div className={`text-xs ${hours > employee.max_hours_per_week ? 'text-red-600 font-semibold' : 'text-muted'}`}>
+                      {hours.toFixed(1)} / {employee.max_hours_per_week} Std.
+                      {showWages && ` · ${euro(hours * Number(employee.hourly_wage ?? 0))}`}
+                    </div>
+                  </td>
+                  {days.map((day) => {
+                    const key = `${employee.id}_${dayKey(day)}`
+                    return (
+                      <td key={key}
+                        data-testid={`cell-${key}`}
+                        className={`group border-l border-hairline align-top p-1 ${dropTarget === key ? 'bg-wash ring-2 ring-inset ring-terracotta' : ''}`}
+                        onDragOver={canEdit ? (e) => { e.preventDefault(); setDropTarget(key) } : undefined}
+                        onDragLeave={canEdit ? () => setDropTarget((current) => (current === key ? '' : current)) : undefined}
+                        onDrop={canEdit ? (e) => handleDrop(e, employee, day) : undefined}
+                      >
+                        <div className="flex flex-col gap-1 min-h-[52px]">
+                          {cellShifts(employee.id, day).map((s) => (
+                            <button key={s.id} type="button"
+                              draggable={canEdit}
+                              onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(s.id)); e.dataTransfer.effectAllowed = 'copyMove' }}
+                              onDragEnd={() => setDropTarget('')}
+                              onClick={() => canEdit && openEditor(employee.id, day, s)}
+                              style={shiftColor(s)}
+                              className={`w-full text-left rounded-lg border px-2 py-1.5 text-xs ${canEdit ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'}`}
+                            >
+                              <div className="font-semibold">
+                                {dayKey(new Date(s.end_time)) !== dayKey(new Date(s.start_time)) && '☾ '}
+                                {timeKey(new Date(s.start_time))}–{timeKey(new Date(s.end_time))}
                               </div>
-                            ))}
-                            <button
-                              onClick={() => setShowModal({ day: dayStr, employeeId: emp.id })}
-                              className="w-full py-1 text-xs text-stone-300 hover:text-accent hover:bg-paper rounded transition-colors"
-                            >+</button>
-                          </div>
-                        </td>
-                      )
-                    })}
-                  </tr>
+                              <div className="opacity-80">{hoursOf(s).toFixed(1)} Std.</div>
+                            </button>
+                          ))}
+                          {canEdit && (
+                            <button type="button" aria-label={`Schicht für ${fullName(employee)} am ${dayKey(day)} hinzufügen`}
+                              onClick={() => openEditor(employee.id, day)}
+                              className="w-full rounded-lg py-1 text-muted opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-wash">
+                              +
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    )
+                  })}
+                </tr>
+              )
+            })}
+          </tbody>
+          <tfoot>
+            <tr className="bg-parchment text-xs text-muted">
+              <td className="px-3 py-2 sticky left-0 bg-parchment z-10">
+                <div className="font-medium text-body">Summe</div>
+                <div>
+                  {visibleShifts.reduce((sum, s) => sum + hoursOf(s), 0).toFixed(1)} Std.
+                  {showWages && ` · ${euro(visibleShifts.reduce((sum, s) => sum + wageOf(s), 0))}`}
+                </div>
+              </td>
+              {days.map((day) => {
+                const today = visibleShifts.filter((s) => dayKey(new Date(s.start_time)) === dayKey(day))
+                return (
+                  <td key={dayKey(day)} className="px-2 py-2 border-l border-hairline text-center">
+                    <div>{new Set(today.map((s) => s.employee)).size} Pers. · {today.reduce((sum, s) => sum + hoursOf(s), 0).toFixed(1)} Std.</div>
+                    {showWages && <div>{euro(today.reduce((sum, s) => sum + wageOf(s), 0))}</div>}
+                  </td>
                 )
               })}
-            </tbody>
-          </table>
-        </div>
+            </tr>
+          </tfoot>
+        </table>
+        {isLoading && <p className="p-6 text-center text-muted">Lade...</p>}
       </div>
 
-      {/* Add Shift Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowModal(null)}>
-          <div className="bg-white rounded-2xl shadow-cardHover w-full max-w-sm p-6 mx-4" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-bold text-lg mb-4">Schicht hinzufügen</h3>
-            <div className="space-y-3">
-              <p className="text-sm text-stone-500">{showModal.day}</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-stone-700 mb-1">Start</label>
-                  <input type="time" value={shiftForm.start} onChange={(e) => setShiftForm({...shiftForm, start: e.target.value})}
-                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-stone-700 mb-1">Ende</label>
-                  <input type="time" value={shiftForm.end} onChange={(e) => setShiftForm({...shiftForm, end: e.target.value})}
-                    className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-stone-700 mb-1">Pause (Minuten)</label>
-                <input type="number" value={shiftForm.break_minutes} onChange={(e) => setShiftForm({...shiftForm, break_minutes: +e.target.value})}
-                  className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button onClick={() => setShowModal(null)} className="px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 rounded-lg">Abbrechen</button>
-                <button onClick={handleAddShift} className="px-4 py-2 text-sm bg-accent text-white rounded-lg hover:bg-ink">Speichern</button>
-              </div>
+      {editor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setEditor(null)}>
+          <form className="bg-white rounded-2xl shadow-cardHover w-full max-w-sm p-6 mx-4 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => { e.preventDefault(); setEditorError(''); save.mutate(editor) }}>
+            <h3 className="font-bold text-lg">{editor.id ? 'Schicht bearbeiten' : 'Schicht hinzufügen'}</h3>
+            <label className="block text-xs font-medium text-body">Mitarbeiter
+              <select className={field} value={editor.employee} onChange={(e) => setEditor({ ...editor, employee: Number(e.target.value) })}>
+                {employees.filter((e) => e.is_active || e.id === editor.employee).map((e) => (
+                  <option key={e.id} value={e.id}>{fullName(e)}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-xs font-medium text-body">Datum
+              <input type="date" required className={field} value={editor.day} onChange={(e) => setEditor({ ...editor, day: e.target.value })} />
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              <label className="block text-xs font-medium text-body">Start
+                <input type="time" required className={field} value={editor.from} onChange={(e) => setEditor({ ...editor, from: e.target.value })} />
+              </label>
+              <label className="block text-xs font-medium text-body">Ende
+                <input type="time" required className={field} value={editor.to} onChange={(e) => setEditor({ ...editor, to: e.target.value })} />
+              </label>
+              <label className="block text-xs font-medium text-body">Pause (Min.)
+                <input type="number" min={0} className={field} value={editor.break_minutes} onChange={(e) => setEditor({ ...editor, break_minutes: Number(e.target.value) })} />
+              </label>
             </div>
-          </div>
+            <label className="flex items-center gap-2 text-sm text-body">
+              <input type="checkbox" checked={editor.status === 'PUBLISHED'}
+                onChange={(e) => setEditor({ ...editor, status: e.target.checked ? 'PUBLISHED' : 'DRAFT' })} />
+              Veröffentlicht (für das Team sichtbar)
+            </label>
+            {editorError && <p role="alert" className="text-red-700 text-xs bg-red-50 p-2 rounded">{editorError}</p>}
+            <div className="flex items-center gap-2 pt-1">
+              {editor.id && (
+                <button type="button" className="text-sm text-red-600 hover:text-red-800"
+                  onClick={() => { if (confirm('Schicht löschen?')) remove.mutate(editor.id!) }}>Löschen</button>
+              )}
+              <button type="button" onClick={() => setEditor(null)} className="ml-auto px-4 py-2 text-sm text-body hover:bg-wash rounded-lg">Abbrechen</button>
+              <button type="submit" disabled={save.isPending} className="px-4 py-2 text-sm bg-accent text-white rounded-lg hover:bg-ink disabled:opacity-50">Speichern</button>
+            </div>
+          </form>
         </div>
       )}
     </div>

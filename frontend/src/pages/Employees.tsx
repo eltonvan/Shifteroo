@@ -24,7 +24,7 @@ interface Employee {
 const EMPTY_FORM = {
   first_name: '', last_name: '', email: '',
   contract_type: 'PART_TIME',
-  hourly_wage: '14.00', max_hours_per_week: '30', pin: '',
+  hourly_wage: '14.60', max_hours_per_week: '30', pin: '',
 }
 
 const CONTRACT_LABELS: Record<string, string> = { FULL_TIME: 'Vollzeit', PART_TIME: 'Teilzeit', MINIJOB: 'Minijob' }

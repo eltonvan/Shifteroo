@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from config.compliance import STATUTORY_DEFAULTS
 
-from .models import CompanyEmployeeProfile, pin_lookup_hash
+from .models import CompanyEmployeeProfile, offline_pin_verifier, pin_lookup_hash
 
 
 def get_user_company(request):
@@ -18,6 +18,9 @@ def find_employee_by_pin(company, pin):
         user__is_active=True,
     ).exclude(pin_hash='').select_related('user').first()
     if employee and employee.check_pin(pin):
+        if not employee.pin_offline:  # PINs set before offline mode existed
+            employee.pin_offline = offline_pin_verifier(company.id, pin)
+            employee.save(update_fields=['pin_offline'])
         return employee
     return None
 

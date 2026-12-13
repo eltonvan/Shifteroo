@@ -1,6 +1,8 @@
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
+
+from .frontend import spa
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -11,4 +13,6 @@ urlpatterns = [
     path('api/', include('apps.companies.urls')),
     path('api/', include('apps.authentication.urls')),
     path('api/', include('apps.tasks.urls')),
+
+    re_path(r'^(?!(?:api|admin|static)(?:/|$)).*$', spa),
 ]

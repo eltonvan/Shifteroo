@@ -72,7 +72,7 @@ class CompanyEmployeeProfileModelTests(TestCase):
         self.assertEqual(self.profile.company, self.company)
 
     def test_default_hourly_wage(self):
-        self.assertEqual(float(self.profile.hourly_wage), 13.00)
+        self.assertEqual(float(self.profile.hourly_wage), 15.00)
 
     def test_user_one_to_one_constraint(self):
         with self.assertRaises(Exception):

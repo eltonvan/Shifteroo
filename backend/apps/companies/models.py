@@ -2,7 +2,23 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.contrib.auth.hashers import make_password, check_password
 from django.utils import timezone
+import base64
 import hashlib
+import hmac
+from django.conf import settings
+
+
+# The tablet repeats this derivation in the browser to check PINs while offline.
+OFFLINE_PIN_ITERATIONS = 100_000
+
+
+def offline_pin_salt(company_id) -> bytes:
+    return hmac.new(settings.SECRET_KEY.encode(), f'offline-pin:{company_id}'.encode(), hashlib.sha256).digest()[:16]
+
+
+def offline_pin_verifier(company_id, raw_pin: str) -> str:
+    derived = hashlib.pbkdf2_hmac('sha256', raw_pin.encode(), offline_pin_salt(company_id), OFFLINE_PIN_ITERATIONS)
+    return base64.b64encode(derived).decode()
 
 
 def pin_lookup_hash(company_id, raw_pin: str) -> str:
@@ -26,6 +42,8 @@ class Location(models.Model):
     address = models.TextField()
     geofence_radius = models.FloatField(help_text="Radius in meters")
     coordinates = models.CharField(max_length=255, help_text="Latitude,Longitude")
+    # Written to the NFC tag at the door. Useless without the shop's network.
+    tap_token = models.CharField(max_length=32, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -53,13 +71,14 @@ class CompanyEmployeeProfile(models.Model):
     contract_type = models.CharField(max_length=20, choices=CONTRACT_TYPES)
     max_hours_per_week = models.FloatField(default=40.0)
     hourly_wage = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
-    minijob_monthly_cap = models.DecimalField(max_digits=10, decimal_places=2, default=538.00)
+    minijob_monthly_cap = models.DecimalField(max_digits=10, decimal_places=2, default=633.00)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     pin_hash = models.CharField(max_length=128, blank=True, default='')
     pin_lookup = models.CharField(max_length=64, blank=True, default='', db_index=True)
     pin_set_at = models.DateTimeField(null=True, blank=True)
+    pin_offline = models.CharField(max_length=64, blank=True, default='')
     must_change_password = models.BooleanField(default=False)
 
     def set_pin(self, raw_pin: str):
@@ -69,7 +88,12 @@ class CompanyEmployeeProfile(models.Model):
             raise ValueError('PIN muss 4-6 Ziffern enthalten')
         self.pin_hash = make_password(raw_pin)
         self.pin_lookup = pin_lookup_hash(self.company_id, raw_pin)
+        self.pin_offline = offline_pin_verifier(self.company_id, raw_pin)
         self.pin_set_at = timezone.now()
+
+    def clear_pin(self):
+        self.pin_hash = self.pin_lookup = self.pin_offline = ''
+        self.pin_set_at = None
 
     def check_pin(self, raw_pin: str) -> bool:
         if not self.pin_hash:
@@ -112,6 +136,8 @@ class TimeEntry(models.Model):
     clock_out = models.DateTimeField(null=True, blank=True)
     break_minutes = models.IntegerField(default=0)
     approved_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    # Recorded by mistake: kept for the record, ignored everywhere else.
+    is_void = models.BooleanField(default=False)
     status = models.CharField(max_length=20, choices=TIME_ENTRY_STATUS_CHOICES, default='PENDING', db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -166,6 +192,8 @@ class KioskDevice(models.Model):
     is_active = models.BooleanField(default=True)
     paired_at = models.DateTimeField(auto_now_add=True)
     last_seen_at = models.DateTimeField(null=True, blank=True)
+    # The shop's address as the server sees it; phones must come from the same network.
+    last_ip = models.GenericIPAddressField(null=True, blank=True)
 
     def __str__(self):
         return f'{self.name or self.device_token[:12]} ({self.company.name})'
@@ -189,3 +217,29 @@ class DevicePairingCode(models.Model):
 
     def __str__(self):
         return f'{self.code} ({self.company.name})'
+
+
+class KioskPunch(models.Model):
+    """One clock action recorded by the tablet, possibly while offline.
+
+    Kept even when it cannot be applied, so that no recorded time is lost.
+    """
+    ACTIONS = [('IN', 'Clock in'), ('OUT', 'Clock out')]
+    STATUSES = [('OK', 'Applied'), ('CONFLICT', 'Needs a manager')]
+
+    company = models.ForeignKey(Company, on_delete=models.CASCADE)
+    location = models.ForeignKey(Location, on_delete=models.CASCADE)
+    device = models.ForeignKey(KioskDevice, on_delete=models.CASCADE)
+    client_id = models.CharField(max_length=36)
+    employee = models.ForeignKey(CompanyEmployeeProfile, on_delete=models.SET_NULL, null=True, blank=True)
+    action = models.CharField(max_length=3, choices=ACTIONS)
+    punched_at = models.DateTimeField()
+    break_minutes = models.IntegerField(default=0)
+    received_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=10, choices=STATUSES)
+    message = models.CharField(max_length=255, blank=True, default='')
+    time_entry = models.ForeignKey(TimeEntry, on_delete=models.SET_NULL, null=True, blank=True)
+    resolved = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['device', 'client_id'], name='unique_punch_per_device')]

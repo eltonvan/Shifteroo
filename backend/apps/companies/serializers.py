@@ -104,9 +104,7 @@ class CompanyEmployeeProfileSerializer(TenantModelSerializer):
                 validate_pin_free(instance.company, pin, instance, self.membership)
                 instance.set_pin(pin)
             else:
-                instance.pin_hash = ''
-                instance.pin_lookup = ''
-                instance.pin_set_at = None
+                instance.clear_pin()
         return super().update(instance, validated_data)
 
 
@@ -182,7 +180,7 @@ class ShiftSerializer(TenantModelSerializer):
         extra_kwargs = {'break_minutes': {'min_value': 0}}
 
     def validate(self, data):
-        if not {'start_time', 'end_time', 'break_minutes'} & set(data):
+        if not {'start_time', 'end_time', 'break_minutes', 'employee'} & set(data):
             return data  # e.g. publishing
 
         start_time = self.merged(data, 'start_time')
@@ -216,11 +214,23 @@ class ShiftSerializer(TenantModelSerializer):
                 f"{tier1_min} Minuten Pause erforderlich (ArbZG SS4)"
             )
 
+        overlapping = Shift.objects.filter(
+            employee=self.merged(data, 'employee'), start_time__lt=end_time, end_time__gt=start_time)
+        if self.instance:
+            overlapping = overlapping.exclude(pk=self.instance.pk)
+        if overlapping.exists():
+            raise serializers.ValidationError("Die Schicht überschneidet sich mit einer anderen Schicht")
+
         return data
 
 
+class PublishSerializer(serializers.Serializer):
+    start = serializers.DateTimeField()
+    end = serializers.DateTimeField()
+
+
 # Changing any of these on a recorded entry is a correction.
-CORRECTABLE_FIELDS = ('clock_in', 'clock_out', 'break_minutes', 'shift')
+CORRECTABLE_FIELDS = ('clock_in', 'clock_out', 'break_minutes', 'shift', 'is_void')
 
 
 class TimeEntrySerializer(TenantModelSerializer):
@@ -233,7 +243,7 @@ class TimeEntrySerializer(TenantModelSerializer):
         model = TimeEntry
         fields = [
             'id', 'employee', 'employee_name', 'shift', 'clock_in', 'clock_out',
-            'break_minutes', 'approved_by', 'status', 'reason', 'created_at', 'updated_at',
+            'break_minutes', 'approved_by', 'status', 'is_void', 'reason', 'created_at', 'updated_at',
         ]
         read_only_fields = ('approved_by',)
         extra_kwargs = {'break_minutes': {'min_value': 0}}
@@ -261,6 +271,7 @@ class TimeEntrySerializer(TenantModelSerializer):
             last_entry = TimeEntry.objects.filter(
                 employee=employee,
                 clock_out__isnull=False,
+                is_void=False,
             ).order_by('-clock_out').first()
 
             if last_entry:
@@ -328,10 +339,14 @@ class KioskClockInputSerializer(serializers.Serializer):
     pin = serializers.CharField(max_length=6, min_length=4)
 
 
+class KioskClockOutInputSerializer(KioskClockInputSerializer):
+    break_minutes = serializers.IntegerField(required=False, default=0, min_value=0, max_value=600)
+
+
 class KioskClockResponseSerializer(serializers.ModelSerializer):
     class Meta:
         model = TimeEntry
-        fields = ['id', 'employee', 'clock_in', 'clock_out', 'status']
+        fields = ['id', 'employee', 'clock_in', 'clock_out', 'break_minutes', 'status']
 
 
 class DevicePairingCodeSerializer(TenantModelSerializer):

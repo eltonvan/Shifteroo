@@ -1,0 +1,23 @@
+FROM node:22.14-alpine AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+ARG VITE_GOOGLE_CLIENT_ID=""
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
+RUN npm run build
+
+FROM python:3.12.9-slim-bookworm
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
+    FRONTEND_DIST=/app/web SQLITE_PATH=/data/db.sqlite3
+WORKDIR /app/backend
+COPY backend/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+COPY backend/ ./
+COPY --from=web /web/dist /app/web
+RUN DJANGO_SECRET_KEY=build-only python manage.py collectstatic --noinput \
+    && useradd --uid 10001 --no-create-home app && mkdir /data && chown app /data
+USER app
+EXPOSE 8000
+# One process so the in-memory rate limits are shared; threads handle concurrency.
+CMD ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn timeclock_platform.wsgi --bind 0.0.0.0:8000 --workers 1 --threads 8 --access-logfile -"]

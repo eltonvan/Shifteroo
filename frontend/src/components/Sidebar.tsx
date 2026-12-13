@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { canSeeInMenu } from '../services/access'
 
 const collapsibleState = () => ({
   home: false,
@@ -38,7 +39,7 @@ const Sidebar = () => {
       icon: '🏠',
       items: [
         { path: '/dashboard', title: 'Manager View' },
-        { path: '/my-week', title: 'My Week' },
+        { path: '/my-week', title: 'Meine App' },
       ],
     },
     {
@@ -156,6 +157,13 @@ const Sidebar = () => {
     },
   ]
 
+  // Sub-entries either have a path or (settings groups) their first sub-item's path.
+  const entryPath = (entry: { path?: string; subItems?: { path: string }[] }) => entry.path ?? entry.subItems?.[0]?.path ?? ''
+  const role = user?.membership?.role
+  const visibleItems = sidebarItems
+    .map((item) => ('path' in item ? item : { ...item, items: item.items?.filter((sub) => canSeeInMenu(role, entryPath(sub))) }))
+    .filter((item) => ('path' in item ? canSeeInMenu(role, item.path!) : (item.items?.length ?? 0) > 0))
+
   const renderSubItem = (subItem: { path: string; title: string }) => (
     <Link
       key={subItem.path}
@@ -183,7 +191,7 @@ const Sidebar = () => {
 
       <nav className="flex-1 overflow-y-auto p-2">
         <ul className="space-y-1">
-          {sidebarItems.map((item) => (
+          {visibleItems.map((item) => (
             <li key={item.id}>
               {'path' in item ? (
                 <Link

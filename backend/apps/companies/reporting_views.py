@@ -14,6 +14,12 @@ from apps.companies.permissions import IsTenantMember, require_roles
 from apps.companies.tenant import get_current_company
 
 
+def paid_hours(entry):
+    """Time between clock-in and clock-out minus unpaid breaks."""
+    seconds = (entry.clock_out - entry.clock_in).total_seconds() - entry.break_minutes * 60
+    return Decimal(str(max(seconds, 0) / 3600))
+
+
 def _parse_period(request):
     period = request.query_params.get('period', 'this_month')
     start_str = request.query_params.get('start_date')
@@ -57,6 +63,7 @@ def compliance_violations(request):
     entries = scope_queryset(TimeEntry.objects.all(), get_membership(request)).filter(
         clock_in__date__gte=date_from,
         clock_in__date__lte=date_to,
+        is_void=False,
     ).select_related('employee__user').order_by('employee', 'clock_in')
 
     max_daily = STATUTORY_DEFAULTS['ARBZG_MAX_DAILY_HOURS']
@@ -168,11 +175,11 @@ def minijob_status(request):
             clock_in__date__gte=date_from,
             clock_in__date__lte=date_to,
             clock_out__isnull=False,
+            is_void=False,
         )
         hours = Decimal('0')
         for e in entries:
-            h = Decimal(str((e.clock_out - e.clock_in).total_seconds() / 3600))
-            hours += h
+            hours += paid_hours(e)
         gross = (hours * emp.hourly_wage).quantize(Decimal('0.01'))
         progress = float(gross / limit * 100) if limit > 0 else 0
 
@@ -212,6 +219,7 @@ def timesheet_export(request):
         clock_in__date__gte=date_from,
         clock_in__date__lte=date_to,
         clock_out__isnull=False,
+        is_void=False,
     ).select_related('employee__user').order_by('employee', 'clock_in')
 
     per_employee = {}
@@ -227,7 +235,7 @@ def timesheet_export(request):
                 'overtime_hours': Decimal('0'),
                 'entries': [],
             }
-        hours = Decimal(str((entry.clock_out - entry.clock_in).total_seconds() / 3600))
+        hours = paid_hours(entry)
         per_employee[eid]['total_hours'] += hours
         per_employee[eid]['total_break_minutes'] += entry.break_minutes
         per_employee[eid]['entries'].append({

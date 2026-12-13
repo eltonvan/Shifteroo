@@ -27,6 +27,7 @@ TENANT_PATHS = {
     'companies.auditlog': ('time_entry__employee__company', 'time_entry__employee__location'),
     'companies.devicepairingcode': ('company', 'location'),
     'companies.kioskdevice': ('company', 'location'),
+    'companies.kioskpunch': ('company', 'location'),
     'tasks.task': ('assigned_to__company', 'assigned_to__location'),
     'tasks.tasktemplate': ('company', None),
     'tasks.tasktemplateitem': ('template__company', None),

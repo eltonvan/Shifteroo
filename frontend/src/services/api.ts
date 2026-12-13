@@ -1,7 +1,8 @@
 import axios from 'axios'
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
+  // A built app is served by the backend itself; only the dev server is separate.
+  baseURL: import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8000/api' : '/api'),
 })
 
 api.interceptors.request.use((config) => {
@@ -17,7 +18,8 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token')
-      if (window.location.pathname !== '/login') {
+      // The shared tablet must stay on the time clock even if an old login expires.
+      if (!['/login', '/kiosk', '/app', '/tap'].includes(window.location.pathname)) {
         window.location.href = '/login'
       }
     }
@@ -27,6 +29,17 @@ api.interceptors.response.use(
 
 export function unwrapResults<T>(data: { results?: T[] } | T[]): T[] {
   return Array.isArray(data) ? data : (data.results ?? [])
+}
+
+/** Every row of a paginated endpoint, not only the first page. */
+export async function fetchAll<T>(url: string, params?: Record<string, string | number>): Promise<T[]> {
+  let res = await api.get(url, { params })
+  const rows = unwrapResults<T>(res.data)
+  while (res.data?.next) {
+    res = await api.get(res.data.next)
+    rows.push(...unwrapResults<T>(res.data))
+  }
+  return rows
 }
 
 // Turns a failed request into readable messages (DRF field errors or detail).

@@ -71,10 +71,11 @@ def google_login(request):
         )
 
     try:
+        from google.auth.transport import requests as google_requests
         from google.oauth2 import id_token as google_id_token
         idinfo = google_id_token.verify_oauth2_token(
             id_token,
-            google_id_token.requests.Request(),
+            google_requests.Request(),
             settings.GOOGLE_CLIENT_ID,
         )
     except ValueError:
@@ -90,14 +91,24 @@ def google_login(request):
         )
 
     email = idinfo.get('email')
-    if not email:
+    if not email or not idinfo.get('email_verified'):
         return Response(
-            {'detail': 'Keine E-Mail im Google-Konto gefunden.'},
+            {'detail': 'Keine bestätigte E-Mail im Google-Konto gefunden.'},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    user = User.objects.filter(email=email).first()
-    if not user:
+    user = User.objects.filter(email__iexact=email).first()
+    if user:
+        # Password sign-ups never prove they own the address, so do not hand
+        # such an account to whoever does. Invited staff are the exception.
+        profile = getattr(user, 'company_employeeprofile', None)
+        invited = profile is not None and profile.must_change_password
+        if not user.is_active or user.is_superuser or (user.has_usable_password() and not invited):
+            return Response(
+                {'detail': 'Zu dieser E-Mail gibt es ein Konto. Bitte mit Passwort anmelden.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+    else:
         username = email.split('@')[0]
         base = username
         n = 1

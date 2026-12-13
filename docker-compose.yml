@@ -1,0 +1,13 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    env_file: .env.production
+    volumes:
+      - data:/data
+    restart: unless-stopped
+
+volumes:
+  data:

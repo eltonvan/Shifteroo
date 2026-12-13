@@ -29,7 +29,7 @@ from .serializers import (
     ShiftSerializer, TimeEntrySerializer, TimeEntryCorrectionSerializer, AuditLogSerializer,
     DevicePairingCodeSerializer, KioskDeviceSerializer, CORRECTABLE_FIELDS,
     EmployeeInviteSerializer, EmployeeInviteResponseSerializer, CompanyOnboardingSerializer,
-    validate_pin_free,
+    validate_pin_free, PublishSerializer,
 )
 
 
@@ -216,9 +216,8 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
             profile.user.is_active = False
             profile.user.save(update_fields=['is_active'])
             Token.objects.filter(user=profile.user).delete()
-            profile.pin_hash = profile.pin_lookup = ''
-            profile.pin_set_at = None
-            profile.save(update_fields=['pin_hash', 'pin_lookup', 'pin_set_at', 'updated_at'])
+            profile.clear_pin()
+            profile.save(update_fields=['pin_hash', 'pin_lookup', 'pin_offline', 'pin_set_at', 'updated_at'])
         return Response(self.get_serializer(profile).data)
 
     @extend_schema(request=None, responses={200: CompanyEmployeeProfileSerializer})
@@ -234,8 +233,11 @@ class ShiftViewSet(TenantViewSetMixin, viewsets.ModelViewSet):
     queryset = Shift.objects.select_related('employee__user', 'location').order_by('start_time', 'id')
     serializer_class = ShiftSerializer
     own_path = 'employee'
-    role_policy = {**_crud(MANAGERS, MANAGERS), 'list': ALL_ROLES, 'retrieve': ALL_ROLES}
-    filterset_fields = ['status', 'employee', 'location', 'start_time', 'end_time']
+    role_policy = {**_crud(MANAGERS, MANAGERS), 'list': ALL_ROLES, 'retrieve': ALL_ROLES, 'publish': MANAGERS}
+    filterset_fields = {
+        'status': ['exact'], 'employee': ['exact'], 'location': ['exact'],
+        'start_time': ['exact', 'gte', 'lt'], 'end_time': ['exact', 'gte', 'lt'],
+    }
     search_fields = ['employee__user__first_name', 'employee__user__last_name']
     ordering_fields = ['start_time', 'end_time', 'status']
 
@@ -245,6 +247,19 @@ class ShiftViewSet(TenantViewSetMixin, viewsets.ModelViewSet):
 
     def scope_employee(self, queryset, membership):
         return queryset.filter(employee=membership.profile, status='PUBLISHED')
+
+    @extend_schema(request=PublishSerializer, responses={200: None})
+    @action(detail=False, methods=['post'])
+    def publish(self, request):
+        """Publish all drafts starting inside the window that the caller manages."""
+        window = PublishSerializer(data=request.data)
+        window.is_valid(raise_exception=True)
+        published = self.filter_queryset(self.get_queryset()).filter(
+            status='DRAFT',
+            start_time__gte=window.validated_data['start'],
+            start_time__lt=window.validated_data['end'],
+        ).update(status='PUBLISHED', updated_at=timezone.now())
+        return Response({'published': published})
 
     def destroy(self, request, *args, **kwargs):
         shift = self.get_object()
@@ -276,7 +291,10 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
         'list': ALL_ROLES, 'retrieve': ALL_ROLES, 'compliance': ALL_ROLES, 'summary': ALL_ROLES,
         'create': MANAGERS, 'update': MANAGERS, 'partial_update': MANAGERS,
     }
-    filterset_fields = ['status', 'employee', 'clock_in', 'clock_out']
+    filterset_fields = {
+        'status': ['exact'], 'employee': ['exact'], 'is_void': ['exact'],
+        'clock_in': ['exact', 'gte', 'lt'], 'clock_out': ['exact', 'gte', 'lt'],
+    }
     search_fields = ['employee__user__first_name', 'employee__user__last_name']
     ordering_fields = ['clock_in', 'clock_out', 'status']
 
@@ -348,7 +366,7 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
     )
     @action(detail=False, methods=['get'])
     def compliance(self, request):
-        qs = self.get_queryset().filter(clock_in__isnull=False)
+        qs = self.get_queryset().filter(clock_in__isnull=False, is_void=False)
         date_from = request.query_params.get('date_from')
         date_to = request.query_params.get('date_to')
         employee_id = request.query_params.get('employee_id')
@@ -431,7 +449,7 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
     )
     @action(detail=False, methods=['get'])
     def summary(self, request):
-        qs = self.get_queryset()
+        qs = self.get_queryset().filter(is_void=False)
         date_from = request.query_params.get('date_from')
         date_to = request.query_params.get('date_to')
 
@@ -487,7 +505,8 @@ class TimeEntryCorrectionViewSet(TenantViewSetMixin, viewsets.ReadOnlyModelViewS
     """Separate log of every manual change to recorded time."""
     queryset = TimeEntryCorrection.objects.select_related('time_entry__employee__user', 'corrected_by')
     serializer_class = TimeEntryCorrectionSerializer
-    role_policy = {'list': MANAGERS, 'retrieve': MANAGERS}
+    own_path = 'time_entry__employee'  # people may see changes to their own hours
+    role_policy = {'list': ALL_ROLES, 'retrieve': ALL_ROLES}
     filterset_fields = ['time_entry', 'time_entry__employee']
 
     @extend_schema(parameters=[_COMPANY_ID_PARAM])

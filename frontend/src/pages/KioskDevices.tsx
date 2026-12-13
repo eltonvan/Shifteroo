@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import NfcTags from '../components/NfcTags'
 import api, { unwrapResults, formatApiErrors } from '../services/api'
 
 interface KioskDevice {
@@ -87,6 +88,8 @@ export default function KioskDevices() {
           </tbody>
         </table>
       </div>
+
+      <NfcTags />
     </div>
   )
 }

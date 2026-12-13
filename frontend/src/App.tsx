@@ -4,6 +4,8 @@ import Sidebar from './components/Sidebar'
 import ProtectedRoute from './components/ProtectedRoute'
 import Landing from './pages/Landing'
 
+const MyApp = lazy(() => import('./pages/MyApp'))
+const Kiosk = lazy(() => import('./pages/Kiosk'))
 const Login = lazy(() => import('./pages/Login'))
 const Register = lazy(() => import('./pages/Register'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -32,7 +34,7 @@ function PageFallback() {
 
 function App() {
   const location = useLocation()
-  const isPublic = location.pathname === '/' || location.pathname === '/login' || location.pathname === '/register'
+  const isPublic = location.pathname === '/' || location.pathname === '/login' || location.pathname === '/register' || ['/kiosk', '/app', '/tap'].includes(location.pathname)
 
   const routes = (
     <Suspense fallback={<PageFallback />}>
@@ -40,6 +42,9 @@ function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/kiosk" element={<Kiosk />} />
+        <Route path="/app" element={<MyApp />} />
+        <Route path="/tap" element={<MyApp />} />
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/schedules" element={<ProtectedRoute><Schedule /></ProtectedRoute>} />
         <Route path="/schedule" element={<Navigate to="/schedules" replace />} />
@@ -48,7 +53,7 @@ function App() {
         <Route path="/locations" element={<ProtectedRoute><Locations /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/timesheets" element={<ProtectedRoute><Timesheets /></ProtectedRoute>} />
-        <Route path="/my-week" element={<ProtectedRoute><ComingSoon title="My Week" description="Persönliche Wochenübersicht in Vorbereitung." /></ProtectedRoute>} />
+        <Route path="/my-week" element={<Navigate to="/app" replace />} />
         <Route path="/roster" element={<ProtectedRoute><ComingSoon title="Roster List" description="Mitarbeiterliste in Vorbereitung." /></ProtectedRoute>} />
         <Route path="/wages" element={<ProtectedRoute><ComingSoon title="Wages" description="Lohn- und Gehaltsübersicht in Vorbereitung." /></ProtectedRoute>} />
         <Route path="/contracts" element={<ProtectedRoute><ComingSoon title="Contract Types" description="Vertragstypen in Vorbereitung." /></ProtectedRoute>} />

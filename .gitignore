@@ -55,6 +55,9 @@ backend/.mypy_cache/
 .env.local
 .env.*.local
 
+# Collected by the server build
+backend/staticfiles/
+
 # Database
 *.db
 *.sqlite3

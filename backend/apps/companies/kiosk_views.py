@@ -9,7 +9,7 @@ from drf_spectacular.utils import extend_schema, OpenApiParameter
 from .serializers import (
     KioskPairInputSerializer, KioskPairResponseSerializer,
     KioskIdentifyInputSerializer, KioskIdentifyResponseSerializer,
-    KioskClockInputSerializer, KioskClockResponseSerializer,
+    KioskClockInputSerializer, KioskClockOutInputSerializer, KioskClockResponseSerializer,
     KioskErrorSerializer,
 )
 from apps.tasks.models import TaskAssignment
@@ -82,7 +82,7 @@ class KioskIdentifyView(APIView):
 
         open_entry = TimeEntry.objects.filter(
             employee=employee,
-            clock_out__isnull=True,
+            clock_out__isnull=True, is_void=False,
         ).first()
 
         state = 'clocked_in' if open_entry else 'clocked_out'
@@ -96,8 +96,8 @@ class KioskIdentifyView(APIView):
         }).data)
 
 
-def _clock_employee(request):
-    serializer = KioskClockInputSerializer(data=request.data)
+def _clock_employee(request, serializer_class=KioskClockInputSerializer):
+    serializer = serializer_class(data=request.data)
     serializer.is_valid(raise_exception=True)
     company = request.user.company
     pin = serializer.validated_data['pin']
@@ -127,7 +127,7 @@ class KioskClockInView(APIView):
 
         open_entry = TimeEntry.objects.filter(
             employee=employee,
-            clock_out__isnull=True,
+            clock_out__isnull=True, is_void=False,
         ).first()
         if open_entry:
             return Response({'error': 'Mitarbeiter ist bereits eingestempelt'}, status=status.HTTP_400_BAD_REQUEST)
@@ -159,25 +159,30 @@ class KioskClockOutView(APIView):
     throttle_classes = [KioskClockThrottle]
 
     @extend_schema(
-        request=KioskClockInputSerializer,
+        request=KioskClockOutInputSerializer,
         responses={200: KioskClockResponseSerializer, 400: KioskErrorSerializer, 401: KioskErrorSerializer},
     )
     def post(self, request):
-        employee, _serializer, error = _clock_employee(request)
+        employee, serializer, error = _clock_employee(request, KioskClockOutInputSerializer)
         if error:
             return error
 
         try:
             entry = TimeEntry.objects.get(
                 employee=employee,
-                clock_out__isnull=True,
+                clock_out__isnull=True, is_void=False,
             )
         except TimeEntry.DoesNotExist:
             return Response({'error': 'Keine offene Buchung zum Ausstempeln'}, status=status.HTTP_400_BAD_REQUEST)
 
         now = timezone.now()
+        break_minutes = serializer.validated_data['break_minutes']
+        if break_minutes and break_minutes * 60 >= (now - entry.clock_in).total_seconds():
+            return Response({'error': 'Die Pause ist länger als die Arbeitszeit'}, status=status.HTTP_400_BAD_REQUEST)
+
         entry.clock_out = now
-        entry.save(update_fields=['clock_out'])
+        entry.break_minutes = break_minutes
+        entry.save(update_fields=['clock_out', 'break_minutes', 'updated_at'])
 
         AuditLog.objects.create(
             time_entry=entry,
@@ -185,6 +190,7 @@ class KioskClockOutView(APIView):
             action='UPDATE',
             payload={
                 'clock_out': str(now),
+                'break_minutes': break_minutes,
                 'source': 'kiosk',
                 'device_id': request.user.device.id,
             },

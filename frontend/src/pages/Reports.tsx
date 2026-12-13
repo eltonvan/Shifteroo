@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import api from '../services/api'
+import { useAuth } from '../contexts/AuthContext'
 
 type Period = 'this_week' | 'last_week' | 'this_month' | 'last_month' | 'custom'
 
@@ -44,6 +45,11 @@ export default function Reports() {
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [tab, setTab] = useState<'compliance' | 'minijob' | 'export'>('compliance')
+  const { user } = useAuth()
+  // Minijob and export endpoints are owner-only; supervisors see the compliance tab.
+  const tabs = user?.membership?.role === 'OWNER'
+    ? (['compliance', 'minijob', 'export'] as const)
+    : (['compliance'] as const)
 
   const params = period === 'custom' && startDate && endDate
     ? `start_date=${startDate}&end_date=${endDate}`
@@ -113,7 +119,7 @@ export default function Reports() {
       </div>
 
       <div className="flex gap-1 mb-6 border-b">
-        {(['compliance', 'minijob', 'export'] as const).map((t) => (
+        {tabs.map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === t ? 'border-accent text-accent' : 'border-transparent text-stone-500 hover:text-stone-700'}`}>
             {t === 'compliance' ? 'ArbZG-Compliance' : t === 'minijob' ? 'Minijob-Radar' : 'Lohnbuchhaltung & Export'}

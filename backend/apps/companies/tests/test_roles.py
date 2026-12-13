@@ -169,7 +169,7 @@ class TimeEntryRoleTests(RoleTestCase):
     def test_correction_log_scope(self):
         TimeEntryCorrection.objects.create(time_entry=self.entry_emp2, reason='r', changes={})
         self.assertEqual(self.ids(self.as_sup.get('/api/time-corrections/')), set())
-        self.status(403, self.as_emp, 'get', '/api/time-corrections/')
+        self.assertEqual(self.ids(self.as_emp.get('/api/time-corrections/')), set())
         self.status(405, self.as_owner, 'post', '/api/time-corrections/', {})
 
     def test_partial_update_cannot_bypass_daily_limit(self):

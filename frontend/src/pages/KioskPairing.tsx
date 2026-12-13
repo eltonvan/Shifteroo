@@ -59,6 +59,11 @@ export default function KioskPairing() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-stone-800 mb-6">Kopplungscodes</h1>
+      <p className="text-sm text-stone-600 -mt-4 mb-6">
+        Die Stempeluhr öffnen Sie auf dem Tablet unter{' '}
+        <a href="/kiosk" target="_blank" rel="noreferrer" className="text-accent underline">{window.location.origin}/kiosk</a>
+        {' '}und geben dort den Code ein. Auf dem Tablet sollte niemand angemeldet bleiben.
+      </p>
 
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <h2 className="text-lg font-bold mb-4">Neuen Code generieren</h2>

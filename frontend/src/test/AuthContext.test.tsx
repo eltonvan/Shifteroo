@@ -36,6 +36,8 @@ describe('AuthContext', () => {
     const mockPost = vi.spyOn(api.default, 'post').mockResolvedValueOnce(
       { data: { token: fakeToken, user: fakeUser } }
     )
+    // Stub /auth/user/ so the test does not depend on a backend answering on localhost.
+    const mockGet = vi.spyOn(api.default, 'get').mockRejectedValueOnce(new Error('offline'))
 
     const { result } = renderHook(() => useAuth(), { wrapper: Wrapper })
 
@@ -45,9 +47,12 @@ describe('AuthContext', () => {
 
     expect(result.current.token).toBe(fakeToken)
     expect(result.current.user?.username).toBe('testuser')
+    // Failed /auth/user/ leaves membership unknown (undefined), not null.
+    expect(result.current.user?.membership).toBeUndefined()
     expect(localStorage.getItem('token')).toBe(fakeToken)
 
     mockPost.mockRestore()
+    mockGet.mockRestore()
   })
 
   it('login failure throws error', async () => {

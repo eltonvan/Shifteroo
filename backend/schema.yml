@@ -761,6 +761,101 @@ paths:
               schema:
                 $ref: '#/components/schemas/KioskDevice'
           description: ''
+  /api/kiosk-punches/:
+    get:
+      operationId: kiosk_punches_list
+      description: Punches that could not be applied wait here for a manager.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Feld, das zum Sortieren der Ergebnisse verwendet werden soll.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      - in: query
+        name: resolved
+        schema:
+          type: boolean
+      - name: search
+        required: false
+        in: query
+        description: Ein Suchbegriff.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - CONFLICT
+          - OK
+        description: |-
+          * `OK` - Applied
+          * `CONFLICT` - Needs a manager
+      tags:
+      - kiosk-punches
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedKioskPunchList'
+          description: ''
+  /api/kiosk-punches/{id}/:
+    get:
+      operationId: kiosk_punches_retrieve
+      description: Punches that could not be applied wait here for a manager.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der kiosk punch identifiziert.
+        required: true
+      tags:
+      - kiosk-punches
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KioskPunch'
+          description: ''
+  /api/kiosk-punches/{id}/resolve/:
+    post:
+      operationId: kiosk_punches_resolve_create
+      description: Punches that could not be applied wait here for a manager.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der kiosk punch identifiziert.
+        required: true
+      tags:
+      - kiosk-punches
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KioskPunch'
+          description: ''
   /api/kiosk/clock-in/:
     post:
       operationId: kiosk_clock_in_create
@@ -808,13 +903,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/KioskClockInputRequest'
+              $ref: '#/components/schemas/KioskClockOutInputRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/KioskClockInputRequest'
+              $ref: '#/components/schemas/KioskClockOutInputRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/KioskClockInputRequest'
+              $ref: '#/components/schemas/KioskClockOutInputRequest'
         required: true
       security:
       - DeviceToken: []
@@ -907,6 +1002,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/KioskError'
           description: ''
+  /api/kiosk/roster/:
+    get:
+      operationId: kiosk_roster_retrieve
+      description: What the tablet keeps so it can work without a connection.
+      tags:
+      - kiosk
+      security:
+      - DeviceToken: []
+      responses:
+        '200':
+          description: No response body
+  /api/kiosk/sync/:
+    post:
+      operationId: kiosk_sync_create
+      tags:
+      - kiosk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SyncRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SyncRequest'
+        required: true
+      security:
+      - DeviceToken: []
+      responses:
+        '200':
+          description: No response body
   /api/kiosk/tasks/:
     get:
       operationId: kiosk_tasks_list
@@ -1018,6 +1146,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/Location'
           description: ''
+  /api/locations/{location_id}/tap-tag/:
+    get:
+      operationId: locations_tap_tag_retrieve
+      description: The address to write onto a location's NFC tag.
+      parameters:
+      - in: path
+        name: location_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
   /api/locations/{id}/:
     get:
       operationId: locations_retrieve
@@ -1145,6 +1291,19 @@ paths:
       - cookieAuth: []
       responses:
         '204':
+          description: No response body
+  /api/me/overview/:
+    get:
+      operationId: me_overview_retrieve
+      description: The signed-in person's own shifts, hours and figures, for the phone
+        app.
+      tags:
+      - me
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
           description: No response body
   /api/onboarding/company/:
     post:
@@ -1399,6 +1558,16 @@ paths:
           type: string
           format: date-time
       - in: query
+        name: end_time__gte
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: end_time__lt
+        schema:
+          type: string
+          format: date-time
+      - in: query
         name: location
         schema:
           type: integer
@@ -1422,6 +1591,16 @@ paths:
           type: string
       - in: query
         name: start_time
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: start_time__gte
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: start_time__lt
         schema:
           type: string
           format: date-time
@@ -1606,6 +1785,67 @@ paths:
       - cookieAuth: []
       responses:
         '204':
+          description: No response body
+  /api/shifts/publish/:
+    post:
+      operationId: shifts_publish_create
+      description: Publish all drafts starting inside the window that the caller manages.
+      tags:
+      - shifts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/tap/:
+    get:
+      operationId: tap_retrieve
+      description: Clock in or out with a personal phone after tapping the shop's
+        NFC tag.
+      tags:
+      - tap
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: tap_create
+      description: Clock in or out with a personal phone after tapping the shop's
+        NFC tag.
+      tags:
+      - tap
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TapRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TapRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TapRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
           description: No response body
   /api/task-assignment-items/:
     get:
@@ -2903,7 +3143,27 @@ paths:
           type: string
           format: date-time
       - in: query
+        name: clock_in__gte
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: clock_in__lt
+        schema:
+          type: string
+          format: date-time
+      - in: query
         name: clock_out
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: clock_out__gte
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: clock_out__lt
         schema:
           type: string
           format: date-time
@@ -2916,6 +3176,10 @@ paths:
         name: employee
         schema:
           type: integer
+      - in: query
+        name: is_void
+        schema:
+          type: boolean
       - name: ordering
         required: false
         in: query
@@ -3365,16 +3629,14 @@ paths:
           description: No response body
 components:
   schemas:
-    ActionEnum:
+    ActionAb4Enum:
       enum:
-      - CREATE
-      - UPDATE
-      - DELETE
+      - IN
+      - OUT
       type: string
       description: |-
-        * `CREATE` - Create
-        * `UPDATE` - Update
-        * `DELETE` - Delete
+        * `IN` - IN
+        * `OUT` - OUT
     AuditLog:
       type: object
       properties:
@@ -3397,7 +3659,7 @@ components:
           readOnly: true
         action:
           allOf:
-          - $ref: '#/components/schemas/ActionEnum'
+          - $ref: '#/components/schemas/AuditLogActionEnum'
           readOnly: true
         payload:
           readOnly: true
@@ -3414,6 +3676,16 @@ components:
       - time_entry
       - time_entry_id
       - timestamp
+    AuditLogActionEnum:
+      enum:
+      - CREATE
+      - UPDATE
+      - DELETE
+      type: string
+      description: |-
+        * `CREATE` - Create
+        * `UPDATE` - Update
+        * `DELETE` - Delete
     AuthTokenResponse:
       type: object
       properties:
@@ -3841,6 +4113,23 @@ components:
       required:
       - employee_id
       - pin
+    KioskClockOutInputRequest:
+      type: object
+      properties:
+        employee_id:
+          type: integer
+        pin:
+          type: string
+          minLength: 4
+          maxLength: 6
+        break_minutes:
+          type: integer
+          maximum: 600
+          minimum: 0
+          default: 0
+      required:
+      - employee_id
+      - pin
     KioskClockResponse:
       type: object
       properties:
@@ -3856,6 +4145,11 @@ components:
           type: string
           format: date-time
           nullable: true
+        break_minutes:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
         status:
           $ref: '#/components/schemas/TimeEntryStatusEnum'
       required:
@@ -3974,6 +4268,70 @@ components:
       - device_token
       - location_id
       - location_name
+    KioskPunch:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        employee:
+          type: integer
+          readOnly: true
+          nullable: true
+        employee_name:
+          type: string
+          readOnly: true
+        location_name:
+          type: string
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/KioskPunchActionEnum'
+          readOnly: true
+        punched_at:
+          type: string
+          format: date-time
+          readOnly: true
+        break_minutes:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/KioskPunchStatusEnum'
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        resolved:
+          type: boolean
+          readOnly: true
+      required:
+      - action
+      - break_minutes
+      - employee
+      - employee_name
+      - id
+      - location_name
+      - message
+      - punched_at
+      - resolved
+      - status
+    KioskPunchActionEnum:
+      enum:
+      - IN
+      - OUT
+      type: string
+      description: |-
+        * `IN` - Clock in
+        * `OUT` - Clock out
+    KioskPunchStatusEnum:
+      enum:
+      - OK
+      - CONFLICT
+      type: string
+      description: |-
+        * `OK` - Applied
+        * `CONFLICT` - Needs a manager
     Location:
       type: object
       properties:
@@ -4208,6 +4566,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/KioskDevice'
+    PaginatedKioskPunchList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/KioskPunch'
     PaginatedLocationList:
       type: object
       required:
@@ -4655,6 +5036,8 @@ components:
           format: int64
         status:
           $ref: '#/components/schemas/TimeEntryStatusEnum'
+        is_void:
+          type: boolean
         reason:
           type: string
           writeOnly: true
@@ -4670,6 +5053,42 @@ components:
           format: date
         status:
           $ref: '#/components/schemas/TimesheetEntryStatusEnum'
+    PublishRequest:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+      required:
+      - end
+      - start
+    PunchRequest:
+      type: object
+      properties:
+        client_id:
+          type: string
+          minLength: 1
+          maxLength: 36
+        employee_id:
+          type: integer
+        action:
+          $ref: '#/components/schemas/ActionAb4Enum'
+        at:
+          type: string
+          format: date-time
+        break_minutes:
+          type: integer
+          maximum: 600
+          minimum: 0
+          default: 0
+      required:
+      - action
+      - at
+      - client_id
+      - employee_id
     Register:
       type: object
       properties:
@@ -4827,6 +5246,36 @@ components:
       description: |-
         * `DRAFT` - Draft
         * `PUBLISHED` - Published
+    SyncRequest:
+      type: object
+      properties:
+        sent_at:
+          type: string
+          format: date-time
+        punches:
+          type: array
+          items:
+            $ref: '#/components/schemas/PunchRequest'
+      required:
+      - punches
+      - sent_at
+    TapRequest:
+      type: object
+      properties:
+        tag:
+          type: string
+          minLength: 1
+          maxLength: 32
+        action:
+          $ref: '#/components/schemas/ActionAb4Enum'
+        break_minutes:
+          type: integer
+          maximum: 600
+          minimum: 0
+          default: 0
+      required:
+      - action
+      - tag
     Task:
       type: object
       properties:
@@ -5170,6 +5619,8 @@ components:
           nullable: true
         status:
           $ref: '#/components/schemas/TimeEntryStatusEnum'
+        is_void:
+          type: boolean
         created_at:
           type: string
           format: date-time
@@ -5245,6 +5696,8 @@ components:
           format: int64
         status:
           $ref: '#/components/schemas/TimeEntryStatusEnum'
+        is_void:
+          type: boolean
         reason:
           type: string
           writeOnly: true

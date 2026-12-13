@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 import os
 from pathlib import Path
+from corsheaders.defaults import default_headers
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -58,7 +59,9 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'apps.companies.middleware.ClientIPMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -79,6 +82,8 @@ CSRF_TRUSTED_ORIGINS = os.environ.get(
 ).split(',')
 
 CORS_ALLOW_CREDENTIALS = True
+# The browser time clock (/kiosk) authenticates with its own header.
+CORS_ALLOW_HEADERS = (*default_headers, 'x-device-token')
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
@@ -152,7 +157,7 @@ WSGI_APPLICATION = 'timeclock_platform.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': os.environ.get('SQLITE_PATH') or BASE_DIR / 'db.sqlite3',
     }
 }
 
@@ -183,17 +188,33 @@ USE_TZ = True
 
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# The built web app, served by Django itself (there is no separate web server).
+FRONTEND_DIST = Path(os.environ.get('FRONTEND_DIST') or BASE_DIR.parent / 'frontend' / 'dist')
+if FRONTEND_DIST.is_dir():
+    WHITENOISE_ROOT = FRONTEND_DIST
+    WHITENOISE_INDEX_FILE = True
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Set both when running behind a proxy that terminates TLS, e.g. Cloudflare Tunnel.
+if os.environ.get('BEHIND_PROXY') == 'true':
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+CLIENT_IP_HEADER = os.environ.get('CLIENT_IP_HEADER', '')  # e.g. HTTP_CF_CONNECTING_IP
+if CLIENT_IP_HEADER:
+    # Rate limits must use the restored address, not a client-supplied X-Forwarded-For.
+    REST_FRAMEWORK['NUM_PROXIES'] = 0
+
 if not DEBUG:
-    SECURE_SSL_REDIRECT = True
+    # Off by default: a proxy that terminates TLS would loop on a redirect.
+    SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT') == 'true'
     SECURE_HSTS_SECONDS = 31536000
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_BROWSER_XSS_FILTER = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = 'DENY'
+    SPECTACULAR_SETTINGS['SERVE_PERMISSIONS'] = ['rest_framework.permissions.IsAdminUser']
 
 
 LOGGING = {

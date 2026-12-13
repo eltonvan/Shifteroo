@@ -15,7 +15,8 @@ interface User {
   email: string
   first_name: string
   last_name: string
-  membership: Membership | null
+  // undefined = not loaded yet (unknown), null = no company yet (setup needed)
+  membership?: Membership | null
 }
 
 interface AuthContextType {
@@ -54,7 +55,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (token) {
       api.get('/auth/user/')
         .then((res) => setUser(res.data))
-        .catch(() => { localStorage.removeItem('token'); setToken(null) })
+        // Without a connection the login is still good: keep it.
+        .catch((err) => { if (err?.message !== 'Network Error') { localStorage.removeItem('token'); setToken(null) } })
         .finally(() => setIsLoading(false))
     } else {
       setIsLoading(false)
@@ -63,11 +65,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // Sets the session from an auth response, then loads /auth/user/ so membership is populated.
-  // If that request fails, keep the user from the auth response (membership stays null).
+  // If that request fails, keep the user from the auth response (membership stays unknown/undefined).
   const startSession = async (newToken: string, authUser: Omit<User, 'membership'> & { membership?: Membership | null }) => {
     localStorage.setItem('token', newToken)
     setToken(newToken)
-    setUser({ ...authUser, membership: authUser.membership ?? null })
+    setUser({ ...authUser, membership: authUser.membership })
     await refreshUser().catch(() => {})
   }
 

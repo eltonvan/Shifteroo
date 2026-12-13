@@ -1,6 +1,7 @@
 import hashlib
 import random
 from datetime import datetime, time, timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -13,6 +14,7 @@ from apps.companies.models import (
     Shift, TimeEntry, TimeEntryCorrection,
 )
 from apps.subscriptions.models import Subscription
+from config.compliance import STATUTORY_DEFAULTS
 from apps.tasks.models import (
     Task, TaskAssignment, TaskAssignmentItem, TaskTemplate, TaskTemplateItem,
 )
@@ -30,7 +32,7 @@ SLOTS = [
 ]
 
 # Minijob with a fixed schedule (Mon, Wed, Fri, Sat, 5h50 each, no break needed under 6h).
-# Gives ~EUR 531 gross for the current month against the EUR 603 statutory limit (88%), i.e. over the 85% warning.
+# Gives ~EUR 596 gross for the current month against the EUR 633 statutory limit (94%), i.e. over the 85% warning.
 FIXED_SCHEDULE = {
     'alpha_tomek': {weekday: (time(10, 0), time(15, 50)) for weekday in (0, 2, 4, 5)},
 }
@@ -181,6 +183,8 @@ class Command(BaseCommand):
         def add_employee(company, location, username, email, first_name, last_name,
                          role, contract_type, max_hours, hourly_wage, minijob_cap, label, employee_list,
                          must_change_password=False):
+            # Never seed below the statutory minimum wage (MiLoG).
+            hourly_wage = max(Decimal(str(hourly_wage)), STATUTORY_DEFAULTS['MINIMUM_WAGE_HOURLY_EUR'])
             user, created = User.objects.get_or_create(
                 username=username,
                 defaults={'email': email, 'first_name': first_name, 'last_name': last_name},
@@ -201,6 +205,10 @@ class Command(BaseCommand):
                 },
             )
             pin = PINS[username]
+            # Re-runs also raise demo employees seeded with a wage below the minimum.
+            if not created and profile.hourly_wage < hourly_wage:
+                profile.hourly_wage = hourly_wage
+                profile.save(update_fields=['hourly_wage'])
             if not profile.pin_hash or created:
                 profile.set_pin(pin)
                 profile.save()
@@ -216,7 +224,7 @@ class Command(BaseCommand):
         add_employee(company_a, loc_a1, 'alpha_chef', 'felix@cafe-kreuzberg.de',
                      'Felix', 'Bauer', 'EMPLOYEE', 'FULL_TIME', 40, 18, 0, 'Chef A', employees_a)
         add_employee(company_a, loc_a1, 'alpha_service', 'nina@cafe-kreuzberg.de',
-                     'Nina', 'Hoffmann', 'EMPLOYEE', 'MINIJOB', 11, 13, 538, 'Service A', employees_a)
+                     'Nina', 'Hoffmann', 'EMPLOYEE', 'MINIJOB', 11, 14.60, 633, 'Service A', employees_a)
         add_employee(company_a, loc_a1, 'alpha_supervisor', 'julia.krause@cafe-kreuzberg.de',
                      'Julia', 'Krause', 'SUPERVISOR', 'FULL_TIME', 40, 22, 0, 'Supervisor A', employees_a)
 
@@ -227,7 +235,7 @@ class Command(BaseCommand):
         add_employee(company_a, loc_a2, 'alpha_mia', 'mia.lindner@cafe-kreuzberg.de',
                      'Mia', 'Lindner', 'EMPLOYEE', 'FULL_TIME', 40, 16, 0, 'Mia A', employees_a)
         add_employee(company_a, loc_a2, 'alpha_tomek', 'tomasz.nowak@cafe-kreuzberg.de',
-                     'Tomasz', 'Nowak', 'EMPLOYEE', 'MINIJOB', 25, 13, 538, 'Minijob A', employees_a)
+                     'Tomasz', 'Nowak', 'EMPLOYEE', 'MINIJOB', 25, 14.60, 633, 'Minijob A', employees_a)
 
         # Bistro Mitte
         add_employee(company_b, loc_b, 'beta_admin', 'admin@bistro-mitte.de',

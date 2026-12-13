@@ -77,7 +77,7 @@ const FAQS = [
   },
   {
     q: 'Wie funktioniert die Übergabe an mein Steuerbüro oder DATEV?',
-    a: 'Mit einem Klick. Alle genehmigten Stunden, Abwesenheiten (Urlaub, Krankheit) und relevanten Zuschläge (Nacht, Sonn- und Feiertag) werden automatisch aufbereitet. Du exportierst eine standardisierte Datei im DATEV LODAS- oder Lohn-und-Gehalt-Format, die Deine Kanzlei direkt ohne manuelle Nacharbeit einlesen kann. Zusätzlich führen wir eine Minijob-Warnliste für die 603-€-Grenze.',
+    a: 'Mit einem Klick. Alle genehmigten Stunden, Abwesenheiten (Urlaub, Krankheit) und relevanten Zuschläge (Nacht, Sonn- und Feiertag) werden automatisch aufbereitet. Du exportierst eine standardisierte Datei im DATEV LODAS- oder Lohn-und-Gehalt-Format, die Deine Kanzlei direkt ohne manuelle Nacharbeit einlesen kann. Zusätzlich führen wir eine Minijob-Warnliste für die 633-€-Grenze.',
   },
   {
     q: 'Gibt es einen kostenlosen Tarif für kleine Teams?',

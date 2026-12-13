@@ -260,7 +260,7 @@ class WageValidationTests(TestCase):
             'company': self.company.id,
             'location': self.location.id,
             'contract_type': 'FULL_TIME',
-            'hourly_wage': 12.82,
+            'hourly_wage': 14.60,
             'max_hours_per_week': 40.0,
         })
         self.assertTrue(serializer.is_valid())
