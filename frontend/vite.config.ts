@@ -2,12 +2,16 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+// `--mode app` builds what goes inside the Android app: no service worker, since
+// the files are already on the phone.
+export default defineConfig(({ mode }) => ({
+  build: { outDir: mode === 'app' ? 'dist-app' : 'dist' },
   plugins: [
     react(),
     // Keeps the app's own files on the device so the tablet can start without a
     // connection. API responses are never cached here.
     VitePWA({
+      disable: mode === 'app',
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       // These belong to the server, not to the app's own pages.
@@ -31,4 +35,4 @@ export default defineConfig({
     setupFiles: './src/test/setup.ts',
     css: true,
   },
-})
+}))

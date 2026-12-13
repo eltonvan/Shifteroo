@@ -1,5 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import api, { unwrapResults } from '../services/api'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
+import { dayKey } from '../utils/dates'
+import api, { fetchAll, unwrapResults } from '../services/api'
 
 interface TimeEntry {
   id: number
@@ -33,10 +36,8 @@ const fetchEntries = async (): Promise<TimeEntry[]> => {
   return unwrapResults<TimeEntry>(res.data)
 }
 
-const fetchShifts = async (): Promise<Shift[]> => {
-  const res = await api.get('/shifts/')
-  return unwrapResults<Shift>(res.data)
-}
+const fetchShifts = (): Promise<Shift[]> =>
+  fetchAll<Shift>('/shifts/', { start_time__gte: todayStart, start_time__lt: todayEnd })
 
 const fetchAuditLogs = async (): Promise<AuditLog[]> => {
   const res = await api.get('/auditlogs/')
@@ -57,17 +58,22 @@ const dateStr = today.toLocaleDateString('de-DE', { weekday: 'short', day: 'nume
 const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).toISOString()
 const todayEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1).toISOString()
 
+// The entry's own week, so it is on screen when the timesheet opens.
+const reviewLink = (clockIn: string) => `/timesheets?open=1&from=${dayKey(new Date(clockIn))}`
+
 export default function Dashboard() {
   const { data: entries = [] } = useQuery({ queryKey: ['timeentries'], queryFn: fetchEntries })
-  const { data: shifts = [] } = useQuery({ queryKey: ['shifts'], queryFn: fetchShifts })
+  const { data: shifts = [] } = useQuery({ queryKey: ['shifts', 'today'], queryFn: fetchShifts })
   const { data: logs = [] } = useQuery({ queryKey: ['auditlogs'], queryFn: fetchAuditLogs })
 
-  const todayEntries = entries.filter(
-    (e) => e.clock_in >= todayStart && e.clock_in < todayEnd,
-  )
+  const role = useAuth().user?.membership?.role
+  const canManage = role === 'OWNER' || role === 'SUPERVISOR'
 
-  const upcomingShifts = shifts.filter((s) => s.start_time >= todayStart && s.start_time < todayEnd)
-  const completedShifts = shifts.filter((s) => s.end_time < todayStart)
+  // Compare instants: the server's timestamps carry a Berlin offset, ours are UTC.
+  const isToday = (iso: string) => Date.parse(iso) >= Date.parse(todayStart) && Date.parse(iso) < Date.parse(todayEnd)
+  const todayEntries = entries.filter((e) => isToday(e.clock_in))
+  const upcomingShifts = shifts.filter((s) => Date.parse(s.end_time) >= Date.now())
+  const completedShifts = shifts.filter((s) => Date.parse(s.end_time) < Date.now())
   const flagged = entries.filter((e) => e.status === 'FLAGGED')
   const needsReview = entries.filter((e) => e.status === 'PENDING')
 
@@ -117,20 +123,15 @@ export default function Dashboard() {
               Completed ({completedShifts.length})
             </span>
           </div>
-          <select className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none">
-            <option>Agenda View</option>
-            <option>Week View</option>
-            <option>Day View</option>
-          </select>
         </div>
 
         <div className="flex gap-3 mt-4">
-          <button className="px-5 py-2.5 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink transition-colors">
-            Build a Schedule
-          </button>
-          <button className="px-5 py-2.5 border border-stone-300 text-stone-700 rounded-lg text-sm font-medium hover:bg-stone-50 transition-colors">
+          <Link to="/schedules" className="px-5 py-2.5 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink transition-colors">
+            {canManage ? 'Build a Schedule' : 'My Schedule'}
+          </Link>
+          <Link to={canManage ? '/kiosk/pairing' : '/app'} className="px-5 py-2.5 border border-stone-300 text-stone-700 rounded-lg text-sm font-medium hover:bg-stone-50 transition-colors">
             Start Tracking Time
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -138,11 +139,11 @@ export default function Dashboard() {
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-lg font-bold mb-4">Today's Shifts</h2>
-            {upcomingShifts.length === 0 ? (
+            {shifts.length === 0 ? (
               <p className="text-stone-400 text-sm">No shifts scheduled for today.</p>
             ) : (
               <div className="space-y-1">
-                {upcomingShifts.map((shift) => (
+                {shifts.map((shift) => (
                   <div key={shift.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-stone-50 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="bg-stone-100 rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold text-stone-600">
@@ -201,26 +202,26 @@ export default function Dashboard() {
             ) : (
               <div className="space-y-2">
                 {flagged.slice(0, 5).map((entry) => (
-                  <div key={entry.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-stone-50 transition-colors">
+                  <Link key={entry.id} to={reviewLink(entry.clock_in)} className="flex items-start gap-3 p-2 rounded-lg hover:bg-stone-50 transition-colors">
                     <div className="bg-red-100 text-red-700 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 shrink-0">!</div>
                     <div>
                       <p className="font-medium text-sm text-stone-800">{nameStr(entry)}</p>
                       <p className="text-xs text-stone-400">Flagged entry</p>
                     </div>
-                  </div>
+                  </Link>
                 ))}
                 {needsReview.slice(0, 5).map((entry) => (
-                  <div key={entry.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-stone-50 transition-colors">
+                  <Link key={entry.id} to={reviewLink(entry.clock_in)} className="flex items-start gap-3 p-2 rounded-lg hover:bg-stone-50 transition-colors">
                     <div className="bg-yellow-100 text-yellow-700 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 shrink-0">?</div>
                     <div>
                       <p className="font-medium text-sm text-stone-800">{nameStr(entry)}</p>
                       <p className="text-xs text-stone-400">Pending approval</p>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}
-            <button className="mt-3 text-accent text-sm font-medium hover:text-accent transition-colors">View All</button>
+            <Link to="/timesheets?open=1" className="mt-3 inline-block text-accent text-sm font-medium hover:underline">View All</Link>
           </div>
 
           <div className="bg-white rounded-lg shadow p-6">

@@ -32,3 +32,12 @@ class WebAppAddressTests(SimpleTestCase):
                     self.assertEqual(response.status_code, 200, url)
                     self.assertIn(b'root', b''.join(response.streaming_content))
                 self.assertEqual(self.client.get('/api/nothing').status_code, 404)
+
+
+class AndroidAppTests(SimpleTestCase):
+    def test_the_installed_app_may_call_the_api(self):
+        response = self.client.options(
+            '/api/auth/login/', HTTP_ORIGIN='https://localhost',
+            HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST',
+        )
+        self.assertEqual(response['access-control-allow-origin'], 'https://localhost')

@@ -106,6 +106,17 @@ paths:
           description: ''
         '400':
           description: No response body
+  /api/auth/config/:
+    get:
+      operationId: auth_config_retrieve
+      description: Settings the sign-up form needs before anyone is signed in.
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
   /api/auth/force-change-password/:
     post:
       operationId: auth_force_change_password_create

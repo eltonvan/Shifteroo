@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api, { fetchAll, formatApiErrors } from '../services/api'
 import UnmatchedPunches from '../components/UnmatchedPunches'
@@ -74,9 +75,12 @@ export default function Timesheets() {
   const canManage = role === 'OWNER' || role === 'SUPERVISOR'
 
   const [tab, setTab] = useState<'entries' | 'corrections'>('entries')
-  const [dateFrom, setDateFrom] = useState(() => dayKey(addDays(new Date(), -6)))
+  const [params] = useSearchParams()
+  // Arriving from the dashboard's review list: unapproved entries, far enough back to include them.
+  const reviewing = params.get('open') === '1'
+  const [dateFrom, setDateFrom] = useState(() => params.get('from') || dayKey(addDays(new Date(), reviewing ? -90 : -6)))
   const [dateTo, setDateTo] = useState(() => dayKey(new Date()))
-  const [onlyOpen, setOnlyOpen] = useState(false)
+  const [onlyOpen, setOnlyOpen] = useState(reviewing)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [error, setError] = useState('')
   const [editorError, setEditorError] = useState('')

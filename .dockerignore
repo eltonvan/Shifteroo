@@ -7,3 +7,4 @@
 **/*.sqlite3
 backend/staticfiles
 mobile
+frontend/android

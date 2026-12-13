@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import SocialLogin from '../components/SocialLogin'
-import Captcha from '../components/Captcha'
 
 export default function Login() {
   const [username, setUsername] = useState('')
@@ -42,7 +41,6 @@ export default function Login() {
             <input id="login-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
               className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none transition-colors" required />
           </div>
-          <Captcha />
           <button type="submit"
             className="w-full py-3 bg-accent text-white border border-accent hover:bg-ink rounded-full font-bold transition-all hover:scale-[1.02]">
             Anmelden

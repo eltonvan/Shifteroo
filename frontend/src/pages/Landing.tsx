@@ -101,6 +101,7 @@ export default function Landing() {
     first_name: '', last_name: '', email: '', username: '',
     password: '', password_confirm: '',
   })
+  const [captcha, setCaptcha] = useState('')
   const [regError, setRegError] = useState('')
 
   async function handleLogin(e: React.FormEvent) {
@@ -122,7 +123,7 @@ export default function Landing() {
     setLoading(true)
     setRegError('')
     try {
-      await register(regData)
+      await register({ ...regData, turnstile_token: captcha })
       navigate('/dashboard')
     } catch (err: any) {
       setRegError(
@@ -477,7 +478,6 @@ export default function Landing() {
                   />
                 </div>
                 {loginError && <p className="text-red-500 text-sm">{loginError}</p>}
-                <Captcha />
                 <button
                   type="submit"
                   disabled={loading}
@@ -553,7 +553,7 @@ export default function Landing() {
                   </div>
                 </div>
                 {regError && <p className="text-red-500 text-sm">{regError}</p>}
-                <Captcha />
+                <Captcha onToken={setCaptcha} />
                 <button
                   type="submit"
                   disabled={loading}

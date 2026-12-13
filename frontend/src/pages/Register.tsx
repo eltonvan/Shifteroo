@@ -10,6 +10,7 @@ export default function Register() {
     password: '', password_confirm: '',
   })
   const [error, setError] = useState('')
+  const [captcha, setCaptcha] = useState('')
   const { register } = useAuth()
   const navigate = useNavigate()
 
@@ -25,7 +26,7 @@ export default function Register() {
       return
     }
     try {
-      await register(form)
+      await register({ ...form, turnstile_token: captcha })
       navigate('/dashboard')
     } catch (err: any) {
       const msg = err.response?.data
@@ -75,7 +76,7 @@ export default function Register() {
             <input id="reg-password-confirm" type="password" name="password_confirm" value={form.password_confirm} onChange={handleChange}
               className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none transition-colors" required />
           </div>
-          <Captcha />
+          <Captcha onToken={setCaptcha} />
           <button type="submit"
             className="w-full py-3 bg-accent text-white border border-accent hover:bg-ink rounded-full font-bold transition-all hover:scale-[1.02]">
             Registrieren

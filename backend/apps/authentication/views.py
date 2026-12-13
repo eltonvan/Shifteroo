@@ -7,11 +7,24 @@ from django.contrib.auth import logout
 from django.contrib.auth.models import User
 from django.conf import settings
 from drf_spectacular.utils import extend_schema
+from django.conf import settings
+from rest_framework.decorators import authentication_classes, throttle_classes
+from .captcha import captcha_enabled, captcha_passed
 from .serializers import (
     UserSerializer, RegisterSerializer, LoginSerializer, ChangePasswordSerializer,
     AuthTokenResponseSerializer, MessageSerializer, ForcePasswordResetSerializer,
     GoogleLoginSerializer, CurrentUserSerializer,
 )
+
+
+@extend_schema(responses={200: None})
+@api_view(['GET'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@throttle_classes([])
+def public_config(request):
+    """Settings the sign-up form needs before anyone is signed in."""
+    return Response({'turnstile_site_key': settings.TURNSTILE_SITE_KEY if captcha_enabled() else ''})
 
 
 @extend_schema(
@@ -21,6 +34,8 @@ from .serializers import (
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def register(request):
+    if not captcha_passed(request.data.get('turnstile_token'), request.META.get('REMOTE_ADDR')):
+        return Response({'captcha': ['Bitte die Sicherheitsprüfung abschließen.']}, status=status.HTTP_400_BAD_REQUEST)
     serializer = RegisterSerializer(data=request.data)
     if serializer.is_valid():
         user = serializer.save()

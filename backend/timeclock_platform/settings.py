@@ -29,6 +29,10 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 # https://console.cloud.google.com/apis/credentials
 GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
 
+# Cloudflare Turnstile protects sign-up once both keys are set.
+TURNSTILE_SITE_KEY = os.environ.get('TURNSTILE_SITE_KEY', '')
+TURNSTILE_SECRET_KEY = os.environ.get('TURNSTILE_SECRET_KEY', '')
+
 if DJANGO_ENV == 'production':
     if not SECRET_KEY or SECRET_KEY.startswith('django-insecure'):
         raise ImproperlyConfigured('DJANGO_SECRET_KEY must be set in production')
@@ -75,6 +79,8 @@ CORS_ALLOWED_ORIGINS = os.environ.get(
     'CORS_ALLOWED_ORIGINS',
     'http://localhost:5173,http://localhost:3000'
 ).split(',')
+# The installed Android app serves its own files from this address.
+CORS_ALLOWED_ORIGINS.append('https://localhost')
 
 CSRF_TRUSTED_ORIGINS = os.environ.get(
     'CSRF_TRUSTED_ORIGINS',

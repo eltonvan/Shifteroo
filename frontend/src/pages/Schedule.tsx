@@ -66,6 +66,8 @@ export default function Schedule() {
   const [locationFilter, setLocationFilter] = useState('')
   const [editor, setEditor] = useState<Editor | null>(null)
   const [dropTarget, setDropTarget] = useState('')
+  // A moved published shift waits here until the manager says whether staff should see it.
+  const [pendingMove, setPendingMove] = useState<{ id: number; changes: Changes; name: string } | null>(null)
   const [error, setError] = useState('')
   const [editorError, setEditorError] = useState('')
 
@@ -173,8 +175,15 @@ export default function Schedule() {
       setError('')
       copy.mutate({ ...changes, break_minutes: shift.break_minutes, status: 'DRAFT' })
     } else if (shift.employee !== employee.id || dayKey(oldStart) !== dayKey(day)) {
-      move.mutate({ id: shift.id, changes })
+      if (shift.status === 'PUBLISHED') setPendingMove({ id: shift.id, changes, name: fullName(employee) })
+      else move.mutate({ id: shift.id, changes })
     }
+  }
+
+  function confirmMove(status?: Shift['status']) {
+    const { id, changes } = pendingMove!
+    setPendingMove(null)
+    move.mutate({ id, changes: status ? { ...changes, status } : changes })
   }
 
   function openEditor(employeeId: number, day: Date, shift?: Shift) {
@@ -317,6 +326,20 @@ export default function Schedule() {
         </table>
         {isLoading && <p className="p-6 text-center text-muted">Lade...</p>}
       </div>
+
+      {pendingMove && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setPendingMove(null)}>
+          <div role="dialog" aria-label="Änderung veröffentlichen?" className="bg-white rounded-2xl shadow-cardHover w-full max-w-sm p-6 mx-4 space-y-3" onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-bold text-lg">Änderung veröffentlichen?</h3>
+            <p className="text-sm text-body">
+              Diese Schicht war schon veröffentlicht. Neu: {pendingMove.name}, {new Date(pendingMove.changes.start_time as string).toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' })}.
+            </p>
+            <button type="button" onClick={() => confirmMove()} className="w-full px-4 py-2 text-sm bg-accent text-white rounded-lg hover:bg-ink">Verschieben und veröffentlichen</button>
+            <button type="button" onClick={() => confirmMove('DRAFT')} className="w-full px-4 py-2 text-sm border border-hairline rounded-lg hover:bg-wash">Als Entwurf speichern (bis dahin fürs Team unsichtbar)</button>
+            <button type="button" onClick={() => setPendingMove(null)} className="w-full px-4 py-2 text-sm text-muted">Abbrechen</button>
+          </div>
+        </div>
+      )}
 
       {editor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setEditor(null)}>

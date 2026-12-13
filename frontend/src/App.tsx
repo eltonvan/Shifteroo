@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { Capacitor } from '@capacitor/core'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -39,7 +40,8 @@ function App() {
   const routes = (
     <Suspense fallback={<PageFallback />}>
       <Routes>
-        <Route path="/" element={<Landing />} />
+        {/* The installed app is for staff only: no marketing page. */}
+        <Route path="/" element={Capacitor.isNativePlatform() ? <Navigate to="/app" replace /> : <Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/kiosk" element={<Kiosk />} />

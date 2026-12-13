@@ -52,4 +52,23 @@ describe('Schedule', () => {
       employee: 2, location: 2, start_time: moved.start.toISOString(), end_time: moved.end.toISOString(),
     }))
   })
+
+  it('asks before a moved published shift reaches the team', async () => {
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => ({
+      data: url === '/employees/'
+        ? [employee(1, 'Ada', 1), employee(2, 'Ben', 2)]
+        : [{ id: 7, employee: 1, location: 1, start_time: start.toISOString(), end_time: end.toISOString(), break_minutes: 30, status: 'PUBLISHED' }],
+    }))
+    const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: {} })
+    patch.mockClear()
+    renderPage()
+    const transfer = dataTransfer()
+    fireEvent.dragStart(await screen.findByText('09:00–17:00'), { dataTransfer: transfer })
+    fireEvent.drop(screen.getByTestId(`cell-2_${dayKey(addDays(monday, 2))}`), { dataTransfer: transfer })
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(patch).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /Als Entwurf/ }))
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/shifts/7/', expect.objectContaining({ employee: 2, status: 'DRAFT' })))
+  })
 })
