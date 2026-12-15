@@ -41,8 +41,9 @@ def validate_minimum_wage(value):
 
 
 def validate_pin_format(value):
-    if value and (not value.isdigit() or not 4 <= len(value) <= 6):
-        raise serializers.ValidationError('PIN muss 4-6 Ziffern enthalten')
+    """New PINs have 6 digits. Older 4-5 digit PINs keep working until they are changed."""
+    if value and (not value.isdigit() or len(value) != 6):
+        raise serializers.ValidationError('PIN muss genau 6 Ziffern enthalten')
     return value
 
 

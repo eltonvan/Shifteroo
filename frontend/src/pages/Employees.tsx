@@ -74,6 +74,10 @@ export default function Employees() {
   })
 
   async function handleSave() {
+    if (form.pin && form.pin.length !== 6) {
+      setError('Die PIN muss genau 6 Ziffern haben.')
+      return
+    }
     setSaving(true)
     setError('')
     setOtpResult(null)
@@ -275,8 +279,8 @@ export default function Employees() {
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs font-medium text-stone-700 mb-1">Kiosk-PIN (optional, 4-6 Ziffern)</label>
-                  <input type="text" maxLength={6} value={form.pin} onChange={(e) => setForm({...form, pin: e.target.value.replace(/\D/g, '')})}
+                  <label className="block text-xs font-medium text-stone-700 mb-1">Kiosk-PIN (optional, genau 6 Ziffern)</label>
+                  <input type="text" inputMode="numeric" maxLength={6} value={form.pin} onChange={(e) => setForm({...form, pin: e.target.value.replace(/\D/g, '')})}
                     className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
                 </div>
                 {error && <p className="text-red-600 text-xs bg-red-50 p-2 rounded">{error}</p>}

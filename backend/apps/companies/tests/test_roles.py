@@ -60,10 +60,10 @@ class EmployeeProfileRoleTests(RoleTestCase):
                 self.assertNotIn('minijob_monthly_cap', row)
 
     def test_supervisor_may_only_set_pins_of_employees(self):
-        self.status(200, self.as_sup, 'patch', f'/api/employees/{self.emp1.id}/', {'pin': '4321'})
+        self.status(200, self.as_sup, 'patch', f'/api/employees/{self.emp1.id}/', {'pin': '432100'})
         self.status(403, self.as_sup, 'patch', f'/api/employees/{self.emp1.id}/', {'hourly_wage': '20.00'})
-        self.status(403, self.as_sup, 'patch', f'/api/employees/{self.owner.id}/', {'pin': '4322'})
-        self.status(404, self.as_sup, 'patch', f'/api/employees/{self.emp2.id}/', {'pin': '4323'})
+        self.status(403, self.as_sup, 'patch', f'/api/employees/{self.owner.id}/', {'pin': '432200'})
+        self.status(404, self.as_sup, 'patch', f'/api/employees/{self.emp2.id}/', {'pin': '432300'})
 
     def test_nobody_changes_own_role(self):
         self.status(403, self.as_owner, 'patch', f'/api/employees/{self.owner.id}/', {'role': 'EMPLOYEE'})
@@ -77,8 +77,8 @@ class EmployeeProfileRoleTests(RoleTestCase):
         self.assertEqual(self.emp1.company, self.company_a)
 
     def test_pin_must_be_unique_within_company(self):
-        self.status(200, self.as_owner, 'patch', f'/api/employees/{self.emp1.id}/', {'pin': '1111'})
-        self.status(400, self.as_owner, 'patch', f'/api/employees/{self.emp2.id}/', {'pin': '1111'})
+        self.status(200, self.as_owner, 'patch', f'/api/employees/{self.emp1.id}/', {'pin': '111111'})
+        self.status(400, self.as_owner, 'patch', f'/api/employees/{self.emp2.id}/', {'pin': '111111'})
 
     def test_no_delete_only_deactivate(self):
         self.status(405, self.as_owner, 'delete', f'/api/employees/{self.emp1.id}/')
@@ -324,11 +324,11 @@ class ReviewFindingTests(RoleTestCase):
                     {'employee': self.owner.id, 'clock_in': '2027-01-10T08:00:00Z', 'reason': 'r'})
 
     def test_pin_guessing_through_the_taken_error_is_limited(self):
-        self.status(200, self.as_owner, 'patch', f'/api/employees/{self.owner.id}/', {'pin': '8642'})
+        self.status(200, self.as_owner, 'patch', f'/api/employees/{self.owner.id}/', {'pin': '864200'})
         url = f'/api/employees/{self.emp1.id}/'
         for _ in range(5):
-            self.status(400, self.as_sup, 'patch', url, {'pin': '8642'})
-        self.status(429, self.as_sup, 'patch', url, {'pin': '1357'})
+            self.status(400, self.as_sup, 'patch', url, {'pin': '864200'})
+        self.status(429, self.as_sup, 'patch', url, {'pin': '135700'})
 
     def test_ordering_cannot_reveal_wages(self):
         CompanyEmployeeProfile.objects.filter(pk=self.emp1.pk).update(hourly_wage=99)

@@ -146,10 +146,10 @@ class EmployeePinViaApiTests(TestCase):
 
     def test_set_pin_via_api(self):
         url = f'/api/employees/{self.profile.id}/'
-        response = self.client.patch(url, {'pin': '5678'}, format='json')
+        response = self.client.patch(url, {'pin': '567800'}, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.profile.refresh_from_db()
-        self.assertTrue(self.profile.check_pin('5678'))
+        self.assertTrue(self.profile.check_pin('567800'))
 
     def test_clear_pin_via_api(self):
         self.profile.set_pin('1234')
@@ -169,7 +169,7 @@ class EmployeePinViaApiTests(TestCase):
 
     def test_pin_not_returned_in_response(self):
         url = f'/api/employees/{self.profile.id}/'
-        response = self.client.patch(url, {'pin': '9876'}, format='json')
+        response = self.client.patch(url, {'pin': '987600'}, format='json')
         self.assertNotIn('pin', response.data)
 
 
@@ -277,3 +277,25 @@ class KioskCorsTests(TestCase):
             HTTP_ACCESS_CONTROL_REQUEST_HEADERS='content-type,x-device-token',
         )
         self.assertIn('x-device-token', response['access-control-allow-headers'])
+
+
+class PinLengthTests(TestCase):
+    def setUp(self):
+        ctx = setup_kiosk_test_context()
+        self.device_token = ctx['device_token']
+        self.profile = ctx['employee_with_pin']  # has an old 4-digit PIN
+        self.client = APIClient()
+        self.client.force_authenticate(self.profile.user)
+        self.url = f'/api/employees/{self.profile.id}/'
+
+    def test_new_pins_need_six_digits(self):
+        for bad in ('1234', '12345', '1234567', '12345a'):
+            self.assertEqual(self.client.patch(self.url, {'pin': bad}, format='json').status_code, 400, bad)
+        self.assertEqual(self.client.patch(self.url, {'pin': '482916'}, format='json').status_code, 200)
+
+    def test_an_old_four_digit_pin_still_works_until_changed(self):
+        response = APIClient().post(
+            '/api/kiosk/identify/', {'pin': '1234'}, format='json',
+            HTTP_X_DEVICE_TOKEN=self.device_token,
+        )
+        self.assertEqual(response.status_code, 200)
