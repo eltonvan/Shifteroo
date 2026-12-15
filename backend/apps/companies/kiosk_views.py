@@ -4,18 +4,15 @@ from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from django.utils import timezone
-from .models import CompanyEmployeeProfile, TimeEntry, AuditLog, KioskDevice, DevicePairingCode
-from drf_spectacular.utils import extend_schema, OpenApiParameter
+from .models import TimeEntry, KioskDevice, DevicePairingCode
+from drf_spectacular.utils import extend_schema
 from .serializers import (
     KioskPairInputSerializer, KioskPairResponseSerializer,
     KioskIdentifyInputSerializer, KioskIdentifyResponseSerializer,
-    KioskClockInputSerializer, KioskClockOutInputSerializer, KioskClockResponseSerializer,
     KioskErrorSerializer,
 )
-from apps.tasks.models import TaskAssignment
-from apps.tasks.serializers import TaskAssignmentSerializer
 from .authentication import DeviceTokenAuthentication
-from .throttling import KioskIdentifyThrottle, KioskPairThrottle, KioskClockThrottle
+from .throttling import KioskIdentifyThrottle, KioskPairThrottle
 from .utils import find_employee_by_pin
 
 
@@ -76,7 +73,7 @@ class KioskIdentifyView(APIView):
 
         company = request.user.company
         pin = serializer.validated_data['pin']
-        employee = find_employee_by_pin(company, pin)
+        employee = find_employee_by_pin(company, pin, request.user.location)
         if not employee:
             return Response({'error': 'Ungültige PIN'}, status=status.HTTP_401_UNAUTHORIZED)
 
@@ -94,133 +91,3 @@ class KioskIdentifyView(APIView):
             'open_entry_id': open_entry.id if open_entry else None,
             'clocked_in_at': open_entry.clock_in if open_entry else None,
         }).data)
-
-
-def _clock_employee(request, serializer_class=KioskClockInputSerializer):
-    serializer = serializer_class(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    company = request.user.company
-    pin = serializer.validated_data['pin']
-    employee_id = serializer.validated_data['employee_id']
-    employee = find_employee_by_pin(company, pin)
-    if not employee or employee.id != employee_id:
-        return None, serializer, Response({'error': 'Ungültige PIN'}, status=status.HTTP_401_UNAUTHORIZED)
-    return employee, serializer, None
-
-
-class KioskClockInView(APIView):
-    authentication_classes = [DeviceTokenAuthentication]
-    permission_classes = [IsAuthenticated]
-    throttle_classes = [KioskClockThrottle]
-
-    @extend_schema(
-        request=KioskClockInputSerializer,
-        responses={201: KioskClockResponseSerializer, 400: KioskErrorSerializer, 401: KioskErrorSerializer},
-    )
-    def post(self, request):
-        employee, _serializer, error = _clock_employee(request)
-        if error:
-            return error
-
-        if not employee.pin_hash:
-            return Response({'error': 'Mitarbeiter hat keine PIN'}, status=status.HTTP_400_BAD_REQUEST)
-
-        open_entry = TimeEntry.objects.filter(
-            employee=employee,
-            clock_out__isnull=True, is_void=False,
-        ).first()
-        if open_entry:
-            return Response({'error': 'Mitarbeiter ist bereits eingestempelt'}, status=status.HTTP_400_BAD_REQUEST)
-
-        now = timezone.now()
-        entry = TimeEntry.objects.create(
-            employee=employee,
-            clock_in=now,
-            status='PENDING',
-        )
-
-        AuditLog.objects.create(
-            time_entry=entry,
-            changed_by=None,
-            action='CREATE',
-            payload={
-                'clock_in': str(now),
-                'source': 'kiosk',
-                'device_id': request.user.device.id,
-            },
-        )
-
-        return Response(KioskClockResponseSerializer(entry).data, status=status.HTTP_201_CREATED)
-
-
-class KioskClockOutView(APIView):
-    authentication_classes = [DeviceTokenAuthentication]
-    permission_classes = [IsAuthenticated]
-    throttle_classes = [KioskClockThrottle]
-
-    @extend_schema(
-        request=KioskClockOutInputSerializer,
-        responses={200: KioskClockResponseSerializer, 400: KioskErrorSerializer, 401: KioskErrorSerializer},
-    )
-    def post(self, request):
-        employee, serializer, error = _clock_employee(request, KioskClockOutInputSerializer)
-        if error:
-            return error
-
-        try:
-            entry = TimeEntry.objects.get(
-                employee=employee,
-                clock_out__isnull=True, is_void=False,
-            )
-        except TimeEntry.DoesNotExist:
-            return Response({'error': 'Keine offene Buchung zum Ausstempeln'}, status=status.HTTP_400_BAD_REQUEST)
-
-        now = timezone.now()
-        break_minutes = serializer.validated_data['break_minutes']
-        if break_minutes and break_minutes * 60 >= (now - entry.clock_in).total_seconds():
-            return Response({'error': 'Die Pause ist länger als die Arbeitszeit'}, status=status.HTTP_400_BAD_REQUEST)
-
-        entry.clock_out = now
-        entry.break_minutes = break_minutes
-        entry.save(update_fields=['clock_out', 'break_minutes', 'updated_at'])
-
-        AuditLog.objects.create(
-            time_entry=entry,
-            changed_by=None,
-            action='UPDATE',
-            payload={
-                'clock_out': str(now),
-                'break_minutes': break_minutes,
-                'source': 'kiosk',
-                'device_id': request.user.device.id,
-            },
-        )
-
-        return Response(KioskClockResponseSerializer(entry).data)
-
-
-class KioskTodosView(APIView):
-    authentication_classes = [DeviceTokenAuthentication]
-    permission_classes = [IsAuthenticated]
-
-    @extend_schema(
-        parameters=[OpenApiParameter('employee_id', int, OpenApiParameter.QUERY, required=True)],
-        responses={200: TaskAssignmentSerializer(many=True), 400: KioskErrorSerializer, 404: KioskErrorSerializer},
-    )
-    def get(self, request):
-        employee_id = request.query_params.get('employee_id')
-        if not employee_id:
-            return Response({'error': 'employee_id erforderlich'}, status=status.HTTP_400_BAD_REQUEST)
-
-        company = request.user.company
-        try:
-            employee = CompanyEmployeeProfile.objects.get(id=employee_id, company=company)
-        except CompanyEmployeeProfile.DoesNotExist:
-            return Response({'error': 'Mitarbeiter nicht gefunden'}, status=status.HTTP_404_NOT_FOUND)
-
-        assignments = TaskAssignment.objects.filter(
-            employee=employee,
-            is_completed=False,
-        ).prefetch_related('items').select_related('template')
-
-        return Response(TaskAssignmentSerializer(assignments, many=True).data)

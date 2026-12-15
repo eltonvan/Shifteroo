@@ -1,6 +1,7 @@
-from datetime import date, timedelta
+from collections import Counter, defaultdict
+from datetime import timedelta
 from decimal import Decimal
-from django.db.models import Sum, Count, Q, F
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -10,6 +11,7 @@ from config.compliance import STATUTORY_DEFAULTS
 from apps.companies.models import CompanyEmployeeProfile, TimeEntry
 from apps.companies.access import MANAGERS, OWNERS, get_membership, scope_queryset
 from apps.companies.params import parse_date_param
+from apps.companies.rules import find_violations
 from apps.companies.permissions import IsTenantMember, require_roles
 from apps.companies.tenant import get_current_company
 
@@ -28,7 +30,7 @@ def _parse_period(request):
     if start_str and end_str:
         return parse_date_param(start_str, 'start_date'), parse_date_param(end_str, 'end_date')
 
-    today = date.today()
+    today = timezone.localdate()
     if period == 'this_week':
         monday = today - timedelta(days=today.weekday())
         return monday, monday + timedelta(days=6)
@@ -66,82 +68,16 @@ def compliance_violations(request):
         is_void=False,
     ).select_related('employee__user').order_by('employee', 'clock_in')
 
-    max_daily = STATUTORY_DEFAULTS['ARBZG_MAX_DAILY_HOURS']
-    tier2_thresh = STATUTORY_DEFAULTS['BREAK_TIER_2_THRESHOLD_HOURS']
-    tier2_min = STATUTORY_DEFAULTS['BREAK_TIER_2_REQUIRED_MINUTES']
-    tier1_thresh = STATUTORY_DEFAULTS['BREAK_TIER_1_THRESHOLD_HOURS']
-    tier1_min = STATUTORY_DEFAULTS['BREAK_TIER_1_REQUIRED_MINUTES']
-    min_rest = STATUTORY_DEFAULTS['ARBZG_MIN_REST_HOURS']
-
-    entries_list = list(entries)
-    violations = []
-    rest_count = 0
-    break_count = 0
-    daily_count = 0
-
-    employee_entries = {}
-    for e in entries_list:
-        employee_entries.setdefault(e.employee_id, []).append(e)
-
-    for emp_id, emp_entries in employee_entries.items():
-        employee = emp_entries[0].employee
-        for entry in emp_entries:
-            if entry.clock_out:
-                duration = Decimal(str((entry.clock_out - entry.clock_in).total_seconds() / 3600))
-                if duration > max_daily:
-                    daily_count += 1
-                    violations.append({
-                        'employee_id': emp_id,
-                        'employee_name': str(employee),
-                        'entry_id': entry.id,
-                        'date': entry.clock_in.date().isoformat(),
-                        'violation': f'Tageshöchstarbeitszeit: {round(float(duration),1)}h > {max_daily}h',
-                        'type': 'daily_hours',
-                    })
-                if duration > tier2_thresh and entry.break_minutes < tier2_min:
-                    break_count += 1
-                    violations.append({
-                        'employee_id': emp_id,
-                        'employee_name': str(employee),
-                        'entry_id': entry.id,
-                        'date': entry.clock_in.date().isoformat(),
-                        'violation': f'Pause zu kurz: {entry.break_minutes}min < {tier2_min}min',
-                        'type': 'break_deficit',
-                    })
-                elif duration >= tier1_thresh and entry.break_minutes < tier1_min:
-                    break_count += 1
-                    violations.append({
-                        'employee_id': emp_id,
-                        'employee_name': str(employee),
-                        'entry_id': entry.id,
-                        'date': entry.clock_in.date().isoformat(),
-                        'violation': f'Pause zu kurz: {entry.break_minutes}min < {tier1_min}min',
-                        'type': 'break_deficit',
-                    })
-
-        for i in range(len(emp_entries) - 1):
-            prev = emp_entries[i]
-            curr = emp_entries[i + 1]
-            if prev.clock_out and curr.clock_in:
-                rest_hours = Decimal(str((curr.clock_in - prev.clock_out).total_seconds() / 3600))
-                if rest_hours < min_rest:
-                    rest_count += 1
-                    violations.append({
-                        'employee_id': emp_id,
-                        'employee_name': str(employee),
-                        'entry_id': curr.id,
-                        'date': curr.clock_in.date().isoformat(),
-                        'violation': f'Ruhezeit: {round(float(rest_hours),1)}h < {min_rest}h',
-                        'type': 'rest_period',
-                    })
+    violations = find_violations(entries)
+    count = Counter(v['type'] for v in violations)
 
     return Response({
         'period': {'from': date_from.isoformat(), 'to': date_to.isoformat()},
         'totals': {
             'total_violations': len(violations),
-            'rest_period_violations': rest_count,
-            'break_deficit_violations': break_count,
-            'daily_hours_violations': daily_count,
+            'rest_period_violations': count['rest_period'],
+            'break_deficit_violations': count['break_deficit'],
+            'daily_hours_violations': count['daily_hours'],
         },
         'violations': violations,
     })
@@ -163,31 +99,32 @@ def minijob_status(request):
     _, date_to = _parse_period(request)
     date_from = date_to.replace(day=1)
 
-    limit = STATUTORY_DEFAULTS['MINIJOB_MONTHLY_LIMIT_EUR']
-    employees = CompanyEmployeeProfile.objects.filter(
+    default_limit = STATUTORY_DEFAULTS['MINIJOB_MONTHLY_LIMIT_EUR']
+    employees = list(CompanyEmployeeProfile.objects.filter(
         company=company, contract_type='MINIJOB',
-    ).select_related('user')
+    ).select_related('user'))
+    hours = defaultdict(Decimal)
+    for entry in TimeEntry.objects.filter(
+        employee__in=employees,
+        clock_in__date__gte=date_from,
+        clock_in__date__lte=date_to,
+        clock_out__isnull=False,
+        is_void=False,
+    ):
+        hours[entry.employee_id] += paid_hours(entry)
 
     results = []
     for emp in employees:
-        entries = TimeEntry.objects.filter(
-            employee=emp,
-            clock_in__date__gte=date_from,
-            clock_in__date__lte=date_to,
-            clock_out__isnull=False,
-            is_void=False,
-        )
-        hours = Decimal('0')
-        for e in entries:
-            hours += paid_hours(e)
-        gross = (hours * emp.hourly_wage).quantize(Decimal('0.01'))
+        worked = hours[emp.id]
+        limit = emp.minijob_monthly_cap or default_limit
+        gross = (worked * emp.hourly_wage).quantize(Decimal('0.01'))
         progress = float(gross / limit * 100) if limit > 0 else 0
 
         results.append({
             'employee_id': emp.id,
             'employee_name': str(emp),
             'hourly_wage': str(emp.hourly_wage),
-            'hours_this_month': round(float(hours), 1),
+            'hours_this_month': round(float(worked), 1),
             'gross_earnings_eur': str(gross),
             'monthly_limit_eur': str(limit),
             'progress_percent': round(progress, 1),
@@ -239,7 +176,7 @@ def timesheet_export(request):
         per_employee[eid]['total_hours'] += hours
         per_employee[eid]['total_break_minutes'] += entry.break_minutes
         per_employee[eid]['entries'].append({
-            'date': entry.clock_in.date().isoformat(),
+            'date': timezone.localdate(entry.clock_in).isoformat(),
             'clock_in': entry.clock_in.isoformat(),
             'clock_out': entry.clock_out.isoformat(),
             'hours': round(float(hours), 2),

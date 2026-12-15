@@ -247,10 +247,10 @@ class ShiftAndSetupRoleTests(RoleTestCase):
                               HTTP_X_DEVICE_TOKEN=device.device_token)
         self.assertIn(response.status_code, (401, 403))
 
-    def test_kiosk_clock_endpoints_are_throttled(self):
+    def test_pin_guessing_is_throttled(self):
         device = create_kiosk_device(self.company_a, self.a1)
         kiosk = APIClient()
-        codes = [kiosk.post('/api/kiosk/clock-in/', {'employee_id': self.emp1.id, 'pin': '0000'},
+        codes = [kiosk.post('/api/kiosk/identify/', {'pin': '0000'},
                             format='json', HTTP_X_DEVICE_TOKEN=device.device_token).status_code
                  for _ in range(11)]
         self.assertEqual(codes[-1], 429)
@@ -281,15 +281,6 @@ class TaskRoleTests(RoleTestCase):
         url = f'/api/task-assignment-items/{item.id}/'
         self.status(200, self.as_emp, 'patch', url, {'is_completed': True})
         self.status(403, self.as_emp, 'patch', url, {'description': 'x'})
-
-    def test_time_cards(self):
-        sheet = self.status(201, self.as_owner, 'post', '/api/timesheet-entries/',
-                            {'employee_id': self.emp1.id, 'week_start_date': '2026-12-07'}).data['id']
-        data = {'employee_id': self.emp1.id, 'timesheet_entry_id': sheet, 'date': '2026-12-07', 'hours_worked': '4'}
-        self.status(201, self.as_owner, 'post', '/api/time-cards/', data)
-        self.status(400, self.as_owner, 'post', '/api/time-cards/', {**data, 'employee_id': self.emp2.id})
-        self.status(403, self.as_sup, 'post', '/api/time-cards/', data)
-
 
 class OnboardingAndPlatformTests(RoleTestCase):
     payload = {'name': 'Neu GmbH', 'address': 'a', 'tax_id': 'NEU1',

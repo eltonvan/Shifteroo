@@ -10,6 +10,7 @@ export const kioskApi = axios.create({ baseURL: api.defaults.baseURL, timeout: 8
 const DEVICE = 'kiosk_device'
 const ROSTER = 'kiosk_roster'
 const QUEUE = 'kiosk_queue'
+const REJECTED = 'kiosk_rejected'
 
 export interface Device {
   device_token: string
@@ -58,6 +59,8 @@ export const loadDevice = () => read<Device | null>(DEVICE, null)
 export const saveDevice = (device: Device) => write(DEVICE, device)
 export const loadRoster = () => read<Roster | null>(ROSTER, null)
 export const loadQueue = () => read<Punch[]>(QUEUE, [])
+/** Punches the server refused as malformed. Kept, never sent again, so one cannot block the rest. */
+export const loadRejected = () => read<Punch[]>(REJECTED, [])
 export const queuePunch = (punch: Punch) => write(QUEUE, [...loadQueue(), punch])
 
 // Queued punches stay: they are recorded working time, sent after re-pairing.
@@ -82,13 +85,38 @@ export async function refreshRoster() {
 
 let sending: Promise<PunchResult[]> = Promise.resolve([])
 
+async function send(punches: Punch[]): Promise<PunchResult[]> {
+  const data = await kioskPost('/kiosk/sync/', { sent_at: new Date().toISOString(), punches })
+  return data.results
+}
+
+/** A batch the server calls invalid: send one by one so only the bad punches are set aside. */
+async function sendIndividually(punches: Punch[]): Promise<PunchResult[]> {
+  const results: PunchResult[] = []
+  for (const punch of punches) {
+    try {
+      results.push(...(await send([punch])))
+    } catch (err: any) {
+      if (err?.response?.status !== 400) throw err
+      write(REJECTED, [...loadRejected(), punch])
+      results.push({ client_id: punch.client_id, status: 'CONFLICT', message: 'Vom Server abgelehnt', at: punch.at })
+    }
+  }
+  return results
+}
+
 /** Sends the queue; resolves with the server's answers. Calls run one after another. */
 export function flushQueue(): Promise<PunchResult[]> {
   const next = sending.catch(() => []).then(async () => {
     const punches = loadQueue().slice(0, 200)
     if (!punches.length) return []
-    const data = await kioskPost('/kiosk/sync/', { sent_at: new Date().toISOString(), punches })
-    const results: PunchResult[] = data.results
+    let results: PunchResult[]
+    try {
+      results = await send(punches)
+    } catch (err: any) {
+      if (err?.response?.status !== 400) throw err
+      results = await sendIndividually(punches)
+    }
     const answered = new Set(results.map((r) => r.client_id))
     write(QUEUE, loadQueue().filter((p) => !answered.has(p.client_id)))
     return results

@@ -5,7 +5,7 @@ from .factory import (
     setup_full_test_context, create_user, create_company,
     create_location, create_employee_profile,
 )
-from rest_framework.authtoken.models import Token
+from apps.authentication.models import AuthToken as Token
 from apps.tasks.models import Task
 
 
@@ -113,8 +113,6 @@ class UnauthenticatedAccessTests(TestCase):
             '/api/timeentries/',
             '/api/auditlogs/',
             '/api/tasks/',
-            '/api/timesheet-entries/',
-            '/api/time-cards/',
         ]
         for url in protected_urls:
             response = self.client.get(url)

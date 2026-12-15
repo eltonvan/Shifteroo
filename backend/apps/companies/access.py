@@ -33,8 +33,6 @@ TENANT_PATHS = {
     'tasks.tasktemplateitem': ('template__company', None),
     'tasks.taskassignment': ('employee__company', 'employee__location'),
     'tasks.taskassignmentitem': ('assignment__employee__company', 'assignment__employee__location'),
-    'tasks.timesheetentry': ('employee__company', 'employee__location'),
-    'tasks.timecard': ('employee__company', 'employee__location'),
 }
 
 

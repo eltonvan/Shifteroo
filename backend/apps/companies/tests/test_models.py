@@ -215,25 +215,3 @@ class TaskModelTests(TestCase):
             created_by=self.user, frequency='WEEKLY',
         )
         self.assertEqual(task.status, 'PENDING')
-
-
-class TimesheetEntryModelTests(TestCase):
-    def setUp(self):
-        ctx = setup_full_test_context()
-        self.profile = ctx['profile_a']
-
-    def test_creation(self):
-        from apps.tasks.models import TimesheetEntry
-        from datetime import date
-        entry = TimesheetEntry.objects.create(
-            employee=self.profile, week_start_date=date.today(),
-        )
-        self.assertIn(str(date.today()), str(entry))
-
-    def test_default_status(self):
-        from apps.tasks.models import TimesheetEntry
-        from datetime import date
-        entry = TimesheetEntry.objects.create(
-            employee=self.profile, week_start_date=date.today(),
-        )
-        self.assertEqual(entry.status, 'DRAFT')

@@ -7,8 +7,7 @@ from .views import (
     onboard_company,
 )
 from .kiosk_views import (
-    KioskPairView, KioskIdentifyView, KioskClockInView, KioskClockOutView,
-    KioskTodosView,
+    KioskPairView, KioskIdentifyView,
 )
 from .clock_views import (
     KioskPunchViewSet, KioskRosterView, KioskSyncView, my_overview, tap, tap_tag,
@@ -32,14 +31,11 @@ urlpatterns = [
     path('onboarding/company/', onboard_company, name='onboard-company'),
     path('kiosk/pair/', KioskPairView.as_view(), name='kiosk-pair'),
     path('kiosk/identify/', KioskIdentifyView.as_view(), name='kiosk-identify'),
-    path('kiosk/clock-in/', KioskClockInView.as_view(), name='kiosk-clock-in'),
-    path('kiosk/clock-out/', KioskClockOutView.as_view(), name='kiosk-clock-out'),
     path('kiosk/roster/', KioskRosterView.as_view(), name='kiosk-roster'),
     path('kiosk/sync/', KioskSyncView.as_view(), name='kiosk-sync'),
     path('tap/', tap, name='tap'),
     path('locations/<int:location_id>/tap-tag/', tap_tag, name='tap-tag'),
     path('me/overview/', my_overview, name='my-overview'),
-    path('kiosk/tasks/', KioskTodosView.as_view(), name='kiosk-tasks'),
     path('reports/compliance-violations/', compliance_violations, name='compliance-violations'),
     path('reports/minijob-status/', minijob_status, name='minijob-status'),
     path('reports/timesheet-export/', timesheet_export, name='timesheet-export'),

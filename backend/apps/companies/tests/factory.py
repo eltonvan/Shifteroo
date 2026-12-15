@@ -4,7 +4,7 @@ from apps.companies.models import (
     AuditLog, KioskDevice, DevicePairingCode,
 )
 from apps.subscriptions.models import Subscription
-from apps.tasks.models import Task, TimesheetEntry, TimeCard
+from apps.tasks.models import Task
 from datetime import datetime, timedelta
 from django.utils import timezone
 
@@ -71,15 +71,6 @@ def create_task(assigned_to, created_by, title='Test Task', frequency='DAILY'):
     return Task.objects.create(
         title=title, assigned_to=assigned_to,
         created_by=created_by, frequency=frequency,
-    )
-
-
-def create_timesheet_entry(employee, week_start_date=None):
-    if week_start_date is None:
-        from datetime import date
-        week_start_date = date.today()
-    return TimesheetEntry.objects.create(
-        employee=employee, week_start_date=week_start_date,
     )
 
 

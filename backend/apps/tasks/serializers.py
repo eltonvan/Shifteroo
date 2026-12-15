@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Task, TaskTemplate, TaskTemplateItem, TaskAssignment, TaskAssignmentItem, TimesheetEntry, TimeCard
+from .models import Task, TaskTemplate, TaskTemplateItem, TaskAssignment, TaskAssignmentItem
 from apps.companies.base import ScopedPrimaryKeyRelatedField, TenantModelSerializer
 from apps.companies.models import CompanyEmployeeProfile
 from apps.companies.serializers import EmployeeSummarySerializer
@@ -56,33 +56,3 @@ class TaskAssignmentSerializer(TenantModelSerializer):
         model = TaskAssignment
         fields = ['id', 'employee', 'employee_id', 'template', 'template_name', 'assigned_by', 'assigned_at', 'time_entry', 'is_completed', 'completed_at', 'items']
         read_only_fields = ('assigned_by', 'assigned_at')
-
-
-class TimesheetEntrySerializer(TenantModelSerializer):
-    employee = EmployeeSummarySerializer(read_only=True)
-    employee_id = _employee_field('employee')
-
-    class Meta:
-        model = TimesheetEntry
-        fields = '__all__'
-        read_only_fields = ('created_at', 'updated_at')
-
-
-class TimeCardSerializer(TenantModelSerializer):
-    employee = EmployeeSummarySerializer(read_only=True)
-    employee_id = _employee_field('employee')
-    timesheet_entry = serializers.PrimaryKeyRelatedField(read_only=True)
-    timesheet_entry_id = ScopedPrimaryKeyRelatedField(
-        queryset=TimesheetEntry.objects.all(), source='timesheet_entry', write_only=True)
-
-    class Meta:
-        model = TimeCard
-        fields = '__all__'
-        read_only_fields = ('created_at', 'updated_at')
-
-    def validate(self, data):
-        employee = self.merged(data, 'employee')
-        sheet = self.merged(data, 'timesheet_entry')
-        if sheet.employee_id != employee.pk:
-            raise serializers.ValidationError({'timesheet_entry_id': 'Belongs to another employee.'})
-        return data

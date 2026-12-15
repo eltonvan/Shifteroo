@@ -867,82 +867,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/KioskPunch'
           description: ''
-  /api/kiosk/clock-in/:
-    post:
-      operationId: kiosk_clock_in_create
-      tags:
-      - kiosk
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/KioskClockInputRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/KioskClockInputRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/KioskClockInputRequest'
-        required: true
-      security:
-      - DeviceToken: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/KioskClockResponse'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/KioskError'
-          description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/KioskError'
-          description: ''
-  /api/kiosk/clock-out/:
-    post:
-      operationId: kiosk_clock_out_create
-      tags:
-      - kiosk
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/KioskClockOutInputRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/KioskClockOutInputRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/KioskClockOutInputRequest'
-        required: true
-      security:
-      - DeviceToken: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/KioskClockResponse'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/KioskError'
-          description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/KioskError'
-          description: ''
   /api/kiosk/identify/:
     post:
       operationId: kiosk_identify_create
@@ -1046,40 +970,6 @@ paths:
       responses:
         '200':
           description: No response body
-  /api/kiosk/tasks/:
-    get:
-      operationId: kiosk_tasks_list
-      parameters:
-      - in: query
-        name: employee_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - kiosk
-      security:
-      - DeviceToken: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/TaskAssignment'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/KioskError'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/KioskError'
-          description: ''
   /api/locations/:
     get:
       operationId: locations_list
@@ -2854,224 +2744,6 @@ paths:
       responses:
         '204':
           description: No response body
-  /api/time-cards/:
-    get:
-      operationId: time_cards_list
-      description: |-
-        Scopes `queryset` to the requester and enforces `role_policy`.
-
-        role_policy maps action -> roles. Unlisted actions are denied.
-        `own_path` names the field linking a row to an employee; without it
-        employees see no rows.
-      parameters:
-      - in: query
-        name: company_id
-        schema:
-          type: integer
-        description: 'Superuser only: ID of tenant company to masquerade as.'
-      - in: query
-        name: date
-        schema:
-          type: string
-          format: date
-      - in: query
-        name: employee
-        schema:
-          type: integer
-      - name: ordering
-        required: false
-        in: query
-        description: Feld, das zum Sortieren der Ergebnisse verwendet werden soll.
-        schema:
-          type: string
-      - name: page
-        required: false
-        in: query
-        description: Eine Seitenzahl in der paginierten Ergebnismenge.
-        schema:
-          type: integer
-      - name: search
-        required: false
-        in: query
-        description: Ein Suchbegriff.
-        schema:
-          type: string
-      - in: query
-        name: timesheet_entry
-        schema:
-          type: integer
-      tags:
-      - time-cards
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaginatedTimeCardList'
-          description: ''
-    post:
-      operationId: time_cards_create
-      description: |-
-        Scopes `queryset` to the requester and enforces `role_policy`.
-
-        role_policy maps action -> roles. Unlisted actions are denied.
-        `own_path` names the field linking a row to an employee; without it
-        employees see no rows.
-      tags:
-      - time-cards
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TimeCardRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TimeCardRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TimeCardRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TimeCard'
-          description: ''
-  /api/time-cards/{id}/:
-    get:
-      operationId: time_cards_retrieve
-      description: |-
-        Scopes `queryset` to the requester and enforces `role_policy`.
-
-        role_policy maps action -> roles. Unlisted actions are denied.
-        `own_path` names the field linking a row to an employee; without it
-        employees see no rows.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: Ein eindeutiger Ganzzahl-Wert, der time card identifiziert.
-        required: true
-      tags:
-      - time-cards
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TimeCard'
-          description: ''
-    put:
-      operationId: time_cards_update
-      description: |-
-        Scopes `queryset` to the requester and enforces `role_policy`.
-
-        role_policy maps action -> roles. Unlisted actions are denied.
-        `own_path` names the field linking a row to an employee; without it
-        employees see no rows.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: Ein eindeutiger Ganzzahl-Wert, der time card identifiziert.
-        required: true
-      tags:
-      - time-cards
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TimeCardRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TimeCardRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TimeCardRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TimeCard'
-          description: ''
-    patch:
-      operationId: time_cards_partial_update
-      description: |-
-        Scopes `queryset` to the requester and enforces `role_policy`.
-
-        role_policy maps action -> roles. Unlisted actions are denied.
-        `own_path` names the field linking a row to an employee; without it
-        employees see no rows.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: Ein eindeutiger Ganzzahl-Wert, der time card identifiziert.
-        required: true
-      tags:
-      - time-cards
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedTimeCardRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedTimeCardRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedTimeCardRequest'
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TimeCard'
-          description: ''
-    delete:
-      operationId: time_cards_destroy
-      description: |-
-        Scopes `queryset` to the requester and enforces `role_policy`.
-
-        role_policy maps action -> roles. Unlisted actions are denied.
-        `own_path` names the field linking a row to an employee; without it
-        employees see no rows.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: Ein eindeutiger Ganzzahl-Wert, der time card identifiziert.
-        required: true
-      tags:
-      - time-cards
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '204':
-          description: No response body
   /api/time-corrections/:
     get:
       operationId: time_corrections_list
@@ -3104,6 +2776,16 @@ paths:
         name: time_entry
         schema:
           type: integer
+      - in: query
+        name: time_entry__clock_in__gte
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: time_entry__clock_in__lt
+        schema:
+          type: string
+          format: date-time
       - in: query
         name: time_entry__employee
         schema:
@@ -3409,234 +3091,6 @@ paths:
       - cookieAuth: []
       responses:
         '200':
-          description: No response body
-  /api/timesheet-entries/:
-    get:
-      operationId: timesheet_entries_list
-      description: |-
-        Scopes `queryset` to the requester and enforces `role_policy`.
-
-        role_policy maps action -> roles. Unlisted actions are denied.
-        `own_path` names the field linking a row to an employee; without it
-        employees see no rows.
-      parameters:
-      - in: query
-        name: company_id
-        schema:
-          type: integer
-        description: 'Superuser only: ID of tenant company to masquerade as.'
-      - in: query
-        name: employee
-        schema:
-          type: integer
-      - name: ordering
-        required: false
-        in: query
-        description: Feld, das zum Sortieren der Ergebnisse verwendet werden soll.
-        schema:
-          type: string
-      - name: page
-        required: false
-        in: query
-        description: Eine Seitenzahl in der paginierten Ergebnismenge.
-        schema:
-          type: integer
-      - name: search
-        required: false
-        in: query
-        description: Ein Suchbegriff.
-        schema:
-          type: string
-      - in: query
-        name: status
-        schema:
-          type: string
-          enum:
-          - APPROVED
-          - DRAFT
-          - REJECTED
-          - SUBMITTED
-        description: |-
-          * `DRAFT` - Draft
-          * `SUBMITTED` - Submitted
-          * `APPROVED` - Approved
-          * `REJECTED` - Rejected
-      - in: query
-        name: week_start_date
-        schema:
-          type: string
-          format: date
-      tags:
-      - timesheet-entries
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaginatedTimesheetEntryList'
-          description: ''
-    post:
-      operationId: timesheet_entries_create
-      description: |-
-        Scopes `queryset` to the requester and enforces `role_policy`.
-
-        role_policy maps action -> roles. Unlisted actions are denied.
-        `own_path` names the field linking a row to an employee; without it
-        employees see no rows.
-      tags:
-      - timesheet-entries
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TimesheetEntryRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TimesheetEntryRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TimesheetEntryRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TimesheetEntry'
-          description: ''
-  /api/timesheet-entries/{id}/:
-    get:
-      operationId: timesheet_entries_retrieve
-      description: |-
-        Scopes `queryset` to the requester and enforces `role_policy`.
-
-        role_policy maps action -> roles. Unlisted actions are denied.
-        `own_path` names the field linking a row to an employee; without it
-        employees see no rows.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: Ein eindeutiger Ganzzahl-Wert, der timesheet entry identifiziert.
-        required: true
-      tags:
-      - timesheet-entries
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TimesheetEntry'
-          description: ''
-    put:
-      operationId: timesheet_entries_update
-      description: |-
-        Scopes `queryset` to the requester and enforces `role_policy`.
-
-        role_policy maps action -> roles. Unlisted actions are denied.
-        `own_path` names the field linking a row to an employee; without it
-        employees see no rows.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: Ein eindeutiger Ganzzahl-Wert, der timesheet entry identifiziert.
-        required: true
-      tags:
-      - timesheet-entries
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TimesheetEntryRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TimesheetEntryRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TimesheetEntryRequest'
-        required: true
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TimesheetEntry'
-          description: ''
-    patch:
-      operationId: timesheet_entries_partial_update
-      description: |-
-        Scopes `queryset` to the requester and enforces `role_policy`.
-
-        role_policy maps action -> roles. Unlisted actions are denied.
-        `own_path` names the field linking a row to an employee; without it
-        employees see no rows.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: Ein eindeutiger Ganzzahl-Wert, der timesheet entry identifiziert.
-        required: true
-      tags:
-      - timesheet-entries
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedTimesheetEntryRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedTimesheetEntryRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedTimesheetEntryRequest'
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TimesheetEntry'
-          description: ''
-    delete:
-      operationId: timesheet_entries_destroy
-      description: |-
-        Scopes `queryset` to the requester and enforces `role_policy`.
-
-        role_policy maps action -> roles. Unlisted actions are denied.
-        `own_path` names the field linking a row to an employee; without it
-        employees see no rows.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: Ein eindeutiger Ganzzahl-Wert, der timesheet entry identifiziert.
-        required: true
-      tags:
-      - timesheet-entries
-      security:
-      - tokenAuth: []
-      - cookieAuth: []
-      responses:
-        '204':
           description: No response body
 components:
   schemas:
@@ -4112,61 +3566,6 @@ components:
           minLength: 1
       required:
       - id_token
-    KioskClockInputRequest:
-      type: object
-      properties:
-        employee_id:
-          type: integer
-        pin:
-          type: string
-          minLength: 4
-          maxLength: 6
-      required:
-      - employee_id
-      - pin
-    KioskClockOutInputRequest:
-      type: object
-      properties:
-        employee_id:
-          type: integer
-        pin:
-          type: string
-          minLength: 4
-          maxLength: 6
-        break_minutes:
-          type: integer
-          maximum: 600
-          minimum: 0
-          default: 0
-      required:
-      - employee_id
-      - pin
-    KioskClockResponse:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        employee:
-          type: integer
-        clock_in:
-          type: string
-          format: date-time
-        clock_out:
-          type: string
-          format: date-time
-          nullable: true
-        break_minutes:
-          type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
-        status:
-          $ref: '#/components/schemas/TimeEntryStatusEnum'
-      required:
-      - clock_in
-      - employee
-      - id
     KioskDevice:
       type: object
       properties:
@@ -4761,29 +4160,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TaskTemplate'
-    PaginatedTimeCardList:
-      type: object
-      required:
-      - count
-      - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=4
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=2
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/TimeCard'
     PaginatedTimeEntryCorrectionList:
       type: object
       required:
@@ -4830,29 +4206,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TimeEntry'
-    PaginatedTimesheetEntryList:
-      type: object
-      required:
-      - count
-      - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=4
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=2
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/TimesheetEntry'
     PatchedCompanyEmployeeProfileRequest:
       type: object
       properties:
@@ -5005,26 +4358,6 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-    PatchedTimeCardRequest:
-      type: object
-      properties:
-        employee_id:
-          type: integer
-          writeOnly: true
-        timesheet_entry_id:
-          type: integer
-          writeOnly: true
-        date:
-          type: string
-          format: date
-        hours_worked:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-        break_duration:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
     PatchedTimeEntryRequest:
       type: object
       properties:
@@ -5053,17 +4386,6 @@ components:
           type: string
           writeOnly: true
           minLength: 1
-    PatchedTimesheetEntryRequest:
-      type: object
-      properties:
-        employee_id:
-          type: integer
-          writeOnly: true
-        week_start_date:
-          type: string
-          format: date
-        status:
-          $ref: '#/components/schemas/TimesheetEntryStatusEnum'
     PublishRequest:
       type: object
       properties:
@@ -5533,71 +4855,6 @@ components:
           maxLength: 200
       required:
       - name
-    TimeCard:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        employee:
-          allOf:
-          - $ref: '#/components/schemas/EmployeeSummary'
-          readOnly: true
-        timesheet_entry:
-          type: integer
-          readOnly: true
-        date:
-          type: string
-          format: date
-        hours_worked:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-        break_duration:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - created_at
-      - date
-      - employee
-      - hours_worked
-      - id
-      - timesheet_entry
-      - updated_at
-    TimeCardRequest:
-      type: object
-      properties:
-        employee_id:
-          type: integer
-          writeOnly: true
-        timesheet_entry_id:
-          type: integer
-          writeOnly: true
-        date:
-          type: string
-          format: date
-        hours_worked:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-        break_duration:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-      required:
-      - date
-      - employee_id
-      - hours_worked
-      - timesheet_entry_id
     TimeEntry:
       type: object
       properties:
@@ -5726,61 +4983,6 @@ components:
         * `PENDING` - Pending
         * `APPROVED` - Approved
         * `FLAGGED` - Flagged
-    TimesheetEntry:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        employee:
-          allOf:
-          - $ref: '#/components/schemas/EmployeeSummary'
-          readOnly: true
-        week_start_date:
-          type: string
-          format: date
-        status:
-          $ref: '#/components/schemas/TimesheetEntryStatusEnum'
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - created_at
-      - employee
-      - id
-      - updated_at
-      - week_start_date
-    TimesheetEntryRequest:
-      type: object
-      properties:
-        employee_id:
-          type: integer
-          writeOnly: true
-        week_start_date:
-          type: string
-          format: date
-        status:
-          $ref: '#/components/schemas/TimesheetEntryStatusEnum'
-      required:
-      - employee_id
-      - week_start_date
-    TimesheetEntryStatusEnum:
-      enum:
-      - DRAFT
-      - SUBMITTED
-      - APPROVED
-      - REJECTED
-      type: string
-      description: |-
-        * `DRAFT` - Draft
-        * `SUBMITTED` - Submitted
-        * `APPROVED` - Approved
-        * `REJECTED` - Rejected
     User:
       type: object
       properties:
@@ -5855,7 +5057,7 @@ components:
       type: apiKey
       in: header
       name: Authorization
-      description: Token-based authentication with required prefix "Token"
+      description: Token-based authentication with the prefix "Token ".
 servers:
 - url: http://localhost:8000
   description: Local development

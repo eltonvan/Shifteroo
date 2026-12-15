@@ -65,12 +65,29 @@ class ShiftSerializerValidationTests(TestCase):
     def test_exceeds_10_hours_returns_error(self):
         data = self._build_data(
             start_time=datetime(2026, 7, 24, 7, 0),
-            end_time=datetime(2026, 7, 24, 17, 1),
+            end_time=datetime(2026, 7, 24, 18, 1),
             break_minutes=45,
         )
         serializer = ShiftSerializer(context=self.context, data=data)
         self.assertFalse(serializer.is_valid())
         self.assertIn('ArbZG', str(serializer.errors))
+
+    def test_break_does_not_count_as_working_time(self):
+        # 10h15 present, 45 min break: 9h30 worked.
+        data = self._build_data(
+            start_time=datetime(2026, 7, 24, 7, 0),
+            end_time=datetime(2026, 7, 24, 17, 15),
+            break_minutes=45,
+        )
+        self.assertTrue(ShiftSerializer(context=self.context, data=data).is_valid())
+
+    def test_exactly_six_hours_needs_no_break(self):
+        data = self._build_data(
+            start_time=datetime(2026, 7, 24, 9, 0),
+            end_time=datetime(2026, 7, 24, 15, 0),
+            break_minutes=0,
+        )
+        self.assertTrue(ShiftSerializer(context=self.context, data=data).is_valid())
 
     def test_shift_over_9h_without_enough_break_returns_error(self):
         data = self._build_data(
@@ -85,7 +102,7 @@ class ShiftSerializerValidationTests(TestCase):
     def test_shift_6_to_9h_without_enough_break_returns_error(self):
         data = self._build_data(
             start_time=datetime(2026, 7, 24, 9, 0),
-            end_time=datetime(2026, 7, 24, 15, 0),
+            end_time=datetime(2026, 7, 24, 15, 30),
             break_minutes=15,
         )
         serializer = ShiftSerializer(context=self.context, data=data)

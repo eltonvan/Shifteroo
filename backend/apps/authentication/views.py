@@ -2,7 +2,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.authtoken.models import Token
+from .models import AuthToken
 from django.contrib.auth import logout
 from django.contrib.auth.models import User
 from django.conf import settings
@@ -39,7 +39,7 @@ def register(request):
     serializer = RegisterSerializer(data=request.data)
     if serializer.is_valid():
         user = serializer.save()
-        token, created = Token.objects.get_or_create(user=user)
+        token = AuthToken.objects.create(user=user)
         return Response({
             'token': token.key,
             'user': UserSerializer(user).data
@@ -57,7 +57,7 @@ def login_view(request):
     serializer = LoginSerializer(data=request.data)
     if serializer.is_valid():
         user = serializer.validated_data['user']
-        token, created = Token.objects.get_or_create(user=user)
+        token = AuthToken.objects.create(user=user)
         profile = getattr(user, 'company_employeeprofile', None)
         return Response({
             'token': token.key,
@@ -139,7 +139,7 @@ def google_login(request):
         user.set_unusable_password()
         user.save(update_fields=['password'])
 
-    token, _ = Token.objects.get_or_create(user=user)
+    token = AuthToken.objects.create(user=user)
     profile = getattr(user, 'company_employeeprofile', None)
     return Response({
         'token': token.key,
@@ -152,7 +152,9 @@ def google_login(request):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def logout_view(request):
-    Token.objects.filter(user=request.user).delete()
+    # Only this device: the others stay signed in.
+    if isinstance(request.auth, AuthToken):
+        request.auth.delete()
     logout(request)
     return Response({'message': 'Successfully logged out'}, status=status.HTTP_200_OK)
 

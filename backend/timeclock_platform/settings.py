@@ -93,7 +93,7 @@ CORS_ALLOW_HEADERS = (*default_headers, 'x-device-token')
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.TokenAuthentication',
+        'apps.authentication.authentication.ExpiringTokenAuthentication',
         'rest_framework.authentication.SessionAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
@@ -117,7 +117,6 @@ REST_FRAMEWORK = {
         'user': '100/minute',
         'kiosk_identify': '10/minute',
         'kiosk_pair': '10/minute',
-        'kiosk_clock': '10/minute',
     },
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
@@ -134,7 +133,6 @@ SPECTACULAR_SETTINGS = {
         'ShiftStatusEnum': 'apps.companies.models.Shift.SHIFT_STATUS_CHOICES',
         'TimeEntryStatusEnum': 'apps.companies.models.TimeEntry.TIME_ENTRY_STATUS_CHOICES',
         'TaskStatusEnum': 'apps.tasks.models.Task.STATUS_CHOICES',
-        'TimesheetEntryStatusEnum': 'apps.tasks.models.TimesheetEntry.STATUS_CHOICES',
         'SubscriptionStatusEnum': 'apps.subscriptions.models.Subscription.STATUS_CHOICES',
     },
 }
@@ -164,6 +162,14 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': os.environ.get('SQLITE_PATH') or BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            # Take the write lock when a transaction starts (so select_for_update
+            # really serialises punches) and wait for it instead of failing.
+            'transaction_mode': 'IMMEDIATE',
+            'timeout': 20,
+            # Readers do not block the writer; a crash cannot corrupt the file.
+            'init_command': 'PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;',
+        },
     }
 }
 

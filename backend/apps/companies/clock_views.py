@@ -41,10 +41,11 @@ class KioskRosterView(APIView):
     def get(self, request):
         company = request.user.company
         open_since = dict(TimeEntry.objects.filter(
-            employee__company=company, clock_out__isnull=True, is_void=False,
+            employee__company=company, employee__location=request.user.location, clock_out__isnull=True, is_void=False,
         ).values_list('employee_id', 'clock_in'))
+        # Only this shop's people: a stolen tablet then exposes less.
         employees = CompanyEmployeeProfile.objects.filter(
-            company=company, user__is_active=True,
+            company=company, location=request.user.location, user__is_active=True,
         ).exclude(pin_offline='').select_related('user')
         return Response({
             'kdf': {
@@ -81,7 +82,9 @@ def _record(device, data, offset):
 
     now = timezone.now()
     at = data['at'] + offset
-    employee = CompanyEmployeeProfile.objects.filter(company=device.company, pk=data['employee_id']).first()
+    employee = CompanyEmployeeProfile.objects.filter(
+        company=device.company, location=device.location, pk=data['employee_id'],
+    ).first()
     punch = KioskPunch(
         company=device.company, location=device.location, device=device.device,
         client_id=data['client_id'], employee=employee, action=data['action'],

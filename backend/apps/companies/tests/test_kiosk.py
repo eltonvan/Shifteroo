@@ -3,7 +3,7 @@ from django.test import TestCase
 from apps.companies.models import TimeEntry
 from rest_framework.test import APIClient
 from rest_framework import status
-from rest_framework.authtoken.models import Token
+from apps.authentication.models import AuthToken as Token
 from django.utils import timezone
 from apps.companies.tests.factory import (
     setup_full_test_context, setup_kiosk_test_context,
@@ -117,105 +117,6 @@ class KioskIdentifyTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
-class KioskClockInTests(TestCase):
-    def setUp(self):
-        ctx = setup_kiosk_test_context()
-        self.device = ctx['device']
-        self.device_token = ctx['device_token']
-        self.profile = ctx['employee_with_pin']
-        self.profile_b = ctx['profile_b']
-        self.client = APIClient()
-
-    def _headers(self):
-        return {'HTTP_X_DEVICE_TOKEN': self.device_token}
-
-    def test_clock_in_success(self):
-        response = self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile.id, 'pin': '1234'},
-            format='json', **self._headers(),
-        )
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertIn('clock_in', response.data)
-        self.assertIsNone(response.data['clock_out'])
-        self.assertEqual(response.data['status'], 'PENDING')
-
-    def test_clock_in_twice_returns_400(self):
-        self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile.id, 'pin': '1234'},
-            format='json', **self._headers(),
-        )
-        response = self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile.id, 'pin': '1234'},
-            format='json', **self._headers(),
-        )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
-    def test_clock_in_for_nonexistent_employee(self):
-        response = self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': 99999, 'pin': '1234'},
-            format='json', **self._headers(),
-        )
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-
-    def test_clock_in_employee_from_wrong_company(self):
-        response = self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile_b.id, 'pin': '1234'},
-            format='json', **self._headers(),
-        )
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-
-    def test_clock_in_without_device_token(self):
-        response = self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile.id, 'pin': '1234'},
-            format='json',
-        )
-        self.assertIn(response.status_code, [401, 403])
-
-
-class KioskClockOutTests(TestCase):
-    def setUp(self):
-        ctx = setup_kiosk_test_context()
-        self.device = ctx['device']
-        self.device_token = ctx['device_token']
-        self.profile = ctx['employee_with_pin']
-        self.profile_b = ctx['profile_b']
-        self.client = APIClient()
-        self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile.id, 'pin': '1234'},
-            format='json',
-            **{'HTTP_X_DEVICE_TOKEN': self.device_token},
-        )
-
-    def _headers(self):
-        return {'HTTP_X_DEVICE_TOKEN': self.device_token}
-
-    def test_clock_out_success(self):
-        response = self.client.post(
-            '/api/kiosk/clock-out/', {'employee_id': self.profile.id, 'pin': '1234'},
-            format='json', **self._headers(),
-        )
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIsNotNone(response.data['clock_out'])
-
-    def test_clock_out_without_open_entry(self):
-        self.client.post(
-            '/api/kiosk/clock-out/', {'employee_id': self.profile.id, 'pin': '1234'},
-            format='json', **self._headers(),
-        )
-        response = self.client.post(
-            '/api/kiosk/clock-out/', {'employee_id': self.profile.id, 'pin': '1234'},
-            format='json', **self._headers(),
-        )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
-    def test_clock_out_wrong_company_employee(self):
-        response = self.client.post(
-            '/api/kiosk/clock-out/', {'employee_id': self.profile_b.id, 'pin': '1234'},
-            format='json', **self._headers(),
-        )
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-
-
 class KioskInactiveDeviceTests(TestCase):
     def setUp(self):
         ctx = setup_kiosk_test_context()
@@ -228,14 +129,6 @@ class KioskInactiveDeviceTests(TestCase):
     def test_inactive_device_cannot_identify(self):
         response = self.client.post(
             '/api/kiosk/identify/', {'pin': '1234'},
-            format='json',
-            **{'HTTP_X_DEVICE_TOKEN': self.device_token},
-        )
-        self.assertIn(response.status_code, [401, 403])
-
-    def test_inactive_device_cannot_clock_in(self):
-        response = self.client.post(
-            '/api/kiosk/clock-in/', {'employee_id': self.profile.id, 'pin': '1234'},
             format='json',
             **{'HTTP_X_DEVICE_TOKEN': self.device_token},
         )
@@ -350,23 +243,27 @@ class KioskBreakTests(TestCase):
             employee=self.profile, clock_in=timezone.now() - timedelta(hours=7),
         )
 
-    def _clock_out(self, **extra):
-        return self.client.post(
-            '/api/kiosk/clock-out/', {'employee_id': self.profile.id, 'pin': '1234', **extra},
-            format='json', **self.headers,
-        )
+    def _clock_out(self, break_minutes):
+        return self.client.post('/api/kiosk/sync/', {
+            'sent_at': timezone.now().isoformat(),
+            'punches': [{
+                'client_id': 'out-1', 'employee_id': self.profile.id, 'action': 'OUT',
+                'at': timezone.now().isoformat(), 'break_minutes': break_minutes,
+            }],
+        }, format='json', **self.headers)
 
     def test_break_is_recorded(self):
-        response = self._clock_out(break_minutes=30)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        response = self._clock_out(30)
+        self.assertEqual(response.json()['results'][0]['status'], 'OK')
         self.entry.refresh_from_db()
         self.assertEqual(self.entry.break_minutes, 30)
 
     def test_negative_break_is_rejected(self):
-        self.assertEqual(self._clock_out(break_minutes=-5).status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self._clock_out(-5).status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_break_longer_than_work_is_rejected_and_entry_stays_open(self):
-        self.assertEqual(self._clock_out(break_minutes=480).status_code, status.HTTP_400_BAD_REQUEST)
+    def test_break_longer_than_work_waits_for_a_manager_and_entry_stays_open(self):
+        result = self._clock_out(480).json()['results'][0]
+        self.assertEqual(result['status'], 'CONFLICT')
         self.entry.refresh_from_db()
         self.assertIsNone(self.entry.clock_out)
 

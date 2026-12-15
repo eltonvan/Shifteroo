@@ -1,7 +1,7 @@
 from django.test import TestCase
 from rest_framework.test import APIClient
 from rest_framework import status
-from rest_framework.authtoken.models import Token
+from apps.authentication.models import AuthToken as Token
 from unittest.mock import patch
 from .factory import (
     setup_full_test_context, create_user, create_company,

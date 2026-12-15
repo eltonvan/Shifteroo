@@ -21,12 +21,6 @@ const KioskDevices = lazy(() => import('./pages/KioskDevices'))
 const KioskPairing = lazy(() => import('./pages/KioskPairing'))
 const TodoTemplates = lazy(() => import('./pages/TodoTemplates'))
 const TodoAssignments = lazy(() => import('./pages/TodoAssignments'))
-const HRDocuments = lazy(() => import('./pages/HRDocuments'))
-const HROnboarding = lazy(() => import('./pages/HROnboarding'))
-const HRRetirement = lazy(() => import('./pages/HRRetirement'))
-const HRHealthInsurance = lazy(() => import('./pages/HRHealthInsurance'))
-const SettingsLayout = lazy(() => import('./pages/Settings/SettingsLayout'))
-const SettingsForm = lazy(() => import('./pages/Settings/SettingsForm'))
 const ComingSoon = lazy(() => import('./pages/ComingSoon'))
 
 function PageFallback() {
@@ -63,20 +57,17 @@ function App() {
         <Route path="/my-availability" element={<ProtectedRoute><ComingSoon title="My Availability" description="Bevorzugte Arbeitszeiten in Vorbereitung." /></ProtectedRoute>} />
         <Route path="/team-availability" element={<ProtectedRoute><ComingSoon title="Team Availability" description="Team-Verfügbarkeit in Vorbereitung." /></ProtectedRoute>} />
         <Route path="/hire" element={<ProtectedRoute><ComingSoon title="Hire" description="Stellenausschreibungen in Vorbereitung." /></ProtectedRoute>} />
-        <Route path="/documents" element={<ProtectedRoute><HRDocuments /></ProtectedRoute>} />
-        <Route path="/onboarding" element={<ProtectedRoute><HROnboarding /></ProtectedRoute>} />
-        <Route path="/retirement" element={<ProtectedRoute><HRRetirement /></ProtectedRoute>} />
-        <Route path="/health-insurance" element={<ProtectedRoute><HRHealthInsurance /></ProtectedRoute>} />
+        <Route path="/documents" element={<ProtectedRoute><ComingSoon title="Documents" description="Dokumente in Vorbereitung." /></ProtectedRoute>} />
+        <Route path="/onboarding" element={<ProtectedRoute><ComingSoon title="New Hire Onboarding" description="Onboarding in Vorbereitung." /></ProtectedRoute>} />
+        <Route path="/retirement" element={<ProtectedRoute><ComingSoon title="Retirement" description="Altersvorsorge in Vorbereitung." /></ProtectedRoute>} />
+        <Route path="/health-insurance" element={<ProtectedRoute><ComingSoon title="Health Insurance" description="Krankenversicherung in Vorbereitung." /></ProtectedRoute>} />
         <Route path="/task-manager" element={<ProtectedRoute><TaskManager /></ProtectedRoute>} />
         <Route path="/manager-log" element={<ProtectedRoute><ComingSoon title="Manager Log" description="Manager-Notizen in Vorbereitung." /></ProtectedRoute>} />
         <Route path="/kiosk/devices" element={<ProtectedRoute><KioskDevices /></ProtectedRoute>} />
         <Route path="/kiosk/pairing" element={<ProtectedRoute><KioskPairing /></ProtectedRoute>} />
         <Route path="/todo-templates" element={<ProtectedRoute><TodoTemplates /></ProtectedRoute>} />
         <Route path="/todo-assignments" element={<ProtectedRoute><TodoAssignments /></ProtectedRoute>} />
-        <Route path="/settings" element={<ProtectedRoute><SettingsLayout /></ProtectedRoute>}>
-          <Route path="*" element={<SettingsForm />} />
-          <Route index element={<Navigate to="location/basic-info" replace />} />
-        </Route>
+        <Route path="/settings/*" element={<ProtectedRoute><ComingSoon title="Settings" description="Einstellungen in Vorbereitung. Standort und Mitarbeiter verwalten Sie unter Locations und Employees." /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

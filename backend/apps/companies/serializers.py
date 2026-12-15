@@ -1,4 +1,3 @@
-from datetime import timedelta
 from decimal import Decimal
 from django.contrib.auth.models import User
 from django.contrib.auth.validators import UnicodeUsernameValidator
@@ -8,6 +7,7 @@ from rest_framework.exceptions import Throttled
 from apps.authentication.serializers import UserSerializer
 from config.compliance import STATUTORY_DEFAULTS
 from .access import EMPLOYEE
+from .rules import exceeds_daily_max, required_break_minutes, rest_short, worked_hours
 from .base import ScopedPrimaryKeyRelatedField, TenantModelSerializer
 from .models import (
     Company, Location, CompanyEmployeeProfile, Shift, TimeEntry, TimeEntryCorrection,
@@ -190,28 +190,16 @@ class ShiftSerializer(TenantModelSerializer):
         if end_time <= start_time:
             raise serializers.ValidationError("Endzeit muss nach der Startzeit liegen")
 
-        shift_duration = (end_time - start_time).total_seconds() / 3600
-
-        max_daily = float(STATUTORY_DEFAULTS['ARBZG_MAX_DAILY_HOURS'])
-        tier2_thresh = float(STATUTORY_DEFAULTS['BREAK_TIER_2_THRESHOLD_HOURS'])
-        tier2_min = STATUTORY_DEFAULTS['BREAK_TIER_2_REQUIRED_MINUTES']
-        tier1_thresh = float(STATUTORY_DEFAULTS['BREAK_TIER_1_THRESHOLD_HOURS'])
-        tier1_min = STATUTORY_DEFAULTS['BREAK_TIER_1_REQUIRED_MINUTES']
-
-        if shift_duration > max_daily:
+        max_daily = STATUTORY_DEFAULTS['ARBZG_MAX_DAILY_HOURS']
+        if exceeds_daily_max(worked_hours(start_time, end_time, break_minutes)):
             raise serializers.ValidationError(
-                f"Die tagliche Arbeitszeit darf {max_daily} Stunden nicht uberschreiten (ArbZG SS3)"
+                f"Die tägliche Arbeitszeit darf {max_daily} Stunden nicht überschreiten (ArbZG § 3)"
             )
 
-        if shift_duration > tier2_thresh and break_minutes < tier2_min:
+        needed = required_break_minutes(start_time, end_time)
+        if break_minutes < needed:
             raise serializers.ValidationError(
-                f"Bei mehr als {tier2_thresh} Stunden Arbeitszeit sind mindestens "
-                f"{tier2_min} Minuten Pause erforderlich (ArbZG SS4)"
-            )
-        elif shift_duration >= tier1_thresh and break_minutes < tier1_min:
-            raise serializers.ValidationError(
-                f"Bei {tier1_thresh}-{tier2_thresh} Stunden Arbeitszeit sind mindestens "
-                f"{tier1_min} Minuten Pause erforderlich (ArbZG SS4)"
+                f"Bei dieser Arbeitszeit sind mindestens {needed} Minuten Pause erforderlich (ArbZG § 4)"
             )
 
         overlapping = Shift.objects.filter(
@@ -252,34 +240,29 @@ class TimeEntrySerializer(TenantModelSerializer):
         clock_in = self.merged(data, 'clock_in')
         clock_out = self.merged(data, 'clock_out')
 
-        max_daily = float(STATUTORY_DEFAULTS['ARBZG_MAX_DAILY_HOURS'])
-        min_rest = float(STATUTORY_DEFAULTS['ARBZG_MIN_REST_HOURS'])
+        max_daily = STATUTORY_DEFAULTS['ARBZG_MAX_DAILY_HOURS']
+        break_minutes = self.merged(data, 'break_minutes') or 0
 
-        times_changed = bool({'clock_in', 'clock_out'} & set(data))
+        times_changed = bool({'clock_in', 'clock_out', 'break_minutes'} & set(data))
         if times_changed and clock_out and clock_in:
             if clock_out <= clock_in:
                 raise serializers.ValidationError("Clock-out muss nach Clock-in liegen")
 
-            duration = (clock_out - clock_in).total_seconds() / 3600
-            if duration > max_daily:
+            if exceeds_daily_max(worked_hours(clock_in, clock_out, break_minutes)):
                 raise serializers.ValidationError(
-                    f"Die tagliche Arbeitszeit darf {max_daily} Stunden nicht uberschreiten (ArbZG SS3)"
+                    f"Die tägliche Arbeitszeit darf {max_daily} Stunden nicht überschreiten (ArbZG § 3)"
                 )
 
         if clock_in and self.instance is None:
-            employee = data.get('employee')
-            last_entry = TimeEntry.objects.filter(
-                employee=employee,
-                clock_out__isnull=False,
-                is_void=False,
+            # The entry before this one, not the newest: back-filling older days is legitimate.
+            previous = TimeEntry.objects.filter(
+                employee=data.get('employee'), clock_out__isnull=False, clock_out__lte=clock_in, is_void=False,
             ).order_by('-clock_out').first()
-
-            if last_entry:
-                gap = clock_in - last_entry.clock_out
-                if gap < timedelta(hours=min_rest):
-                    raise serializers.ValidationError(
-                        f"Zwischen zwei Schichten mussen mindestens {min_rest} Stunden Ruhezeit liegen (ArbZG SS5)"
-                    )
+            if previous and rest_short(previous.clock_out, clock_in) is not None:
+                raise serializers.ValidationError(
+                    f"Zwischen zwei Schichten müssen mindestens {STATUTORY_DEFAULTS['ARBZG_MIN_REST_HOURS']} "
+                    "Stunden Ruhezeit liegen (ArbZG § 5)"
+                )
 
         is_correction = self.instance is None or any(
             name in data and data[name] != getattr(self.instance, name) for name in CORRECTABLE_FIELDS
@@ -332,21 +315,6 @@ class KioskIdentifyResponseSerializer(serializers.Serializer):
     state = serializers.CharField()
     open_entry_id = serializers.IntegerField(required=False, allow_null=True)
     clocked_in_at = serializers.DateTimeField(required=False, allow_null=True)
-
-
-class KioskClockInputSerializer(serializers.Serializer):
-    employee_id = serializers.IntegerField()
-    pin = serializers.CharField(max_length=6, min_length=4)
-
-
-class KioskClockOutInputSerializer(KioskClockInputSerializer):
-    break_minutes = serializers.IntegerField(required=False, default=0, min_value=0, max_value=600)
-
-
-class KioskClockResponseSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = TimeEntry
-        fields = ['id', 'employee', 'clock_in', 'clock_out', 'break_minutes', 'status']
 
 
 class DevicePairingCodeSerializer(TenantModelSerializer):

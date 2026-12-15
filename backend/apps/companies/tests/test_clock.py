@@ -130,3 +130,24 @@ class MyOverviewTests(ClockTestCase):
         self.assertEqual(len(data['entries']), 1)
         self.assertGreaterEqual(data['stats']['month_hours'] + data['stats']['last_month_hours'], 0.0)
         self.assertNotIn('hourly_wage', data)
+
+
+class SafetyTests(ClockTestCase):
+    def test_tablet_only_knows_the_people_of_its_own_location(self):
+        other = self.ctx['emp2']  # works at the other location of the same company
+        other.set_pin('5555')
+        other.save()
+        ids = [e['employee_id'] for e in self.kiosk.get('/api/kiosk/roster/').data['employees']]
+        self.assertEqual(ids, [self.emp.id])
+        result = self.sync(self.punch('IN', employee=other)).json()['results'][0]
+        self.assertEqual(result['status'], 'CONFLICT')
+        self.assertFalse(TimeEntry.objects.filter(employee=other).exists())
+        response = self.kiosk.post('/api/kiosk/identify/', {'pin': '5555'}, format='json')
+        self.assertEqual(response.status_code, 401)
+
+    def test_deactivating_someone_flags_the_clock_in_they_leave_open(self):
+        entry = TimeEntry.objects.create(employee=self.emp, clock_in=timezone.now() - timedelta(hours=3))
+        response = api_client(self.ctx['owner'].user).post(f'/api/employees/{self.emp.id}/deactivate/')
+        self.assertEqual(response.status_code, 200)
+        entry.refresh_from_db()
+        self.assertEqual(entry.status, 'FLAGGED')

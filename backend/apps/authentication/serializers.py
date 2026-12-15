@@ -1,7 +1,19 @@
 from rest_framework import serializers
+from rest_framework.exceptions import Throttled
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth import authenticate
+from django.core.cache import cache
+
+from .models import AuthToken
+
+LOGIN_FAILURE_LIMIT = 8
+LOGIN_LOCK_SECONDS = 15 * 60
+
+
+def _sign_out_other_devices(request):
+    """A new password ends every other session, e.g. a lost phone's."""
+    AuthToken.objects.filter(user=request.user).exclude(pk=getattr(request.auth, 'pk', None)).delete()
 
 def _clear_password_flag(user):
     profile = getattr(user, 'company_employeeprofile', None)
@@ -38,9 +50,15 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField()
 
     def validate(self, attrs):
+        # Counted per account, so guessing is slow however many addresses are used.
+        key = f"login_failures:{attrs['username'].strip().lower()}"
+        if cache.get(key, 0) >= LOGIN_FAILURE_LIMIT:
+            raise Throttled(detail='Zu viele fehlgeschlagene Anmeldungen. Bitte in 15 Minuten erneut versuchen.')
         user = authenticate(username=attrs['username'], password=attrs['password'])
         if not user:
+            cache.set(key, cache.get(key, 0) + 1, LOGIN_LOCK_SECONDS)
             raise serializers.ValidationError("Invalid credentials")
+        cache.delete(key)
         attrs['user'] = user
         return attrs
 
@@ -64,6 +82,7 @@ class ChangePasswordSerializer(serializers.Serializer):
         user.set_password(self.validated_data['new_password'])
         user.save()
         _clear_password_flag(user)
+        _sign_out_other_devices(self.context['request'])
 
 
 class MembershipSerializer(serializers.Serializer):
@@ -126,4 +145,5 @@ class ForcePasswordResetSerializer(serializers.Serializer):
         user.set_password(self.validated_data['new_password'])
         user.save(update_fields=['password'])
         _clear_password_flag(user)
+        _sign_out_other_devices(self.context['request'])
         return user

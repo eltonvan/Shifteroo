@@ -31,17 +31,29 @@ interface AuditLog {
   timestamp: string
 }
 
-const fetchEntries = async (): Promise<TimeEntry[]> => {
-  const res = await api.get('/timeentries/')
-  return unwrapResults<TimeEntry>(res.data)
-}
-
-const fetchShifts = (): Promise<Shift[]> =>
-  fetchAll<Shift>('/shifts/', { start_time__gte: todayStart, start_time__lt: todayEnd })
-
 const fetchAuditLogs = async (): Promise<AuditLog[]> => {
   const res = await api.get('/auditlogs/')
   return unwrapResults<AuditLog>(res.data)
+}
+
+/** Midnight to midnight of the current day, read when asked: a page left open overnight stays right. */
+function dayBounds() {
+  const now = new Date()
+  return {
+    key: dayKey(now),
+    start: new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString(),
+    end: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString(),
+  }
+}
+
+// The server counts, so the numbers are right however many entries exist.
+// A finished entry is one with a clock-out; the filter excludes entries still running.
+const FINISHED = { clock_out__gte: '2000-01-01T00:00:00Z' }
+
+async function fetchToReview(status: 'PENDING' | 'FLAGGED') {
+  // Flagged entries may be unfinished (a forgotten clock-out); a pending one is only reviewable once finished.
+  const res = await api.get('/timeentries/', { params: { status, is_void: false, ...(status === 'PENDING' ? FINISHED : {}) } })
+  return { count: res.data.count as number, rows: unwrapResults<TimeEntry>(res.data) }
 }
 
 function hoursDiff(start: string, end: string | null, breakMin: number): number {
@@ -53,29 +65,34 @@ function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
 }
 
-const today = new Date()
-const dateStr = today.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })
-const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).toISOString()
-const todayEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1).toISOString()
-
 // The entry's own week, so it is on screen when the timesheet opens.
 const reviewLink = (clockIn: string) => `/timesheets?open=1&from=${dayKey(new Date(clockIn))}`
 
 export default function Dashboard() {
-  const { data: entries = [] } = useQuery({ queryKey: ['timeentries'], queryFn: fetchEntries })
-  const { data: shifts = [] } = useQuery({ queryKey: ['shifts', 'today'], queryFn: fetchShifts })
-  const { data: logs = [] } = useQuery({ queryKey: ['auditlogs'], queryFn: fetchAuditLogs })
-
   const role = useAuth().user?.membership?.role
   const canManage = role === 'OWNER' || role === 'SUPERVISOR'
+  const today = dayBounds()
 
-  // Compare instants: the server's timestamps carry a Berlin offset, ours are UTC.
-  const isToday = (iso: string) => Date.parse(iso) >= Date.parse(todayStart) && Date.parse(iso) < Date.parse(todayEnd)
-  const todayEntries = entries.filter((e) => isToday(e.clock_in))
+  const { data: todayEntries = [] } = useQuery({
+    queryKey: ['timeentries', 'today', today.key],
+    queryFn: () => fetchAll<TimeEntry>('/timeentries/', { clock_in__gte: today.start, clock_in__lt: today.end, is_void: 'false' }),
+  })
+  const { data: shifts = [] } = useQuery({
+    queryKey: ['shifts', 'today', today.key],
+    queryFn: () => fetchAll<Shift>('/shifts/', { start_time__gte: today.start, start_time__lt: today.end }),
+  })
+  const { data: flaggedList } = useQuery({ queryKey: ['timeentries', 'review', 'FLAGGED'], queryFn: () => fetchToReview('FLAGGED') })
+  const { data: pendingList } = useQuery({ queryKey: ['timeentries', 'review', 'PENDING'], queryFn: () => fetchToReview('PENDING') })
+  // Only managers may read the log.
+  const { data: logs = [] } = useQuery({ queryKey: ['auditlogs'], queryFn: fetchAuditLogs, enabled: canManage })
+
+  const dateStr = new Date().toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })
   const upcomingShifts = shifts.filter((s) => Date.parse(s.end_time) >= Date.now())
   const completedShifts = shifts.filter((s) => Date.parse(s.end_time) < Date.now())
-  const flagged = entries.filter((e) => e.status === 'FLAGGED')
-  const needsReview = entries.filter((e) => e.status === 'PENDING')
+  const flagged = flaggedList?.rows ?? []
+  const needsReview = pendingList?.rows ?? []
+  const flaggedCount = flaggedList?.count ?? 0
+  const pendingCount = pendingList?.count ?? 0
 
   const totalHours = todayEntries.reduce((s, e) => s + hoursDiff(e.clock_in, e.clock_out, e.break_minutes), 0)
   const totalPaidMinutes = todayEntries.reduce((s, e) => s + e.break_minutes, 0)
@@ -107,7 +124,7 @@ export default function Dashboard() {
             </div>
             <div className="text-center p-3 bg-orange-50 rounded-lg min-w-[100px]">
               <p className="text-xs text-stone-500">Flagged</p>
-              <p className="text-xl font-bold text-red-600">{flagged.length}</p>
+              <p className="text-xl font-bold text-red-600">{flaggedCount}</p>
             </div>
           </div>
         </div>
@@ -197,7 +214,7 @@ export default function Dashboard() {
         <div className="space-y-6">
           <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-lg font-bold mb-4">Needs Review</h2>
-            {flagged.length === 0 && needsReview.length === 0 ? (
+            {flaggedCount === 0 && pendingCount === 0 ? (
               <p className="text-stone-400 text-sm">All caught up!</p>
             ) : (
               <div className="space-y-2">
@@ -221,7 +238,9 @@ export default function Dashboard() {
                 ))}
               </div>
             )}
-            <Link to="/timesheets?open=1" className="mt-3 inline-block text-accent text-sm font-medium hover:underline">View All</Link>
+            <Link to="/timesheets?open=1" className="mt-3 inline-block text-accent text-sm font-medium hover:underline">
+              View All ({flaggedCount + pendingCount})
+            </Link>
           </div>
 
           <div className="bg-white rounded-lg shadow p-6">

@@ -1,11 +1,11 @@
 from django.test import TestCase
 from rest_framework.test import APIClient
 from rest_framework import status
-from rest_framework.authtoken.models import Token
+from apps.authentication.models import AuthToken as Token
 from apps.companies.tests.factory import (
     setup_full_test_context, create_user,
 )
-from apps.tasks.models import Task, TimesheetEntry, TimeCard
+from apps.tasks.models import Task
 from datetime import date
 
 
@@ -88,34 +88,3 @@ class TaskAPITests(TestCase):
         response = self.client.delete(f'/api/tasks/{task.id}/')
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Task.objects.filter(id=task.id).exists())
-
-
-class TimesheetEntryAPITests(TestCase):
-    def setUp(self):
-        ctx = setup_full_test_context()
-        self.profile = ctx['profile_a']
-        self.other_profile = ctx['profile_b']
-        self.user = ctx['user_a']
-
-        self.client = APIClient()
-        token, _ = Token.objects.get_or_create(user=self.user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
-
-    def test_create_timesheet_entry(self):
-        response = self.client.post('/api/timesheet-entries/', {
-            'employee_id': self.profile.id,
-            'week_start_date': '2026-07-20',
-        }, format='json')
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
-
-    def test_scoped_to_company(self):
-        ours = TimesheetEntry.objects.create(
-            employee=self.profile, week_start_date=date(2026, 7, 20),
-        )
-        theirs = TimesheetEntry.objects.create(
-            employee=self.other_profile, week_start_date=date(2026, 7, 20),
-        )
-        response = self.client.get('/api/timesheet-entries/')
-        ids = [item['id'] for item in response.json()['results']]
-        self.assertIn(ours.id, ids)
-        self.assertNotIn(theirs.id, ids)

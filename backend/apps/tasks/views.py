@@ -4,11 +4,10 @@ from drf_spectacular.utils import extend_schema, OpenApiParameter
 
 from apps.companies.access import ALL_ROLES, MANAGERS, OWNERS
 from apps.companies.base import TenantViewSetMixin
-from .models import Task, TaskTemplate, TaskTemplateItem, TaskAssignment, TaskAssignmentItem, TimesheetEntry, TimeCard
+from .models import Task, TaskTemplate, TaskTemplateItem, TaskAssignment, TaskAssignmentItem
 from .serializers import (
     TaskSerializer, TaskTemplateSerializer, TaskTemplateItemSerializer,
     TaskAssignmentSerializer, TaskAssignmentItemSerializer,
-    TimesheetEntrySerializer, TimeCardSerializer,
 )
 
 
@@ -107,19 +106,3 @@ class TaskAssignmentItemViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixin
         if self.membership.is_employee and set(serializer.validated_data) - {'is_completed'}:
             raise PermissionDenied('You may only change: is_completed')
         serializer.save()
-
-
-class TimesheetEntryViewSet(_Base):
-    queryset = TimesheetEntry.objects.select_related('employee__user', 'employee__location').order_by('-week_start_date', '-id')
-    serializer_class = TimesheetEntrySerializer
-    own_path = 'employee'
-    role_policy = _policy(ALL_ROLES, OWNERS)
-    filterset_fields = ['status', 'employee', 'week_start_date']
-
-
-class TimeCardViewSet(_Base):
-    queryset = TimeCard.objects.select_related('employee__user', 'employee__location', 'timesheet_entry').order_by('-date', '-id')
-    serializer_class = TimeCardSerializer
-    own_path = 'employee'
-    role_policy = _policy(ALL_ROLES, OWNERS)
-    filterset_fields = ['employee', 'date', 'timesheet_entry']

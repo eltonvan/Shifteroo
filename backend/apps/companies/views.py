@@ -8,7 +8,7 @@ from django.db.models import Sum, Count, F, Q, ProtectedError, RestrictedError, 
 from django.db.models.functions import TruncDate, Coalesce
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
-from rest_framework.authtoken.models import Token
+from apps.authentication.models import AuthToken
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated, BasePermission
@@ -24,6 +24,7 @@ from .models import (
     AuditLog, KioskDevice, DevicePairingCode,
 )
 from .params import parse_date_param
+from .rules import find_violations
 from .serializers import (
     CompanySerializer, LocationSerializer, CompanyEmployeeProfileSerializer,
     ShiftSerializer, TimeEntrySerializer, TimeEntryCorrectionSerializer, AuditLogSerializer,
@@ -215,7 +216,9 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
         with transaction.atomic():
             profile.user.is_active = False
             profile.user.save(update_fields=['is_active'])
-            Token.objects.filter(user=profile.user).delete()
+            AuthToken.objects.filter(user=profile.user).delete()
+            # Nobody is left to clock out: a manager has to settle it.
+            TimeEntry.objects.filter(employee=profile, clock_out__isnull=True, is_void=False).update(status='FLAGGED')
             profile.clear_pin()
             profile.save(update_fields=['pin_hash', 'pin_lookup', 'pin_offline', 'pin_set_at', 'updated_at'])
         return Response(self.get_serializer(profile).data)
@@ -380,64 +383,8 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
                 raise ValidationError({'employee_id': 'Must be a number.'})
             qs = qs.filter(employee_id=employee_id)
 
-        max_daily = STATUTORY_DEFAULTS['ARBZG_MAX_DAILY_HOURS']
-        tier2_thresh = STATUTORY_DEFAULTS['BREAK_TIER_2_THRESHOLD_HOURS']
-        tier2_min = STATUTORY_DEFAULTS['BREAK_TIER_2_REQUIRED_MINUTES']
-        tier1_thresh = STATUTORY_DEFAULTS['BREAK_TIER_1_THRESHOLD_HOURS']
-        tier1_min = STATUTORY_DEFAULTS['BREAK_TIER_1_REQUIRED_MINUTES']
-        min_rest = STATUTORY_DEFAULTS['ARBZG_MIN_REST_HOURS']
-
-        entries = list(qs.select_related('employee__user').order_by('employee', 'clock_in'))
-        violations = []
-        employee_entries = {}
-        for e in entries:
-            employee_entries.setdefault(e.employee_id, []).append(e)
-
-        for emp_id, emp_entries in employee_entries.items():
-            employee = emp_entries[0].employee
-            for entry in emp_entries:
-                if entry.clock_out:
-                    duration = Decimal(str((entry.clock_out - entry.clock_in).total_seconds() / 3600))
-                    if duration > max_daily:
-                        violations.append({
-                            'employee_id': emp_id,
-                            'employee_name': str(employee),
-                            'entry_id': entry.id,
-                            'date': entry.clock_in.date().isoformat(),
-                            'violation': f'Max daily hours exceeded: {round(float(duration), 1)}h > {max_daily}h',
-                        })
-                    if duration > tier2_thresh and entry.break_minutes < tier2_min:
-                        violations.append({
-                            'employee_id': emp_id,
-                            'employee_name': str(employee),
-                            'entry_id': entry.id,
-                            'date': entry.clock_in.date().isoformat(),
-                            'violation': f'Break too short: {entry.break_minutes}min < {tier2_min}min required for >{tier2_thresh}h',
-                        })
-                    elif duration >= tier1_thresh and entry.break_minutes < tier1_min:
-                        violations.append({
-                            'employee_id': emp_id,
-                            'employee_name': str(employee),
-                            'entry_id': entry.id,
-                            'date': entry.clock_in.date().isoformat(),
-                            'violation': f'Break too short: {entry.break_minutes}min < {tier1_min}min required for >={tier1_thresh}h',
-                        })
-
-            for i in range(len(emp_entries) - 1):
-                prev = emp_entries[i]
-                curr = emp_entries[i + 1]
-                if prev.clock_out and curr.clock_in:
-                    rest_hours = Decimal(str((curr.clock_in - prev.clock_out).total_seconds() / 3600))
-                    if rest_hours < min_rest:
-                        violations.append({
-                            'employee_id': emp_id,
-                            'employee_name': str(employee),
-                            'entry_id': curr.id,
-                            'date': curr.clock_in.date().isoformat(),
-                            'violation': f'Rest period violation: {round(float(rest_hours), 1)}h rest < {min_rest}h minimum',
-                        })
-
-        return Response(violations)
+        entries = qs.select_related('employee__user').order_by('employee', 'clock_in')
+        return Response(find_violations(entries))
 
     @extend_schema(
         parameters=[
@@ -507,7 +454,10 @@ class TimeEntryCorrectionViewSet(TenantViewSetMixin, viewsets.ReadOnlyModelViewS
     serializer_class = TimeEntryCorrectionSerializer
     own_path = 'time_entry__employee'  # people may see changes to their own hours
     role_policy = {'list': ALL_ROLES, 'retrieve': ALL_ROLES}
-    filterset_fields = ['time_entry', 'time_entry__employee']
+    filterset_fields = {
+        'time_entry': ['exact'], 'time_entry__employee': ['exact'],
+        'time_entry__clock_in': ['gte', 'lt'],
+    }
 
     @extend_schema(parameters=[_COMPANY_ID_PARAM])
     def list(self, request, *args, **kwargs):

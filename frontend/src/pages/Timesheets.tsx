@@ -94,9 +94,13 @@ export default function Timesheets() {
     }),
   })
   const { data: corrections = [] } = useQuery({
-    queryKey: ['time-corrections'],
-    enabled: tab === 'corrections',
-    queryFn: () => fetchAll<Correction>('/time-corrections/'),
+    queryKey: ['time-corrections', dateFrom, dateTo],
+    enabled: tab === 'corrections' && Boolean(dateFrom && dateTo),
+    // Only the corrections of the entries on screen, not the whole history.
+    queryFn: () => fetchAll<Correction>('/time-corrections/', {
+      time_entry__clock_in__gte: fromKeys(dateFrom, '00:00').toISOString(),
+      time_entry__clock_in__lt: addDays(fromKeys(dateTo, '00:00'), 1).toISOString(),
+    }),
   })
   const { data: employees = [] } = useQuery({
     queryKey: ['employees', 'all'],

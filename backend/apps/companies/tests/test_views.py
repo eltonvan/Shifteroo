@@ -1,7 +1,7 @@
 from django.test import TestCase
 from rest_framework.test import APIClient
 from rest_framework import status
-from rest_framework.authtoken.models import Token
+from apps.authentication.models import AuthToken as Token
 from .factory import (
     setup_full_test_context, create_user, create_company,
     create_location, create_employee_profile, create_shift,
@@ -99,7 +99,7 @@ class ShiftViewTests(TestCase):
             'employee': self.profile.id,
             'location': self.location.id,
             'start_time': '2026-07-24T07:00:00Z',
-            'end_time': '2026-07-24T17:01:00Z',
+            'end_time': '2026-07-24T18:01:00Z',
             'break_minutes': 60,
         }, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
