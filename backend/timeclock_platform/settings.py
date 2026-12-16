@@ -41,6 +41,9 @@ else:
     SECRET_KEY = SECRET_KEY or 'django-insecure-change-me-in-production'
     DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('true', '1', 'yes')
 
+# e.g. shifteroo.de: requests for www.shifteroo.de are redirected to it.
+CANONICAL_HOST = os.environ.get('CANONICAL_HOST', '').strip().lower()
+
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
 
@@ -64,6 +67,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'apps.companies.middleware.ClientIPMiddleware',
+    'apps.companies.middleware.CanonicalHostMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',

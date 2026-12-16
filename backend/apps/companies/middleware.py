@@ -1,6 +1,7 @@
 import ipaddress
 
 from django.conf import settings
+from django.http import HttpResponsePermanentRedirect
 
 
 class ClientIPMiddleware:
@@ -22,4 +23,22 @@ class ClientIPMiddleware:
                 pass
             else:
                 request.META['REMOTE_ADDR'] = str(address)
+        return self.get_response(request)
+
+
+class CanonicalHostMiddleware:
+    """Sends www.<domain> to <domain>, so every browser and tablet uses one address.
+
+    Logins and tablet pairings are stored per address; two addresses would mean two of each.
+    Off unless CANONICAL_HOST is set.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        canonical = settings.CANONICAL_HOST
+        if canonical and request.get_host().split(':')[0].lower() == f'www.{canonical}':
+            scheme = 'https' if request.is_secure() else 'http'
+            return HttpResponsePermanentRedirect(f'{scheme}://{canonical}{request.get_full_path()}')
         return self.get_response(request)

@@ -1,4 +1,4 @@
-package de.gastrostart.shifteroo;
+package de.shifteroo.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

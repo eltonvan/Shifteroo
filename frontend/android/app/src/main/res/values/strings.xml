@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Shifteroo</string>
     <string name="title_activity_main">Shifteroo</string>
-    <string name="package_name">de.gastrostart.shifteroo</string>
-    <string name="custom_url_scheme">de.gastrostart.shifteroo</string>
+    <string name="package_name">de.shifteroo.app</string>
+    <string name="custom_url_scheme">de.shifteroo.app</string>
 </resources>

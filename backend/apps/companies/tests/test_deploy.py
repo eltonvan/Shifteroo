@@ -41,3 +41,21 @@ class AndroidAppTests(SimpleTestCase):
             HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST',
         )
         self.assertEqual(response['access-control-allow-origin'], 'https://localhost')
+
+
+class CanonicalHostTests(SimpleTestCase):
+    def get(self, host, path='/api/auth/config/?x=1', **settings_):
+        with override_settings(CANONICAL_HOST='shifteroo.de', ALLOWED_HOSTS=['shifteroo.de', 'www.shifteroo.de'], **settings_):
+            return self.client.get(path, HTTP_HOST=host, secure=True)
+
+    def test_www_goes_to_the_bare_domain_keeping_path_and_query(self):
+        response = self.get('www.shifteroo.de')
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response['Location'], 'https://shifteroo.de/api/auth/config/?x=1')
+
+    def test_the_bare_domain_is_served(self):
+        self.assertEqual(self.get('shifteroo.de').status_code, 200)
+
+    def test_nothing_changes_when_not_configured(self):
+        with override_settings(CANONICAL_HOST='', ALLOWED_HOSTS=['www.shifteroo.de']):
+            self.assertEqual(self.client.get('/api/auth/config/', HTTP_HOST='www.shifteroo.de').status_code, 200)
