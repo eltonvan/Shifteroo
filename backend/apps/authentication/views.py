@@ -9,11 +9,14 @@ from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from django.conf import settings
 from rest_framework.decorators import authentication_classes, throttle_classes
+from rest_framework.throttling import SimpleRateThrottle
 from .captcha import captcha_enabled, captcha_passed
+from .password_reset import GENERIC_ANSWER, send_reset_mails
 from .serializers import (
     UserSerializer, RegisterSerializer, LoginSerializer, ChangePasswordSerializer,
     AuthTokenResponseSerializer, MessageSerializer, ForcePasswordResetSerializer,
     GoogleLoginSerializer, CurrentUserSerializer,
+    PasswordResetRequestSerializer, PasswordResetConfirmSerializer,
 )
 
 
@@ -197,3 +200,43 @@ def force_change_password(request):
         serializer.save()
         return Response({'message': 'Password changed successfully'}, status=status.HTTP_200_OK)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+
+class PasswordResetThrottle(SimpleRateThrottle):
+    scope = 'password_reset'
+
+    def get_cache_key(self, request, view):
+        return self.get_ident(request)
+
+
+class PasswordResetConfirmThrottle(PasswordResetThrottle):
+    scope = 'password_reset_confirm'
+
+
+@extend_schema(request=PasswordResetRequestSerializer, responses={200: MessageSerializer})
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@throttle_classes([PasswordResetThrottle])
+def request_password_reset(request):
+    """Mails a reset link. The answer is the same whether or not the address has an account."""
+    serializer = PasswordResetRequestSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    if not captcha_passed(serializer.validated_data.get('turnstile_token'), request.META.get('REMOTE_ADDR')):
+        return Response({'captcha': ['Bitte die Sicherheitsprüfung abschließen.']}, status=status.HTTP_400_BAD_REQUEST)
+    send_reset_mails(serializer.validated_data['email'])
+    return Response({'message': GENERIC_ANSWER})
+
+
+@extend_schema(request=PasswordResetConfirmSerializer, responses={200: MessageSerializer})
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@throttle_classes([PasswordResetConfirmThrottle])
+def confirm_password_reset(request):
+    """Sets the new password from a mailed link and signs the account out everywhere."""
+    serializer = PasswordResetConfirmSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response({'message': 'Passwort geändert. Sie können sich jetzt anmelden.'})

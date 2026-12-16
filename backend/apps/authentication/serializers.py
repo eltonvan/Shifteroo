@@ -6,6 +6,11 @@ from django.contrib.auth import authenticate
 from django.core.cache import cache
 
 from .models import AuthToken
+from .password_reset import INVALID_LINK, user_for_link
+
+def login_failure_key(username):
+    return f"login_failures:{username.strip().lower()}"
+
 
 LOGIN_FAILURE_LIMIT = 8
 LOGIN_LOCK_SECONDS = 15 * 60
@@ -51,7 +56,7 @@ class LoginSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         # Counted per account, so guessing is slow however many addresses are used.
-        key = f"login_failures:{attrs['username'].strip().lower()}"
+        key = login_failure_key(attrs['username'])
         if cache.get(key, 0) >= LOGIN_FAILURE_LIMIT:
             raise Throttled(detail='Zu viele fehlgeschlagene Anmeldungen. Bitte in 15 Minuten erneut versuchen.')
         user = authenticate(username=attrs['username'], password=attrs['password'])
@@ -146,4 +151,36 @@ class ForcePasswordResetSerializer(serializers.Serializer):
         user.save(update_fields=['password'])
         _clear_password_flag(user)
         _sign_out_other_devices(self.context['request'])
+        return user
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    turnstile_token = serializers.CharField(required=False, allow_blank=True, write_only=True)
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    new_password = serializers.CharField(write_only=True)
+    new_password_confirm = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        user = user_for_link(attrs['uid'], attrs['token'])
+        if user is None:
+            raise serializers.ValidationError({'token': INVALID_LINK})
+        if attrs['new_password'] != attrs['new_password_confirm']:
+            raise serializers.ValidationError({'new_password_confirm': "Passwords don't match"})
+        validate_password(attrs['new_password'], user)
+        attrs['user'] = user
+        return attrs
+
+    def save(self, **kwargs):
+        user = self.validated_data['user']
+        user.set_password(self.validated_data['new_password'])
+        user.save(update_fields=['password'])
+        _clear_password_flag(user)
+        # Whoever had the old password (or a stolen session) is out; a lockout no longer applies.
+        AuthToken.objects.filter(user=user).delete()
+        cache.delete(login_failure_key(user.username))
         return user

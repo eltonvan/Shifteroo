@@ -29,6 +29,24 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 # https://console.cloud.google.com/apis/credentials
 GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
 
+# Email. Without EMAIL_HOST (local development) mails are printed to the console.
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+if EMAIL_HOST:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+    EMAIL_USE_TLS = True
+    EMAIL_TIMEOUT = 10
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'Shifteroo <no-reply@shifteroo.de>')
+# Where links in emails point to.
+PUBLIC_URL = os.environ.get('PUBLIC_URL', 'http://localhost:5173').rstrip('/')
+SEND_EMAIL_IN_BACKGROUND = True
+# A password reset link is valid for one hour.
+PASSWORD_RESET_TIMEOUT = 3600
+
 # Cloudflare Turnstile protects sign-up once both keys are set.
 TURNSTILE_SITE_KEY = os.environ.get('TURNSTILE_SITE_KEY', '')
 TURNSTILE_SECRET_KEY = os.environ.get('TURNSTILE_SECRET_KEY', '')
@@ -121,6 +139,8 @@ REST_FRAMEWORK = {
         'user': '100/minute',
         'kiosk_identify': '10/minute',
         'kiosk_pair': '10/minute',
+        'password_reset': '10/hour',
+        'password_reset_confirm': '30/hour',
     },
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }

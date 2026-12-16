@@ -9,6 +9,8 @@ from django.db.models.functions import TruncDate, Coalesce
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from apps.authentication.models import AuthToken
+from apps.authentication.serializers import login_failure_key
+from django.core.cache import cache
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated, BasePermission
@@ -29,7 +31,7 @@ from .serializers import (
     CompanySerializer, LocationSerializer, CompanyEmployeeProfileSerializer,
     ShiftSerializer, TimeEntrySerializer, TimeEntryCorrectionSerializer, AuditLogSerializer,
     DevicePairingCodeSerializer, KioskDeviceSerializer, CORRECTABLE_FIELDS,
-    EmployeeInviteSerializer, EmployeeInviteResponseSerializer, CompanyOnboardingSerializer,
+    EmployeeInviteSerializer, EmployeeInviteResponseSerializer, OneTimePasswordSerializer, CompanyOnboardingSerializer,
     validate_pin_free, PublishSerializer,
 )
 
@@ -133,6 +135,7 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
         'update': MANAGERS, 'partial_update': MANAGERS,
         'invite': MANAGERS,
         'deactivate': OWNERS, 'reactivate': OWNERS,
+        'reset_password': MANAGERS,
     }
 
     @extend_schema(parameters=[_COMPANY_ID_PARAM])
@@ -222,6 +225,28 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
             profile.clear_pin()
             profile.save(update_fields=['pin_hash', 'pin_lookup', 'pin_offline', 'pin_set_at', 'updated_at'])
         return Response(self.get_serializer(profile).data)
+
+    @extend_schema(request=None, responses={200: OneTimePasswordSerializer})
+    @action(detail=True, methods=['post'], url_path='reset-password')
+    def reset_password(self, request, pk=None):
+        """A new one-time password for someone who cannot use the email link (no address, no access)."""
+        profile = self.get_object()
+        membership = self.membership
+        if membership.profile and profile.pk == membership.profile.pk:
+            raise PermissionDenied('Ihr eigenes Passwort ändern Sie unter Profil.')
+        if membership.is_supervisor and profile.role != EMPLOYEE:
+            raise PermissionDenied('Supervisors may only reset the password of employees.')
+        if not profile.user.is_active:
+            raise ValidationError({'detail': 'Dieses Konto ist deaktiviert.'})
+        password = secrets.token_urlsafe(9)
+        with transaction.atomic():
+            profile.user.set_password(password)
+            profile.user.save(update_fields=['password'])
+            profile.must_change_password = True
+            profile.save(update_fields=['must_change_password', 'updated_at'])
+            AuthToken.objects.filter(user=profile.user).delete()
+        cache.delete(login_failure_key(profile.user.username))
+        return Response({'one_time_password': password})
 
     @extend_schema(request=None, responses={200: CompanyEmployeeProfileSerializer})
     @action(detail=True, methods=['post'])

@@ -144,6 +144,10 @@ class EmployeeInviteSerializer(serializers.Serializer):
         return value
 
 
+class OneTimePasswordSerializer(serializers.Serializer):
+    one_time_password = serializers.CharField()
+
+
 class EmployeeInviteResponseSerializer(serializers.Serializer):
     employee = CompanyEmployeeProfileSerializer()
     one_time_password = serializers.CharField()

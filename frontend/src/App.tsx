@@ -9,6 +9,8 @@ const MyApp = lazy(() => import('./pages/MyApp'))
 const Kiosk = lazy(() => import('./pages/Kiosk'))
 const Login = lazy(() => import('./pages/Login'))
 const Register = lazy(() => import('./pages/Register'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Timesheets = lazy(() => import('./pages/Timesheets'))
 const Schedule = lazy(() => import('./pages/Schedule'))
@@ -29,7 +31,7 @@ function PageFallback() {
 
 function App() {
   const location = useLocation()
-  const isPublic = location.pathname === '/' || location.pathname === '/login' || location.pathname === '/register' || ['/kiosk', '/app', '/tap'].includes(location.pathname)
+  const isPublic = location.pathname === '/' || location.pathname === '/login' || location.pathname === '/register' || location.pathname === '/forgot-password' || location.pathname === '/reset-password' || ['/kiosk', '/app', '/tap'].includes(location.pathname)
 
   const routes = (
     <Suspense fallback={<PageFallback />}>
@@ -38,6 +40,8 @@ function App() {
         <Route path="/" element={Capacitor.isNativePlatform() ? <Navigate to="/app" replace /> : <Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/kiosk" element={<Kiosk />} />
         <Route path="/app" element={<MyApp />} />
         <Route path="/tap" element={<MyApp />} />

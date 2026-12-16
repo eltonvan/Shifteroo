@@ -45,6 +45,9 @@ export default function Login() {
             className="w-full py-3 bg-accent text-white border border-accent hover:bg-ink rounded-full font-bold transition-all hover:scale-[1.02]">
             Anmelden
           </button>
+          <p className="text-center text-sm">
+            <Link to="/forgot-password" className="text-ink/60 hover:text-accent hover:underline">Passwort vergessen?</Link>
+          </p>
         </form>
         <p className="text-center text-sm text-ink/50 mt-4">
           Kein Konto? <Link to="/register" className="text-accent hover:underline font-semibold">Registrieren</Link>

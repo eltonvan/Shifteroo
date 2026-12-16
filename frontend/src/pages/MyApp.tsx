@@ -64,6 +64,7 @@ function SignIn() {
       <input aria-label="Passwort" placeholder="Passwort" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <button disabled={busy || !username || !password} className="w-full rounded-xl bg-accent text-white py-3 font-medium disabled:opacity-50">Anmelden</button>
+      <p className="text-center text-sm"><Link to="/forgot-password" className="text-muted underline">Passwort vergessen?</Link></p>
     </form>
   )
 }

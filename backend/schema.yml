@@ -226,6 +226,62 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
           description: ''
+  /api/auth/password-reset/:
+    post:
+      operationId: auth_password_reset_create
+      description: Mails a reset link. The answer is the same whether or not the address
+        has an account.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+          description: ''
+  /api/auth/password-reset/confirm/:
+    post:
+      operationId: auth_password_reset_confirm_create
+      description: Sets the new password from a mailed link and signs the account
+        out everywhere.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+          description: ''
   /api/auth/register/:
     post:
       operationId: auth_register_create
@@ -613,6 +669,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CompanyEmployeeProfile'
+          description: ''
+  /api/employees/{id}/reset-password/:
+    post:
+      operationId: employees_reset_password_create
+      description: A new one-time password for someone who cannot use the email link
+        (no address, no access).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Ein eindeutiger Ganzzahl-Wert, der company employee profile identifiziert.
+        required: true
+      tags:
+      - employees
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OneTimePassword'
           description: ''
   /api/employees/invite/:
     post:
@@ -3861,6 +3941,13 @@ components:
       required:
       - address
       - name
+    OneTimePassword:
+      type: object
+      properties:
+        one_time_password:
+          type: string
+      required:
+      - one_time_password
     PaginatedAuditLogList:
       type: object
       required:
@@ -4206,6 +4293,40 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TimeEntry'
+    PasswordResetConfirmRequest:
+      type: object
+      properties:
+        uid:
+          type: string
+          minLength: 1
+        token:
+          type: string
+          minLength: 1
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        new_password_confirm:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - new_password
+      - new_password_confirm
+      - token
+      - uid
+    PasswordResetRequestRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        turnstile_token:
+          type: string
+          writeOnly: true
+      required:
+      - email
     PatchedCompanyEmployeeProfileRequest:
       type: object
       properties:

@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.authentication.models import AuthToken
 from apps.companies.models import (
     CompanyEmployeeProfile, Location, Shift, TimeEntry, TimeEntryCorrection, Company,
 )
@@ -386,3 +387,32 @@ class ReportPeriodTests(RoleTestCase):
         create_time_entry(self.emp1, clock_in=start, clock_out=start + timedelta(hours=3))
         row = self.as_owner.get('/api/reports/minijob-status/?period=this_month').data[0]
         self.assertGreaterEqual(row['hours_this_month'], 3.0)
+
+
+class ManagerPasswordResetTests(RoleTestCase):
+    def url(self, profile):
+        return f'/api/employees/{profile.id}/reset-password/'
+
+    def test_owner_resets_an_employee_who_then_signs_in_with_it(self):
+        AuthToken.objects.create(user=self.emp1.user)
+        password = self.status(200, self.as_owner, 'post', self.url(self.emp1)).data['one_time_password']
+        self.emp1.refresh_from_db()
+        self.assertTrue(self.emp1.must_change_password)
+        self.assertFalse(AuthToken.objects.filter(user=self.emp1.user).exists())
+        login = APIClient().post('/api/auth/login/', {'username': self.emp1.user.username, 'password': password}, format='json')
+        self.assertEqual(login.status_code, 200)
+        self.assertTrue(login.data['must_change_password'])
+
+    def test_supervisor_may_reset_employees_of_their_location_only(self):
+        self.status(200, self.as_sup, 'post', self.url(self.emp1))
+        self.status(404, self.as_sup, 'post', self.url(self.emp2))      # other location
+        self.status(403, self.as_sup, 'post', self.url(self.owner))     # not an employee
+
+    def test_employees_and_other_companies_cannot(self):
+        self.status(403, self.as_emp, 'post', self.url(self.emp1))
+        self.status(404, api_client(self.owner_b.user), 'post', self.url(self.emp1))
+
+    def test_nobody_resets_themselves_here_or_a_deactivated_account(self):
+        self.status(403, self.as_owner, 'post', self.url(self.owner))
+        self.status(200, self.as_owner, 'post', f'/api/employees/{self.emp1.id}/deactivate/')
+        self.status(400, self.as_owner, 'post', self.url(self.emp1))

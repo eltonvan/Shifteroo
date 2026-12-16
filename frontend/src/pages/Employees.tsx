@@ -40,6 +40,7 @@ export default function Employees() {
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [otpResult, setOtpResult] = useState<string | null>(null)
+  const [resetResult, setResetResult] = useState<{ name: string; password: string } | null>(null)
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
   const [editId, setEditId] = useState<number | null>(null)
@@ -52,6 +53,15 @@ export default function Employees() {
   const { data: locations = [] } = useQuery({
     queryKey: ['locations'],
     queryFn: async () => unwrapResults<{ id: number; name: string }>((await api.get('/locations/')).data),
+  })
+
+  const resetMut = useMutation({
+    mutationFn: async (emp: Employee) => ({
+      name: `${emp.user.first_name} ${emp.user.last_name}`.trim() || emp.user.username,
+      password: (await api.post(`/employees/${emp.id}/reset-password/`)).data.one_time_password as string,
+    }),
+    onSuccess: (result) => { setActionError(''); setResetResult(result); queryClient.invalidateQueries({ queryKey: ['employees'] }) },
+    onError: (err) => setActionError(formatApiErrors(err, 'Zurücksetzen fehlgeschlagen').join(' · ')),
   })
 
   const deactivateMut = useMutation({
@@ -197,6 +207,10 @@ export default function Employees() {
                         <button onClick={() => { setEditId(emp.id); setForm({...EMPTY_FORM, contract_type: emp.contract_type, hourly_wage: emp.hourly_wage ?? EMPTY_FORM.hourly_wage, max_hours_per_week: String(emp.max_hours_per_week)}); setShowAdd(true); setOtpResult(null); setError('') }}
                           className="text-accent hover:text-accent text-xs font-medium">Bearbeiten</button>
                       )}
+                      {emp.is_active && (isOwner || emp.role === 'EMPLOYEE') && emp.user.id !== user?.id && (
+                        <button onClick={() => { if (window.confirm(`Passwort von ${emp.user.first_name || emp.user.username} zurücksetzen? Alle Geräte werden abgemeldet.`)) resetMut.mutate(emp) }}
+                          className="ml-3 text-xs font-medium text-accent hover:underline">Passwort zurücksetzen</button>
+                      )}
                       {isOwner && (
                         <button onClick={() => handleToggleActive(emp)}
                           className={`ml-3 text-xs font-medium ${emp.is_active ? 'text-red-600 hover:text-red-800' : 'text-accent hover:text-accent'}`}>
@@ -212,6 +226,18 @@ export default function Employees() {
         )}
         {!isLoading && filtered.length === 0 && <div className="p-8 text-center text-stone-400">Keine Mitarbeiter gefunden.</div>}
       </div>
+
+      {resetResult && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setResetResult(null)}>
+          <div role="dialog" aria-label="Neues Einmalpasswort" className="bg-white rounded-2xl shadow-cardHover w-full max-w-sm p-6 mx-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-bold text-lg mb-2">Neues Einmalpasswort</h3>
+            <p className="text-sm text-stone-600 mb-3">Für {resetResult.name}. Bitte persönlich weitergeben – es wird nicht erneut angezeigt.</p>
+            <code className="block bg-paper border border-hairline rounded px-3 py-2 text-lg font-mono font-bold text-accent text-center tracking-wider">{resetResult.password}</code>
+            <p className="text-xs text-terracotta mt-2">Beim nächsten Login muss ein eigenes Passwort gewählt werden.</p>
+            <button onClick={() => setResetResult(null)} className="mt-4 w-full py-2 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink">Fertig</button>
+          </div>
+        </div>
+      )}
 
       {/* Add / Edit Modal */}
       {showAdd && (
