@@ -27,7 +27,7 @@ describe('Login Page', () => {
   it('renders login form with all required fields', () => {
     render(<Login />, { wrapper: Wrapper })
     expect(screen.getByRole('heading', { name: 'Anmelden' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Benutzername')).toBeInTheDocument()
+    expect(screen.getByLabelText('Benutzername oder E-Mail')).toBeInTheDocument()
     expect(screen.getByLabelText('Passwort')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Anmelden' })).toBeInTheDocument()
   })
@@ -48,7 +48,7 @@ describe('Login Page', () => {
     render(<Login />, { wrapper: Wrapper })
 
     const user = userEvent.setup()
-    await user.type(screen.getByLabelText('Benutzername'), 'baduser')
+    await user.type(screen.getByLabelText('Benutzername oder E-Mail'), 'baduser')
     await user.type(screen.getByLabelText('Passwort'), 'badpass')
     await user.click(screen.getByRole('button', { name: 'Anmelden' }))
 
@@ -61,7 +61,7 @@ describe('Login Page', () => {
 
   it('requires username and password fields', () => {
     render(<Login />, { wrapper: Wrapper })
-    expect(screen.getByLabelText('Benutzername')).toBeRequired()
+    expect(screen.getByLabelText('Benutzername oder E-Mail')).toBeRequired()
     expect(screen.getByLabelText('Passwort')).toBeRequired()
   })
 })

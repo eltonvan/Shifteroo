@@ -60,7 +60,7 @@ function SignIn() {
   return (
     <form onSubmit={submit} className="max-w-sm mx-auto p-4 pt-16 space-y-3">
       <h1 className="font-serif text-3xl text-ink text-center">Shifteroo</h1>
-      <input aria-label="Benutzername" placeholder="Benutzername" autoCapitalize="none" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} className={input} />
+      <input aria-label="Benutzername oder E-Mail" placeholder="Benutzername oder E-Mail" autoCapitalize="none" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} className={input} />
       <input aria-label="Passwort" placeholder="Passwort" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <button disabled={busy || !username || !password} className="w-full rounded-xl bg-accent text-white py-3 font-medium disabled:opacity-50">Anmelden</button>

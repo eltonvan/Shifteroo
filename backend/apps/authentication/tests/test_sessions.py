@@ -58,3 +58,41 @@ class SessionTests(TestCase):
         for _ in range(7):
             self.login('wrong-password-1')
         self.assertEqual(self.login().status_code, 200)
+
+
+class SignInSpellingTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user('elton', 'elton@example.com', PASSWORD)
+
+    def login(self, who, password=PASSWORD):
+        return APIClient().post('/api/auth/login/', {'username': who, 'password': password}, format='json')
+
+    def test_username_email_and_capitalisation_all_work(self):
+        for who in ('elton', 'Elton', ' ELTON ', 'elton@example.com', 'Elton@Example.com'):
+            self.assertEqual(self.login(who).status_code, 200, who)
+
+    def test_wrong_password_still_fails_whatever_the_spelling(self):
+        for who in ('elton', 'elton@example.com'):
+            self.assertEqual(self.login(who, 'wrong-password-1').status_code, 400)
+
+    def test_an_email_shared_by_two_accounts_is_not_guessed(self):
+        User.objects.create_user('other', 'elton@example.com', PASSWORD)
+        self.assertEqual(self.login('elton@example.com').status_code, 400)
+        self.assertEqual(self.login('elton').status_code, 200)
+
+    def test_an_inactive_account_cannot_be_reached_by_email(self):
+        self.user.is_active = False
+        self.user.save()
+        self.assertEqual(self.login('elton@example.com').status_code, 400)
+
+    def test_changing_the_spelling_does_not_reset_the_lockout(self):
+        spellings = ['elton', 'Elton', 'elton@example.com', 'ELTON@EXAMPLE.COM']
+        for i in range(8):
+            self.login(spellings[i % 4], 'wrong-password-1')
+        for who in spellings:
+            self.assertEqual(self.login(who).status_code, 429, who)
+
+    def test_unknown_names_get_the_same_error_as_wrong_passwords(self):
+        a, b = self.login('nobody'), self.login('elton', 'wrong-password-1')
+        self.assertEqual((a.status_code, a.data), (b.status_code, b.data))

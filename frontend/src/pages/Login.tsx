@@ -32,8 +32,8 @@ export default function Login() {
         <SocialLogin onSuccess={() => navigate('/dashboard')} />
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="login-username" className="block text-sm font-medium text-ink/70 mb-1">Benutzername</label>
-            <input id="login-username" type="text" value={username} onChange={(e) => setUsername(e.target.value)}
+            <label htmlFor="login-username" className="block text-sm font-medium text-ink/70 mb-1">Benutzername oder E-Mail</label>
+            <input id="login-username" type="text" autoCapitalize="none" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)}
               className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none transition-colors" required />
           </div>
           <div>

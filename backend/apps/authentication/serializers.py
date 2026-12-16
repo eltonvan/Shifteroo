@@ -50,22 +50,46 @@ class RegisterSerializer(serializers.ModelSerializer):
         user = User.objects.create_user(**validated_data)
         return user
 
+def resolve_login(identifier):
+    """The account a typed username or email address belongs to, or None.
+
+    Capitalisation is ignored (phones capitalise the first letter). An email only
+    counts when exactly one active account has it, so it can never pick the wrong person.
+    """
+    identifier = identifier.strip()
+    exact = User.objects.filter(username=identifier).first()
+    if exact:
+        return exact
+    same_name = list(User.objects.filter(username__iexact=identifier)[:2])
+    if len(same_name) == 1:
+        return same_name[0]
+    if '@' in identifier:
+        by_mail = list(User.objects.filter(email__iexact=identifier, is_active=True)[:2])
+        if len(by_mail) == 1:
+            return by_mail[0]
+    return None
+
+
 class LoginSerializer(serializers.Serializer):
+    # Called "username" for the apps' sake; it takes the username or the email address.
     username = serializers.CharField()
     password = serializers.CharField()
 
     def validate(self, attrs):
-        # Counted per account, so guessing is slow however many addresses are used.
-        key = login_failure_key(attrs['username'])
+        account = resolve_login(attrs['username'])
+        name = account.username if account else attrs['username'].strip()
+        # Counted per account, not per spelling, so guessing is slow however it is typed.
+        key = login_failure_key(name)
         if cache.get(key, 0) >= LOGIN_FAILURE_LIMIT:
             raise Throttled(detail='Zu viele fehlgeschlagene Anmeldungen. Bitte in 15 Minuten erneut versuchen.')
-        user = authenticate(username=attrs['username'], password=attrs['password'])
+        user = authenticate(username=name, password=attrs['password'])
         if not user:
             cache.set(key, cache.get(key, 0) + 1, LOGIN_LOCK_SECONDS)
             raise serializers.ValidationError("Invalid credentials")
         cache.delete(key)
         attrs['user'] = user
         return attrs
+
 
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(write_only=True)
