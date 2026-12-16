@@ -3,6 +3,8 @@ services:
   app:
     container_name: shifteroo-app
     networks: [default, n8n_default]
+  db:
+    container_name: shifteroo-db   # the backup script and cron address it by name
 
 networks:
   n8n_default:

@@ -1,0 +1,17 @@
+# Local Postgres for development and tests:  docker compose -f docker-compose.dev.yml up -d
+# Then export POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5433 POSTGRES_DB=timeclock POSTGRES_USER=timeclock POSTGRES_PASSWORD=dev
+services:
+  db:
+    image: postgres:17.5-alpine
+    container_name: timeclock-dev-db
+    environment:
+      POSTGRES_DB: timeclock
+      POSTGRES_USER: timeclock
+      POSTGRES_PASSWORD: dev
+    ports:
+      - "127.0.0.1:5433:5432"   # this machine only
+    volumes:
+      - devdata:/var/lib/postgresql/data
+
+volumes:
+  devdata:

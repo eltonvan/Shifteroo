@@ -62,3 +62,8 @@ backend/staticfiles/
 # Database
 *.db
 *.sqlite3
+# Real secrets live only on the server / your machine
+.env
+.env.*
+!.env.*.example
+*.sqlite3.bak

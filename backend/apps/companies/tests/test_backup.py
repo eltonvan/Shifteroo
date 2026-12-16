@@ -16,7 +16,7 @@ class BackupTests(TestCase):
             connection.commit()
             connection.close()
             backups = Path(tmp) / 'out'
-            with override_settings(DATABASES={'default': {'NAME': str(db)}}):
+            with override_settings(DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': str(db)}}):
                 for _ in range(3):
                     call_command('backup_db', dir=str(backups), keep=2)
             copies = sorted(backups.glob('db-*.sqlite3'))

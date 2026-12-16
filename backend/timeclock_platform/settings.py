@@ -158,20 +158,37 @@ TEMPLATES = [
 WSGI_APPLICATION = 'timeclock_platform.wsgi.application'
 
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.environ.get('SQLITE_PATH') or BASE_DIR / 'db.sqlite3',
-        'OPTIONS': {
-            # Take the write lock when a transaction starts (so select_for_update
-            # really serialises punches) and wait for it instead of failing.
-            'transaction_mode': 'IMMEDIATE',
-            'timeout': 20,
-            # Readers do not block the writer; a crash cannot corrupt the file.
-            'init_command': 'PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;',
-        },
+if os.environ.get('POSTGRES_DB'):
+    # Production and the tests: PostgreSQL.
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ['POSTGRES_DB'],
+            'USER': os.environ.get('POSTGRES_USER', ''),
+            'PASSWORD': os.environ.get('POSTGRES_PASSWORD', ''),
+            'HOST': os.environ.get('POSTGRES_HOST', 'localhost'),
+            'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+            # Reuse connections instead of opening one per request.
+            'CONN_MAX_AGE': 60,
+            'CONN_HEALTH_CHECKS': True,
+        }
     }
-}
+else:
+    # Quick local start without a database server.
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': os.environ.get('SQLITE_PATH') or BASE_DIR / 'db.sqlite3',
+            'OPTIONS': {
+                # Take the write lock when a transaction starts (so select_for_update
+                # really serialises punches) and wait for it instead of failing.
+                'transaction_mode': 'IMMEDIATE',
+                'timeout': 20,
+                # Readers do not block the writer; a crash cannot corrupt the file.
+                'init_command': 'PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;',
+            },
+        }
+    }
 
 
 AUTH_PASSWORD_VALIDATORS = [

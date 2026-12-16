@@ -5,9 +5,27 @@ services:
       args:
         VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
     env_file: .env.production
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
       - data:/data
     restart: unless-stopped
 
+  db:
+    image: postgres:17.5-alpine
+    # POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD come from the same file as the app's.
+    env_file: .env.production
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    # No published ports: only the app, on the compose network, can reach it.
+
 volumes:
   data:
+  pgdata:

@@ -1,4 +1,6 @@
-"""Consistent copy of the SQLite database, safe while the app is running.
+"""Consistent copy of a SQLite database (local development), safe while the app is running.
+
+PostgreSQL is backed up with scripts/backup_postgres.sh.
 
     python manage.py backup_db [--keep 14] [--dir /data/backups]
 """
@@ -18,6 +20,8 @@ class Command(BaseCommand):
         parser.add_argument('--keep', type=int, default=14, help='How many copies to keep.')
 
     def handle(self, *args, dir=None, keep=14, **options):
+        if 'sqlite' not in settings.DATABASES['default']['ENGINE']:
+            raise CommandError('PostgreSQL is backed up with scripts/backup_postgres.sh')
         source = Path(settings.DATABASES['default']['NAME'])
         if not source.exists():
             raise CommandError(f'No database at {source}')

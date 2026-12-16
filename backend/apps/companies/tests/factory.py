@@ -154,5 +154,6 @@ def setup_role_context():
 def api_client(user):
     from rest_framework.test import APIClient
     client = APIClient()
+    user = getattr(user, 'user', user)  # a profile stands for its user
     client.force_authenticate(user=User.objects.get(pk=user.pk))
     return client
