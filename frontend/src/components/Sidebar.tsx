@@ -183,8 +183,7 @@ const Sidebar = () => {
       <div className="p-4 border-b border-hairline">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <span className="font-serif text-2xl font-medium text-ink tracking-tightest">Shifteroo</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-terracotta mt-1" />
+            <img src="/logo-horizontal.png" alt="Shifteroo" className="h-8 w-auto" />
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { openCookieSettings } from '../components/CookieNotice'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import SocialLogin from '../components/SocialLogin'
@@ -149,8 +150,7 @@ export default function Landing() {
       <header className="fixed top-0 z-50 w-full bg-paper/90 backdrop-blur-md border-b border-hairline/60">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4">
           <a href="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="bg-accent text-white w-9 h-9 rounded-2xl flex items-center justify-center font-extrabold text-base">S</div>
-            <span className="font-extrabold text-lg text-ink tracking-tight">Shifteroo</span>
+            <img src="/logo-horizontal.png" alt="Shifteroo" className="h-9 w-auto" />
           </a>
           <nav className="hidden lg:flex items-center gap-8">
             <a href="#features" className="text-sm font-medium text-ink/60 hover:text-accent transition-colors">Funktionen</a>
@@ -388,8 +388,7 @@ export default function Landing() {
         <div className="max-w-6xl mx-auto grid sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <div className="bg-accent text-white w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-sm">S</div>
-              <span className="font-extrabold text-ink">Shifteroo</span>
+              <img src="/logo-horizontal.png" alt="Shifteroo" className="h-8 w-auto" />
             </div>
             <p className="text-sm text-ink/50 leading-relaxed">
               Planen. Erfassen. Abrechnen. — für Cafés, Einzelhandel, Salons und Handwerk in DACH.
@@ -410,6 +409,7 @@ export default function Landing() {
               <li><a href="#" className="hover:text-accent">Impressum</a></li>
               <li><a href="#" className="hover:text-accent">Datenschutz</a></li>
               <li><a href="#" className="hover:text-accent">AGB</a></li>
+              <li><button type="button" onClick={openCookieSettings} className="hover:text-accent">Cookie-Einstellungen</button></li>
             </ul>
           </div>
           <div>

@@ -25,7 +25,7 @@ export default function Login() {
     <div className="flex items-center justify-center min-h-[80vh] bg-paper">
       <div className="w-full max-w-md bg-white rounded-3xl shadow-card p-8">
         <div className="flex justify-center mb-6">
-          <div className="bg-accent text-white w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-xl">S</div>
+          <img src="/logo-horizontal.png" alt="Shifteroo" className="h-10 w-auto" />
         </div>
         <h1 className="text-2xl font-extrabold mb-6 text-center text-ink">Anmelden</h1>
         {error && <div className="bg-red-50 text-red-600 p-3 rounded-xl mb-4 text-sm">{error}</div>}

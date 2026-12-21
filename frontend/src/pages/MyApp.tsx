@@ -59,7 +59,7 @@ function SignIn() {
   const input = 'w-full border border-hairline rounded-xl px-3 py-3'
   return (
     <form onSubmit={submit} className="max-w-sm mx-auto p-4 pt-16 space-y-3">
-      <h1 className="font-serif text-3xl text-ink text-center">Shifteroo</h1>
+      <h1 className="flex justify-center"><img src="/logo-horizontal.png" alt="Shifteroo" className="h-12 w-auto" /></h1>
       <input aria-label="Benutzername oder E-Mail" placeholder="Benutzername oder E-Mail" autoCapitalize="none" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} className={input} />
       <input aria-label="Passwort" placeholder="Passwort" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

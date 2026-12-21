@@ -4,6 +4,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import ProtectedRoute from './components/ProtectedRoute'
 import Landing from './pages/Landing'
+import CookieNotice from './components/CookieNotice'
 
 const MyApp = lazy(() => import('./pages/MyApp'))
 const Kiosk = lazy(() => import('./pages/Kiosk'))
@@ -78,13 +79,14 @@ function App() {
   )
 
   if (isPublic) {
-    return <div className="min-h-screen bg-paper">{routes}</div>
+    return <div className="min-h-screen bg-paper">{routes}<CookieNotice /></div>
   }
 
   return (
     <div className="flex min-h-screen bg-paper">
       <Sidebar />
       <main className="ml-64 flex-1 p-8">{routes}</main>
+      <CookieNotice />
     </div>
   )
 }
