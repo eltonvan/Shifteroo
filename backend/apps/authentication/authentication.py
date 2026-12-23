@@ -5,7 +5,7 @@ from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 
-from .models import AuthToken
+from .models import AuthToken, hash_key
 
 # A phone that has not been opened for this long has to sign in again.
 IDLE_LIMIT = timedelta(days=60)
@@ -17,7 +17,7 @@ class ExpiringTokenAuthentication(TokenAuthentication):
     model = AuthToken
 
     def authenticate_credentials(self, key):
-        user, token = super().authenticate_credentials(key)
+        user, token = super().authenticate_credentials(hash_key(key))
         now = timezone.now()
         if now - token.last_used_at > IDLE_LIMIT:
             token.delete()

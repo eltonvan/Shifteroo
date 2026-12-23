@@ -8,12 +8,24 @@ from django.core.cache import cache
 from .models import AuthToken
 from .password_reset import INVALID_LINK, user_for_link
 
-def login_failure_key(username):
-    return f"login_failures:{username.strip().lower()}"
+def login_failure_key(username, address=None):
+    name = username.strip().lower()
+    base = f"login_failures:{name}:{cache.get(f'login_generation:{name}', 0)}"
+    return f"{base}:{address}" if address else base
 
 
+# Per account and visitor address: somebody typing the wrong password again and again is slowed
+# down, but a stranger who only knows the username cannot lock the owner out of their own network.
 LOGIN_FAILURE_LIMIT = 8
+# Per account over all addresses: stops guessing spread over many addresses.
+LOGIN_ACCOUNT_LIMIT = 40
 LOGIN_LOCK_SECONDS = 15 * 60
+
+
+def clear_login_failures(username):
+    """A new password ends every lockout of that account: counters of the old generation are dropped."""
+    name = username.strip().lower()
+    cache.set(f'login_generation:{name}', cache.get(f'login_generation:{name}', 0) + 1, None)
 
 
 def _sign_out_other_devices(request):
@@ -36,9 +48,22 @@ class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, validators=[validate_password])
     password_confirm = serializers.CharField(write_only=True)
 
+    email = serializers.EmailField()
+
     class Meta:
         model = User
         fields = ('username', 'email', 'password', 'password_confirm', 'first_name', 'last_name')
+
+    def validate_email(self, value):
+        # Logging in by email only works while an address belongs to exactly one account.
+        if User.objects.filter(email__iexact=value.strip()).exists():
+            raise serializers.ValidationError('An account with this e-mail already exists.')
+        return value.strip()
+
+    def validate_username(self, value):
+        if User.objects.filter(username__iexact=value).exists():
+            raise serializers.ValidationError('This username is taken.')
+        return value
 
     def validate(self, attrs):
         if attrs['password'] != attrs['password_confirm']:
@@ -79,12 +104,15 @@ class LoginSerializer(serializers.Serializer):
         account = resolve_login(attrs['username'])
         name = account.username if account else attrs['username'].strip()
         # Counted per account, not per spelling, so guessing is slow however it is typed.
-        key = login_failure_key(name)
-        if cache.get(key, 0) >= LOGIN_FAILURE_LIMIT:
+        request = self.context.get('request')
+        address = request.META.get('REMOTE_ADDR') if request else None
+        key, account_key = login_failure_key(name, address or 'unknown'), login_failure_key(name)
+        if cache.get(key, 0) >= LOGIN_FAILURE_LIMIT or cache.get(account_key, 0) >= LOGIN_ACCOUNT_LIMIT:
             raise Throttled(detail='Zu viele fehlgeschlagene Anmeldungen. Bitte in 15 Minuten erneut versuchen.')
         user = authenticate(username=name, password=attrs['password'])
         if not user:
-            cache.set(key, cache.get(key, 0) + 1, LOGIN_LOCK_SECONDS)
+            for counter in (key, account_key):
+                cache.set(counter, cache.get(counter, 0) + 1, LOGIN_LOCK_SECONDS)
             raise serializers.ValidationError("Invalid credentials")
         cache.delete(key)
         attrs['user'] = user
@@ -206,5 +234,5 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
         _clear_password_flag(user)
         # Whoever had the old password (or a stolen session) is out; a lockout no longer applies.
         AuthToken.objects.filter(user=user).delete()
-        cache.delete(login_failure_key(user.username))
+        clear_login_failures(user.username)
         return user

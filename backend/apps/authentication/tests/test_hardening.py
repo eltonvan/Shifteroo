@@ -1,0 +1,75 @@
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.test import TestCase, override_settings
+from rest_framework.test import APIClient
+
+from apps.authentication.models import AuthToken, hash_key
+from apps.authentication.serializers import LOGIN_FAILURE_LIMIT
+
+PASSWORD = 'TestPass123!'
+
+
+class TokenStorageTests(TestCase):
+    def test_database_holds_only_a_hash_of_the_token(self):
+        user = User.objects.create_user(username='ann', password=PASSWORD)
+        secret = APIClient().post('/api/auth/login/', {'username': 'ann', 'password': PASSWORD}, format='json').data['token']
+        stored = AuthToken.objects.get(user=user)
+        self.assertNotEqual(stored.key, secret)
+        self.assertEqual(stored.key, hash_key(secret))
+
+    def test_the_stored_hash_is_not_a_working_token(self):
+        user = User.objects.create_user(username='ann', password=PASSWORD)
+        stored = AuthToken.objects.create(user=user)
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f'Token {stored.key}')
+        self.assertEqual(client.get('/api/auth/user/').status_code, 401)
+        client.credentials(HTTP_AUTHORIZATION=f'Token {stored.raw_key}')
+        self.assertEqual(client.get('/api/auth/user/').status_code, 200)
+
+
+class RegistrationTests(TestCase):
+    payload = {'username': 'newbie', 'email': 'new@example.de', 'password': PASSWORD,
+               'password_confirm': PASSWORD, 'first_name': 'N', 'last_name': 'B'}
+
+    def setUp(self):
+        cache.clear()
+
+    def test_email_already_in_use_is_rejected_whatever_the_capitalisation(self):
+        User.objects.create_user(username='other', email='New@Example.de', password=PASSWORD)
+        response = APIClient().post('/api/auth/register/', self.payload, format='json')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('email', response.data)
+
+    def test_username_differing_only_in_capitals_is_rejected(self):
+        User.objects.create_user(username='NewBie', email='x@example.de', password=PASSWORD)
+        response = APIClient().post('/api/auth/register/', self.payload, format='json')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('username', response.data)
+
+    def test_email_is_required(self):
+        response = APIClient().post('/api/auth/register/', {**self.payload, 'email': ''}, format='json')
+        self.assertEqual(response.status_code, 400)
+
+
+class LockoutTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        User.objects.create_user(username='sam', password=PASSWORD)
+
+    def attempt(self, address, password='wrong'):
+        return APIClient().post('/api/auth/login/', {'username': 'sam', 'password': password},
+                                format='json', REMOTE_ADDR=address)
+
+    def test_a_stranger_cannot_lock_the_owner_out_of_their_own_network(self):
+        for _ in range(LOGIN_FAILURE_LIMIT + 2):
+            self.attempt('203.0.113.9')
+        self.assertEqual(self.attempt('203.0.113.9', PASSWORD).status_code, 429)
+        self.assertEqual(self.attempt('198.51.100.7', PASSWORD).status_code, 200)
+
+    def test_new_password_lifts_the_lock(self):
+        from apps.authentication.serializers import clear_login_failures
+        for _ in range(LOGIN_FAILURE_LIMIT):
+            self.attempt('203.0.113.9')
+        self.assertEqual(self.attempt('203.0.113.9', PASSWORD).status_code, 429)
+        clear_login_failures('sam')
+        self.assertEqual(self.attempt('203.0.113.9', PASSWORD).status_code, 200)

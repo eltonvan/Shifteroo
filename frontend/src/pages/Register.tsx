@@ -77,6 +77,10 @@ export default function Register() {
               className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none transition-colors" required />
           </div>
           <Captcha onToken={setCaptcha} />
+          <p className="text-xs text-ink/50">
+            Mit der Registrierung bestätigen Sie, dass Sie die <Link to="/datenschutz" className="underline hover:text-accent">Datenschutzerklärung</Link> zur
+            Kenntnis genommen haben.
+          </p>
           <button type="submit"
             className="w-full py-3 bg-accent text-white border border-accent hover:bg-ink rounded-full font-bold transition-all hover:scale-[1.02]">
             Registrieren

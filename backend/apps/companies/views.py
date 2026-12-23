@@ -9,8 +9,7 @@ from django.db.models.functions import TruncDate, Coalesce
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from apps.authentication.models import AuthToken
-from apps.authentication.serializers import login_failure_key
-from django.core.cache import cache
+from apps.authentication.serializers import clear_login_failures
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated, BasePermission
@@ -25,7 +24,7 @@ from .models import (
     Company, Location, CompanyEmployeeProfile, Shift, TimeEntry, TimeEntryCorrection,
     AuditLog, KioskDevice, DevicePairingCode,
 )
-from .params import parse_date_param
+from .params import check_range, parse_date_param
 from .rules import find_violations
 from .serializers import (
     CompanySerializer, LocationSerializer, CompanyEmployeeProfileSerializer,
@@ -245,7 +244,7 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
             profile.must_change_password = True
             profile.save(update_fields=['must_change_password', 'updated_at'])
             AuthToken.objects.filter(user=profile.user).delete()
-        cache.delete(login_failure_key(profile.user.username))
+        clear_login_failures(profile.user.username)
         return Response({'one_time_password': password})
 
     @extend_schema(request=None, responses={200: CompanyEmployeeProfileSerializer})
@@ -367,10 +366,12 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
         }
 
         extra = {}
-        if changes and 'status' not in data:
+        # A full update (PUT) repeats the stored status: that is no new decision.
+        status_changed = 'status' in data and data['status'] != entry.status
+        if changes and not status_changed:
             # A previous approval does not cover the corrected values.
             extra = {'status': 'PENDING', 'approved_by': None}
-        elif 'status' in data:
+        elif status_changed:
             extra = {'approved_by': self.request.user if data['status'] == 'APPROVED' else None}
         instance = serializer.save(**extra)
 
@@ -399,6 +400,8 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
         date_to = request.query_params.get('date_to')
         employee_id = request.query_params.get('employee_id')
 
+        if date_from and date_to:
+            check_range(parse_date_param(date_from, 'date_from'), parse_date_param(date_to, 'date_to'))
         if date_from:
             qs = qs.filter(clock_in__date__gte=parse_date_param(date_from, 'date_from'))
         if date_to:
@@ -425,6 +428,8 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
         date_from = request.query_params.get('date_from')
         date_to = request.query_params.get('date_to')
 
+        if date_from and date_to:
+            check_range(parse_date_param(date_from, 'date_from'), parse_date_param(date_to, 'date_to'))
         if date_from:
             qs = qs.filter(clock_in__date__gte=parse_date_param(date_from, 'date_from'))
         if date_to:

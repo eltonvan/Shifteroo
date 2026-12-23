@@ -10,6 +10,8 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import ipaddress
+import logging
 import os
 from pathlib import Path
 from corsheaders.defaults import default_headers
@@ -62,6 +64,10 @@ else:
 # e.g. shifteroo.de: requests for www.shifteroo.de are redirected to it.
 CANONICAL_HOST = os.environ.get('CANONICAL_HOST', '').strip().lower()
 
+# The admin site is off in production. Set ADMIN_PATH (e.g. "x7k2-verwaltung/") to switch it on
+# under a secret address; locally it lives at /admin/.
+ADMIN_PATH = os.environ.get('ADMIN_PATH', '' if DJANGO_ENV == 'production' else 'admin/').strip('/')
+
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
 
@@ -86,6 +92,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'apps.companies.middleware.ClientIPMiddleware',
     'apps.companies.middleware.CanonicalHostMiddleware',
+    'apps.companies.middleware.ContentSecurityPolicyMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
@@ -160,6 +167,32 @@ SPECTACULAR_SETTINGS = {
         'SubscriptionStatusEnum': 'apps.subscriptions.models.Subscription.STATUS_CHOICES',
     },
 }
+
+# Counters for logins, throttles and mail limits live in the database, so that they are shared by
+# every worker and survive a restart (table created by `manage.py createcachetable`).
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache',
+    }
+}
+
+# Pages may only load their own files plus Cloudflare Turnstile and Google sign-in.
+CONTENT_SECURITY_POLICY = '; '.join([
+    "default-src 'self'",
+    "script-src 'self' https://challenges.cloudflare.com https://accounts.google.com",
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' https://accounts.google.com",
+    "frame-src https://challenges.cloudflare.com https://accounts.google.com",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+])
 
 ROOT_URLCONF = 'timeclock_platform.urls'
 
@@ -255,6 +288,15 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 if os.environ.get('BEHIND_PROXY') == 'true':
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 CLIENT_IP_HEADER = os.environ.get('CLIENT_IP_HEADER', '')  # e.g. HTTP_CF_CONNECTING_IP
+# Addresses of the proxy itself (e.g. the cloudflared container: `docker network inspect n8n_default`).
+# Only requests from there may set the header above. Strongly recommended in production.
+TRUSTED_PROXY_NETWORKS = [
+    ipaddress.ip_network(value.strip(), strict=False)
+    for value in os.environ.get('TRUSTED_PROXY_CIDRS', '').split(',') if value.strip()
+]
+if CLIENT_IP_HEADER and not TRUSTED_PROXY_NETWORKS and DJANGO_ENV == 'production':
+    logging.getLogger(__name__).warning(
+        'CLIENT_IP_HEADER is set without TRUSTED_PROXY_CIDRS: any container that can reach the app can fake client addresses.')
 if CLIENT_IP_HEADER:
     # Rate limits must use the restored address, not a client-supplied X-Forwarded-For.
     REST_FRAMEWORK['NUM_PROXIES'] = 0

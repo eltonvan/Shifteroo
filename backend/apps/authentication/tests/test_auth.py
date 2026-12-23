@@ -98,7 +98,7 @@ class LogoutTests(TestCase):
             username='logoutuser', password='TestPass123!'
         )
         self.token = Token.objects.create(user=self.user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {self.token.key}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {self.token.raw_key}')
 
     def test_logout_deletes_token(self):
         response = self.client.post('/api/auth/logout/')
@@ -119,7 +119,7 @@ class GetUserTests(TestCase):
             password='TestPass123!', first_name='Get', last_name='User',
         )
         self.token = Token.objects.create(user=self.user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {self.token.key}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {self.token.raw_key}')
 
     def test_authenticated_user_gets_own_info(self):
         response = self.client.get('/api/auth/user/')
@@ -141,7 +141,7 @@ class ChangePasswordTests(TestCase):
             username='changepw', password=self.password,
         )
         self.token = Token.objects.create(user=self.user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {self.token.key}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {self.token.raw_key}')
 
     def test_successful_password_change(self):
         response = self.client.post('/api/auth/change-password/', {

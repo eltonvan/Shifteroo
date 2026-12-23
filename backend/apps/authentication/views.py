@@ -5,7 +5,6 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from .models import AuthToken
 from django.contrib.auth import logout
 from django.contrib.auth.models import User
-from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from django.conf import settings
 from rest_framework.decorators import authentication_classes, throttle_classes
@@ -44,7 +43,7 @@ def register(request):
         user = serializer.save()
         token = AuthToken.objects.create(user=user)
         return Response({
-            'token': token.key,
+            'token': token.raw_key,
             'user': UserSerializer(user).data
         }, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -57,13 +56,13 @@ def register(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def login_view(request):
-    serializer = LoginSerializer(data=request.data)
+    serializer = LoginSerializer(data=request.data, context={'request': request})
     if serializer.is_valid():
         user = serializer.validated_data['user']
         token = AuthToken.objects.create(user=user)
         profile = getattr(user, 'company_employeeprofile', None)
         return Response({
-            'token': token.key,
+            'token': token.raw_key,
             'user': UserSerializer(user).data,
             'must_change_password': profile.must_change_password if profile else False,
         })
@@ -145,7 +144,7 @@ def google_login(request):
     token = AuthToken.objects.create(user=user)
     profile = getattr(user, 'company_employeeprofile', None)
     return Response({
-        'token': token.key,
+        'token': token.raw_key,
         'user': UserSerializer(user).data,
         'must_change_password': profile.must_change_password if profile else False,
     })

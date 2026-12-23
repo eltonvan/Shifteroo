@@ -4554,13 +4554,8 @@ components:
           pattern: ^[\w.@+-]+$
           maxLength: 150
         email:
-          title: E-Mail-Adresse
-          oneOf:
-          - type: string
-            format: email
-            maxLength: 254
-          - type: string
-            maxLength: 0
+          type: string
+          format: email
         first_name:
           type: string
           title: Vorname
@@ -4570,6 +4565,7 @@ components:
           title: Nachname
           maxLength: 150
       required:
+      - email
       - username
     RegisterRequest:
       type: object
@@ -4583,13 +4579,9 @@ components:
           pattern: ^[\w.@+-]+$
           maxLength: 150
         email:
-          title: E-Mail-Adresse
-          oneOf:
-          - type: string
-            format: email
-            maxLength: 254
-          - type: string
-            maxLength: 0
+          type: string
+          format: email
+          minLength: 1
         password:
           type: string
           writeOnly: true
@@ -4607,6 +4599,7 @@ components:
           title: Nachname
           maxLength: 150
       required:
+      - email
       - password
       - password_confirm
       - username

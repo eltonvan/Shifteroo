@@ -22,7 +22,7 @@ class AuditLogAutoCreationTests(TestCase):
 
         self.client = APIClient()
         token, _ = Token.objects.get_or_create(user=self.user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.raw_key}')
 
     def test_create_time_entry_creates_audit_log(self):
         from apps.companies.models import AuditLog
@@ -130,7 +130,7 @@ class AuditLogScopingTests(TestCase):
 
         self.client_a = APIClient()
         token_a, _ = Token.objects.get_or_create(user=self.user_a)
-        self.client_a.credentials(HTTP_AUTHORIZATION=f'Token {token_a.key}')
+        self.client_a.credentials(HTTP_AUTHORIZATION=f'Token {token_a.raw_key}')
 
     def test_user_sees_only_own_audit_logs(self):
         response = self.client_a.get('/api/auditlogs/')

@@ -22,10 +22,9 @@ class CompanyModelTests(TestCase):
         self.assertIsNotNone(self.company.created_at)
         self.assertIsNotNone(self.company.updated_at)
 
-    def test_unique_tax_id(self):
-        with self.assertRaises(Exception):
-            create_company(tax_id='TEST123')
-            create_company(tax_id='TEST123')
+    def test_tax_id_cannot_be_claimed_by_somebody_else_first(self):
+        create_company(tax_id='TEST123')
+        create_company(tax_id='TEST123')  # no error: nobody can lock a business out of signing up
 
     def test_default_fields(self):
         self.assertEqual(self.company.name, 'Test Company')

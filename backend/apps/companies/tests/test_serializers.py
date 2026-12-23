@@ -222,8 +222,8 @@ class TimeEntrySerializerValidationTests(TestCase):
         })
         self.assertTrue(serializer.is_valid())
 
-    def test_previous_entry_without_clock_out_ignored_for_rest(self):
-        """Only entries with clock_out are checked for rest period."""
+    def test_second_open_entry_is_rejected(self):
+        """Two running entries would make every report double count."""
         create_time_entry(self.profile, clock_out=None)  # still clocked in
 
         serializer = TimeEntrySerializer(context=self.context, data={
@@ -231,7 +231,23 @@ class TimeEntrySerializerValidationTests(TestCase):
             'employee': self.profile.id,
             'clock_in': datetime(2026, 7, 24, 8, 0),
         })
-        self.assertTrue(serializer.is_valid())
+        self.assertFalse(serializer.is_valid())
+
+    def test_overlapping_entry_is_rejected(self):
+        create_time_entry(self.profile, clock_in=datetime(2026, 7, 24, 8, 0), clock_out=datetime(2026, 7, 24, 12, 0))
+        for start, end in [(datetime(2026, 7, 24, 11, 0), datetime(2026, 7, 24, 15, 0)),
+                           (datetime(2026, 7, 24, 6, 0), datetime(2026, 7, 24, 9, 0)),
+                           (datetime(2026, 7, 24, 9, 0), datetime(2026, 7, 24, 10, 0))]:
+            serializer = TimeEntrySerializer(context=self.context, data={
+                'reason': 'test', 'employee': self.profile.id, 'clock_in': start, 'clock_out': end})
+            self.assertFalse(serializer.is_valid(), (start, end))
+
+    def test_entry_on_the_next_day_is_fine(self):
+        create_time_entry(self.profile, clock_in=datetime(2026, 7, 24, 8, 0), clock_out=datetime(2026, 7, 24, 12, 0))
+        serializer = TimeEntrySerializer(context=self.context, data={
+            'reason': 'test', 'employee': self.profile.id,
+            'clock_in': datetime(2026, 7, 25, 8, 0), 'clock_out': datetime(2026, 7, 25, 12, 0)})
+        self.assertTrue(serializer.is_valid(), serializer.errors)
 
     def test_missing_clock_in_returns_error(self):
         serializer = TimeEntrySerializer(context=self.context, data={'employee': self.profile.id})

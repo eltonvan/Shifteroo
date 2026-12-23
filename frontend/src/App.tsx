@@ -6,6 +6,8 @@ import ProtectedRoute from './components/ProtectedRoute'
 import Landing from './pages/Landing'
 import CookieNotice from './components/CookieNotice'
 
+const Impressum = lazy(() => import('./pages/Impressum'))
+const Datenschutz = lazy(() => import('./pages/Datenschutz'))
 const MyApp = lazy(() => import('./pages/MyApp'))
 const Kiosk = lazy(() => import('./pages/Kiosk'))
 const Login = lazy(() => import('./pages/Login'))
@@ -32,13 +34,15 @@ function PageFallback() {
 
 function App() {
   const location = useLocation()
-  const isPublic = location.pathname === '/' || location.pathname === '/login' || location.pathname === '/register' || location.pathname === '/forgot-password' || location.pathname === '/reset-password' || ['/kiosk', '/app', '/tap'].includes(location.pathname)
+  const isPublic = location.pathname === '/' || location.pathname === '/login' || location.pathname === '/register' || location.pathname === '/forgot-password' || location.pathname === '/reset-password' || ['/kiosk', '/app', '/tap', '/impressum', '/datenschutz'].includes(location.pathname)
 
   const routes = (
     <Suspense fallback={<PageFallback />}>
       <Routes>
         {/* The installed app is for staff only: no marketing page. */}
         <Route path="/" element={Capacitor.isNativePlatform() ? <Navigate to="/app" replace /> : <Landing />} />
+        <Route path="/impressum" element={<Impressum />} />
+        <Route path="/datenschutz" element={<Datenschutz />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />

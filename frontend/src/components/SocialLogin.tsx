@@ -37,8 +37,21 @@ export default function SocialLogin({ onSuccess }: SocialLoginProps) {
 
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
+  const [scriptReady, setScriptReady] = useState(Boolean(window.google))
+
+  // Google's script is only fetched where Google sign-in is switched on, so that visitors
+  // elsewhere do not contact Google at all.
   useEffect(() => {
-    if (!clientId || !googleBtnRef.current || !window.google) return
+    if (!clientId || scriptReady) return
+    const script = document.createElement('script')
+    script.src = 'https://accounts.google.com/gsi/client'
+    script.async = true
+    script.onload = () => setScriptReady(true)
+    document.head.appendChild(script)
+  }, [clientId, scriptReady])
+
+  useEffect(() => {
+    if (!clientId || !scriptReady || !googleBtnRef.current || !window.google) return
     window.google.accounts.id.initialize({
       client_id: clientId,
       callback: (resp: any) => {
@@ -55,7 +68,7 @@ export default function SocialLogin({ onSuccess }: SocialLoginProps) {
       shape: 'pill',
       width: 220,
     })
-  }, [clientId, onSuccess])
+  }, [clientId, onSuccess, scriptReady])
 
   return (
     <div className="w-full">

@@ -32,11 +32,11 @@ class CompanyScopingTests(TestCase):
 
         self.client_a = APIClient()
         token_a, _ = Token.objects.get_or_create(user=self.user_a)
-        self.client_a.credentials(HTTP_AUTHORIZATION=f'Token {token_a.key}')
+        self.client_a.credentials(HTTP_AUTHORIZATION=f'Token {token_a.raw_key}')
 
         self.client_b = APIClient()
         token_b, _ = Token.objects.get_or_create(user=self.user_b)
-        self.client_b.credentials(HTTP_AUTHORIZATION=f'Token {token_b.key}')
+        self.client_b.credentials(HTTP_AUTHORIZATION=f'Token {token_b.raw_key}')
 
     def test_user_sees_only_own_company(self):
         response = self.client_a.get('/api/companies/')
@@ -127,7 +127,7 @@ class CompanyCreateTests(TestCase):
         self.client = APIClient()
         self.admin_user = create_user(username='admin', is_staff=True, is_superuser=True)
         token, _ = Token.objects.get_or_create(user=self.admin_user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.raw_key}')
 
     def test_create_company(self):
         response = self.client.post('/api/companies/', {

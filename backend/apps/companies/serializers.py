@@ -1,4 +1,5 @@
 from decimal import Decimal
+from django.db.models import Q
 from django.contrib.auth.models import User
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.cache import cache
@@ -166,11 +167,6 @@ class CompanyOnboardingSerializer(serializers.Serializer):
     tax_id = serializers.CharField(max_length=100)
     location = OnboardingLocationSerializer()
 
-    def validate_tax_id(self, value):
-        if Company.objects.filter(tax_id=value).exists():
-            raise serializers.ValidationError('A company with this tax ID already exists.')
-        return value
-
 
 class ShiftSerializer(TenantModelSerializer):
     employee_name = serializers.CharField(source='employee.user.get_full_name', read_only=True)
@@ -268,6 +264,19 @@ class TimeEntrySerializer(TenantModelSerializer):
                     f"Zwischen zwei Schichten müssen mindestens {STATUTORY_DEFAULTS['ARBZG_MIN_REST_HOURS']} "
                     "Stunden Ruhezeit liegen (ArbZG § 5)"
                 )
+
+        employee = self.merged(data, 'employee')
+        if employee and clock_in and not self.merged(data, 'is_void'):
+            others = TimeEntry.objects.filter(employee=employee, is_void=False)
+            if self.instance:
+                others = others.exclude(pk=self.instance.pk)
+            if clock_out:
+                others = others.filter(clock_in__lt=clock_out)
+            # An entry without clock-out is still running and covers everything after its start.
+            if others.filter(Q(clock_out__isnull=True) | Q(clock_out__gt=clock_in)).exists():
+                raise serializers.ValidationError(
+                    'Die Zeit überschneidet sich mit einer anderen Buchung dieses Mitarbeiters '
+                    '(oder es läuft bereits eine Buchung ohne Ausstempeln).')
 
         is_correction = self.instance is None or any(
             name in data and data[name] != getattr(self.instance, name) for name in CORRECTABLE_FIELDS

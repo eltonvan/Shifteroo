@@ -3,6 +3,7 @@ from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from django.db import transaction
 from django.utils import timezone
 from .models import TimeEntry, KioskDevice, DevicePairingCode
 from drf_spectacular.utils import extend_schema
@@ -30,24 +31,23 @@ class KioskPairView(APIView):
         serializer.is_valid(raise_exception=True)
         code_str = serializer.validated_data['code']
 
-        try:
-            code = DevicePairingCode.objects.get(code=code_str)
-        except DevicePairingCode.DoesNotExist:
-            return Response({'error': 'Ungültiger Kopplungscode'}, status=status.HTTP_404_NOT_FOUND)
-
-        if not code.is_valid:
-            return Response({'error': 'Kopplungscode abgelaufen oder bereits verwendet'}, status=status.HTTP_400_BAD_REQUEST)
-
         device_token = secrets.token_hex(32)
-        KioskDevice.objects.create(
-            company=code.company,
-            location=code.location,
-            name=f'Gerät ({code.location.name})',
-            device_token=device_token,
-        )
-
-        code.used_at = timezone.now()
-        code.save(update_fields=['used_at'])
+        with transaction.atomic():
+            # Locked, so that two tablets cannot both use one code.
+            code = DevicePairingCode.objects.select_for_update().select_related(
+                'company', 'location').filter(code=code_str).first()
+            if not code:
+                return Response({'error': 'Ungültiger Kopplungscode'}, status=status.HTTP_404_NOT_FOUND)
+            if not code.is_valid:
+                return Response({'error': 'Kopplungscode abgelaufen oder bereits verwendet'}, status=status.HTTP_400_BAD_REQUEST)
+            KioskDevice.objects.create(
+                company=code.company,
+                location=code.location,
+                name=f'Gerät ({code.location.name})',
+                device_token=device_token,
+            )
+            code.used_at = timezone.now()
+            code.save(update_fields=['used_at'])
 
         return Response(KioskPairResponseSerializer({
             'device_token': device_token,

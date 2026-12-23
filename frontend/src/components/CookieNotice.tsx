@@ -4,7 +4,7 @@
 // services (analytics, ...) are ever added, they must stay off until accepted here.
 import { useEffect, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 export const CONSENT_KEY = 'cookie-notice'
 export const OPEN_EVENT = 'open-cookie-notice'
@@ -57,6 +57,7 @@ export default function CookieNotice() {
           <button onClick={() => setDetails((d) => !d)} className="text-sm font-medium text-ink/60 hover:text-accent">
             {details ? 'Details ausblenden' : 'Details anzeigen'}
           </button>
+          <Link to="/datenschutz" className="text-sm font-medium text-ink/60 hover:text-accent">Datenschutz</Link>
         </div>
       </div>
     </div>

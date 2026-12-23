@@ -19,7 +19,7 @@ class TaskAPITests(TestCase):
 
         self.client = APIClient()
         token, _ = Token.objects.get_or_create(user=self.user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.raw_key}')
 
     def test_create_task(self):
         response = self.client.post('/api/tasks/', {

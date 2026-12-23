@@ -18,7 +18,7 @@ class LocationViewTests(TestCase):
         self.user = ctx['user_a']
         self.client = APIClient()
         token, _ = Token.objects.get_or_create(user=self.user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.raw_key}')
 
     def test_list_locations(self):
         response = self.client.get('/api/locations/')
@@ -43,7 +43,7 @@ class EmployeeViewTests(TestCase):
         self.user = ctx['user_a']
         self.client = APIClient()
         token, _ = Token.objects.get_or_create(user=self.user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.raw_key}')
 
     def _invite(self, wage):
         return self.client.post('/api/employees/invite/', {
@@ -72,7 +72,7 @@ class ShiftViewTests(TestCase):
         self.user = ctx['user_a']
         self.client = APIClient()
         token, _ = Token.objects.get_or_create(user=self.user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.raw_key}')
 
     def test_create_shift(self):
         response = self.client.post('/api/shifts/', {
@@ -112,7 +112,7 @@ class TimeEntryViewTests(TestCase):
         self.user = ctx['user_a']
         self.client = APIClient()
         token, _ = Token.objects.get_or_create(user=self.user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.raw_key}')
 
     def test_create_time_entry(self):
         response = self.client.post('/api/timeentries/', {

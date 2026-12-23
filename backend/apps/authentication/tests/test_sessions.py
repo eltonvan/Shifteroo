@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.authentication.models import AuthToken
+from apps.authentication.models import AuthToken, hash_key
 
 PASSWORD = 'TestPass123!'
 
@@ -33,9 +33,9 @@ class SessionTests(TestCase):
 
     def test_unused_session_expires(self):
         key = self.login().data['token']
-        AuthToken.objects.filter(pk=key).update(last_used_at=timezone.now() - timedelta(days=61))
+        AuthToken.objects.filter(pk=hash_key(key)).update(last_used_at=timezone.now() - timedelta(days=61))
         self.assertEqual(self.as_token(key).get('/api/auth/user/').status_code, 401)
-        self.assertFalse(AuthToken.objects.filter(pk=key).exists())
+        self.assertFalse(AuthToken.objects.filter(pk=hash_key(key)).exists())
 
     def test_new_password_signs_out_the_other_devices(self):
         phone, laptop = self.login().data['token'], self.login().data['token']

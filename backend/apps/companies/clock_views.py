@@ -4,7 +4,7 @@ import ipaddress
 import secrets
 from datetime import timedelta
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, serializers, status, viewsets
@@ -119,8 +119,12 @@ class KioskSyncView(APIView):
             offset = timedelta(0)
         results = []
         for data in serializer.validated_data['punches']:
-            with transaction.atomic():
-                punch = _record(request.user, data, offset)
+            try:
+                with transaction.atomic():
+                    punch = _record(request.user, data, offset)
+            except IntegrityError:
+                # The same punch arrived twice at once; the other request recorded it.
+                punch = KioskPunch.objects.get(device=request.user.device, client_id=data['client_id'])
             results.append({
                 'client_id': punch.client_id, 'status': punch.status,
                 'message': punch.message, 'at': punch.punched_at,

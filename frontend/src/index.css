@@ -10,13 +10,13 @@
 
   body {
     margin: 0;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     color: #0E1A36;
     background-color: #F6FAFB;
   }
 
   h1, h2, h3, h4 {
-    font-family: 'Newsreader', Georgia, serif;
+    font-family: 'Newsreader Variable', 'Newsreader', Georgia, serif;
     letter-spacing: -0.01em;
   }
 }

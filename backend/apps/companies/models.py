@@ -22,13 +22,16 @@ def offline_pin_verifier(company_id, raw_pin: str) -> str:
 
 
 def pin_lookup_hash(company_id, raw_pin: str) -> str:
-    return hashlib.sha256(f'{company_id}:{raw_pin}'.encode()).hexdigest()
+    """Finds the person with a PIN. Keyed with the server secret: a stolen database
+    alone cannot be searched for the 1,000,000 possible PINs."""
+    return hmac.new(settings.SECRET_KEY.encode(), f'pin-lookup:{company_id}:{raw_pin}'.encode(), hashlib.sha256).hexdigest()
 
 
 class Company(models.Model):
     name = models.CharField(max_length=255)
     address = models.TextField()
-    tax_id = models.CharField(max_length=100, unique=True)
+    # Not unique: anybody could otherwise claim a company's tax ID before its owner does.
+    tax_id = models.CharField(max_length=100)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

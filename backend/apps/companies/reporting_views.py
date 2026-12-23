@@ -10,7 +10,7 @@ from drf_spectacular.utils import extend_schema, OpenApiParameter
 from config.compliance import STATUTORY_DEFAULTS
 from apps.companies.models import CompanyEmployeeProfile, TimeEntry
 from apps.companies.access import MANAGERS, OWNERS, get_membership, scope_queryset
-from apps.companies.params import parse_date_param
+from apps.companies.params import check_range, parse_date_param
 from apps.companies.rules import find_violations
 from apps.companies.permissions import IsTenantMember, require_roles
 from apps.companies.tenant import get_current_company
@@ -18,8 +18,8 @@ from apps.companies.tenant import get_current_company
 
 def paid_hours(entry):
     """Time between clock-in and clock-out minus unpaid breaks."""
-    seconds = (entry.clock_out - entry.clock_in).total_seconds() - entry.break_minutes * 60
-    return Decimal(str(max(seconds, 0) / 3600))
+    seconds = Decimal(int((entry.clock_out - entry.clock_in).total_seconds())) - entry.break_minutes * 60
+    return max(seconds, Decimal(0)) / 3600
 
 
 def _parse_period(request):
@@ -28,7 +28,7 @@ def _parse_period(request):
     end_str = request.query_params.get('end_date')
 
     if start_str and end_str:
-        return parse_date_param(start_str, 'start_date'), parse_date_param(end_str, 'end_date')
+        return check_range(parse_date_param(start_str, 'start_date'), parse_date_param(end_str, 'end_date'))
 
     today = timezone.localdate()
     if period == 'this_week':

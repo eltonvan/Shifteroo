@@ -142,7 +142,7 @@ class EmployeePinViaApiTests(TestCase):
         self.user = ctx['user_a']
         self.client = APIClient()
         token, _ = Token.objects.get_or_create(user=self.user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.raw_key}')
 
     def test_set_pin_via_api(self):
         url = f'/api/employees/{self.profile.id}/'
@@ -184,7 +184,7 @@ class PairingCodeViaApiTests(TestCase):
         self.user_b = ctx['user_b']
         self.client = APIClient()
         token, _ = Token.objects.get_or_create(user=self.user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.raw_key}')
 
     def test_create_pairing_code(self):
         response = self.client.post('/api/pairing-codes/', {
@@ -217,7 +217,7 @@ class KioskDeviceListTests(TestCase):
         self.location_b = ctx['location_b']
         self.client = APIClient()
         token, _ = Token.objects.get_or_create(user=self.user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.raw_key}')
         self.device = create_kiosk_device(self.company, self.location)
 
     def test_list_devices(self):

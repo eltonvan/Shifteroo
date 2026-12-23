@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { openCookieSettings } from '../components/CookieNotice'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import SocialLogin from '../components/SocialLogin'
 import Captcha from '../components/Captcha'
@@ -406,16 +406,15 @@ export default function Landing() {
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-accent mb-3">Rechtliches</p>
             <ul className="space-y-2 text-sm text-ink/55">
-              <li><a href="#" className="hover:text-accent">Impressum</a></li>
-              <li><a href="#" className="hover:text-accent">Datenschutz</a></li>
-              <li><a href="#" className="hover:text-accent">AGB</a></li>
+              <li><Link to="/impressum" className="hover:text-accent">Impressum</Link></li>
+              <li><Link to="/datenschutz" className="hover:text-accent">Datenschutz</Link></li>
               <li><button type="button" onClick={openCookieSettings} className="hover:text-accent">Cookie-Einstellungen</button></li>
             </ul>
           </div>
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-accent mb-3">Sicherheit</p>
             <p className="text-sm text-ink/55 leading-relaxed">
-              🇩🇪 Gehostet in Frankfurt am Main<br />
+              🇩🇪 Gehostet in Deutschland<br />
               100 % DSGVO-konform · EU-Server
             </p>
           </div>
