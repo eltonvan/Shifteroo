@@ -1,22 +1,24 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import ConnectionLost from './ConnectionLost'
 import ForcePasswordChange from '../pages/ForcePasswordChange'
 import CompanySetup from '../pages/CompanySetup'
 import { canAccessPath } from '../services/access'
 import type { ReactNode } from 'react'
 
 export default function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { user, isLoading } = useAuth()
+  const { user, token, isLoading } = useAuth()
   const location = useLocation()
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-full">
-        <p className="text-stone-500">Ladt...</p>
+        <p className="text-stone-500">Lädt...</p>
       </div>
     )
   }
 
+  if (!user && token) return <ConnectionLost />
   if (!user) {
     return <Navigate to="/login" replace />
   }

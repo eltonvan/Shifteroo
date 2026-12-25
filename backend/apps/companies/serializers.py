@@ -2,12 +2,12 @@ from decimal import Decimal
 from django.db.models import Q
 from django.contrib.auth.models import User
 from django.contrib.auth.validators import UnicodeUsernameValidator
-from django.core.cache import cache
 from rest_framework import serializers
 from rest_framework.exceptions import Throttled
 from apps.authentication.serializers import UserSerializer
 from config.compliance import STATUTORY_DEFAULTS
 from .access import EMPLOYEE
+from .counters import counters
 from .rules import exceeds_daily_max, required_break_minutes, rest_short, worked_hours
 from .base import ScopedPrimaryKeyRelatedField, TenantModelSerializer
 from .models import (
@@ -60,7 +60,7 @@ def validate_pin_free(company, pin, instance=None, membership=None):
     key = None
     if membership and not membership.is_owner:
         key = f'pin_collisions:{membership.user.pk}'
-        if cache.get(key, 0) >= PIN_COLLISION_LIMIT:
+        if counters.get(key, 0) >= PIN_COLLISION_LIMIT:
             raise Throttled(detail='Zu viele PIN-Versuche. Bitte später erneut versuchen.')
 
     taken = CompanyEmployeeProfile.objects.filter(company=company, pin_lookup=pin_lookup_hash(company.id, pin))
@@ -68,7 +68,7 @@ def validate_pin_free(company, pin, instance=None, membership=None):
         taken = taken.exclude(pk=instance.pk)
     if taken.exists():
         if key:
-            cache.set(key, cache.get(key, 0) + 1, 3600)
+            counters.set(key, counters.get(key, 0) + 1, 3600)
         raise serializers.ValidationError({'pin': 'Diese PIN ist bereits vergeben.'})
 
 
@@ -140,6 +140,8 @@ class EmployeeInviteSerializer(serializers.Serializer):
         return value
 
     def validate_username(self, value):
+        if '@' in value:
+            raise serializers.ValidationError('Der Benutzername darf kein @ enthalten.')
         if value and User.objects.filter(username__iexact=value).exists():
             raise serializers.ValidationError('This username is taken.')
         return value

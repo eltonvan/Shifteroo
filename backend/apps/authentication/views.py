@@ -9,6 +9,7 @@ from drf_spectacular.utils import extend_schema
 from django.conf import settings
 from rest_framework.decorators import authentication_classes, throttle_classes
 from rest_framework.throttling import SimpleRateThrottle
+from apps.companies.throttling import VisitorIdent
 from apps.subscriptions.access import billing_enabled, live_mode
 from .captcha import captcha_enabled, captcha_passed
 from .password_reset import GENERIC_ANSWER, send_reset_mails
@@ -211,11 +212,11 @@ def force_change_password(request):
 
 
 
-class PasswordResetThrottle(SimpleRateThrottle):
+class PasswordResetThrottle(VisitorIdent, SimpleRateThrottle):
     scope = 'password_reset'
 
     def get_cache_key(self, request, view):
-        return self.get_ident(request)
+        return f'{self.scope}:{self.get_ident(request)}'
 
 
 class PasswordResetConfirmThrottle(PasswordResetThrottle):

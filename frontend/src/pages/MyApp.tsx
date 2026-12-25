@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import BreakPicker from '../components/BreakPicker'
+import ConnectionLost from '../components/ConnectionLost'
 import { useAuth } from '../contexts/AuthContext'
 import api, { formatApiErrors } from '../services/api'
 import { loadDevice } from '../services/kiosk'
@@ -145,7 +146,7 @@ export default function MyApp() {
   // An installed icon on the paired tablet must open the time clock.
   if (!token && !tag && loadDevice()) return <Navigate to="/kiosk" replace />
   if (isLoading) return <p className="p-6 text-muted">Laden...</p>
-  if (!user) return <SignIn />
+  if (!user) return token ? <ConnectionLost /> : <SignIn />
 
   const stats = data?.stats
   return (

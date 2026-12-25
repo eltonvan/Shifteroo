@@ -4,9 +4,10 @@ from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth import authenticate
 from django.conf import settings
-from django.core.cache import cache
 from django.db import transaction
 
+from apps.companies.counters import counters
+from apps.companies.network import visitor
 from apps.subscriptions.access import is_read_only
 
 from .models import AuthToken, TermsAcceptance
@@ -14,7 +15,7 @@ from .password_reset import INVALID_LINK, user_for_link
 
 def login_failure_key(username, address=None):
     name = username.strip().lower()
-    base = f"login_failures:{name}:{cache.get(f'login_generation:{name}', 0)}"
+    base = f"login_failures:{name}:{counters.get(f'login_generation:{name}', 0)}"
     return f"{base}:{address}" if address else base
 
 
@@ -29,7 +30,7 @@ LOGIN_LOCK_SECONDS = 15 * 60
 def clear_login_failures(username):
     """A new password ends every lockout of that account: counters of the old generation are dropped."""
     name = username.strip().lower()
-    cache.set(f'login_generation:{name}', cache.get(f'login_generation:{name}', 0) + 1, None)
+    counters.set(f'login_generation:{name}', counters.get(f'login_generation:{name}', 0) + 1, None)
 
 
 TERMS_REQUIRED = 'Bitte AGB und Auftragsverarbeitung akzeptieren.'
@@ -79,6 +80,9 @@ class RegisterSerializer(serializers.ModelSerializer):
         return value.strip()
 
     def validate_username(self, value):
+        # Otherwise somebody could take another person's address as their username.
+        if '@' in value:
+            raise serializers.ValidationError('Der Benutzername darf kein @ enthalten.')
         if User.objects.filter(username__iexact=value).exists():
             raise serializers.ValidationError('This username is taken.')
         return value
@@ -101,18 +105,19 @@ def resolve_login(identifier):
 
     Capitalisation is ignored (phones capitalise the first letter). An email only
     counts when exactly one active account has it, so it can never pick the wrong person.
+    It comes before usernames: an older username may look like somebody else's address.
     """
     identifier = identifier.strip()
+    if '@' in identifier:
+        by_mail = list(User.objects.filter(email__iexact=identifier, is_active=True)[:2])
+        if len(by_mail) == 1:
+            return by_mail[0]
     exact = User.objects.filter(username=identifier).first()
     if exact:
         return exact
     same_name = list(User.objects.filter(username__iexact=identifier)[:2])
     if len(same_name) == 1:
         return same_name[0]
-    if '@' in identifier:
-        by_mail = list(User.objects.filter(email__iexact=identifier, is_active=True)[:2])
-        if len(by_mail) == 1:
-            return by_mail[0]
     return None
 
 
@@ -126,16 +131,16 @@ class LoginSerializer(serializers.Serializer):
         name = account.username if account else attrs['username'].strip()
         # Counted per account, not per spelling, so guessing is slow however it is typed.
         request = self.context.get('request')
-        address = request.META.get('REMOTE_ADDR') if request else None
-        key, account_key = login_failure_key(name, address or 'unknown'), login_failure_key(name)
-        if cache.get(key, 0) >= LOGIN_FAILURE_LIMIT or cache.get(account_key, 0) >= LOGIN_ACCOUNT_LIMIT:
+        address = visitor(request.META.get('REMOTE_ADDR') if request else None)
+        key, account_key = login_failure_key(name, address), login_failure_key(name)
+        if counters.get(key, 0) >= LOGIN_FAILURE_LIMIT or counters.get(account_key, 0) >= LOGIN_ACCOUNT_LIMIT:
             raise Throttled(detail='Zu viele fehlgeschlagene Anmeldungen. Bitte in 15 Minuten erneut versuchen.')
         user = authenticate(username=name, password=attrs['password'])
         if not user:
             for counter in (key, account_key):
-                cache.set(counter, cache.get(counter, 0) + 1, LOGIN_LOCK_SECONDS)
+                counters.set(counter, counters.get(counter, 0) + 1, LOGIN_LOCK_SECONDS)
             raise serializers.ValidationError("Invalid credentials")
-        cache.delete(key)
+        counters.delete(key)
         attrs['user'] = user
         return attrs
 

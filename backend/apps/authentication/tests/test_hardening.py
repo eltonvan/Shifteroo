@@ -1,6 +1,7 @@
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import TestCase, override_settings
+from apps.companies.counters import counters
 from rest_framework.test import APIClient
 
 from apps.authentication.models import AuthToken, TermsAcceptance, hash_key
@@ -103,3 +104,36 @@ class TermsTests(TestCase):
         self.assertEqual((accepted.user.username, accepted.version), ('newbie', '2027-01'))
         self.assertIsNotNone(accepted.accepted_at)
         self.assertEqual(APIClient().get('/api/auth/config/').data['terms_version'], '2027-01')
+
+
+class CounterTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user('boss', 'boss@example.de', PASSWORD)
+
+    def login(self, name, password=PASSWORD, address='203.0.113.5'):
+        return APIClient().post(
+            '/api/auth/login/', {'username': name, 'password': password}, format='json', REMOTE_ADDR=address)
+
+    def test_a_lock_survives_many_other_counters(self):
+        for _ in range(8):
+            self.login('boss', 'wrong')
+        for i in range(700):
+            counters.set(f'pw_reset_mails:{i}', 1, 3600)
+        self.assertEqual(self.login('boss').status_code, 429)
+
+    def test_one_ipv6_connection_counts_as_one_visitor(self):
+        answers = [self.login(f'nobody{i}', 'x', f'2001:db8:1:1::{i:x}').status_code for i in range(25)]
+        self.assertEqual(answers.count(429), 5)
+        self.assertEqual(self.login('nobody', 'x', '2001:db8:1:2::1').status_code, 400)
+
+    def test_nobody_can_take_an_address_as_username(self):
+        data = {'username': 'boss@example.de', 'email': 'other@example.de', 'password': PASSWORD,
+                'password_confirm': PASSWORD, 'first_name': 'A', 'last_name': 'B'}
+        response = APIClient().post('/api/auth/register/', data, format='json')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('username', response.json())
+
+    def test_the_owner_of_an_address_signs_in_despite_an_older_look_alike_username(self):
+        User.objects.create_user('boss@example.de', 'other@example.de', 'another-Pass-77')
+        self.assertEqual(self.login('boss@example.de').json()['user']['username'], 'boss')

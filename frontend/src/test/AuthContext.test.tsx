@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from '../contexts/AuthContext'
 import { BrowserRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { queryClient as appData } from '../services/queryClient'
 
 const queryClient = new QueryClient()
 
@@ -132,6 +133,31 @@ describe('AuthContext', () => {
 
     expect(result.current.token).toBeNull()
     expect(localStorage.getItem('token')).toBeNull()
+    vi.restoreAllMocks()
+  })
+
+  it.each([502, 429, undefined])('keeps the login when the server answers %s instead of "not signed in"', async (status) => {
+    localStorage.setItem('token', 'good-token')
+    const api = await import('../services/api')
+    vi.spyOn(api.default, 'get').mockRejectedValueOnce(status ? { response: { status } } : new Error('Network Error'))
+
+    const { result } = renderHook(() => useAuth(), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    expect(result.current.token).toBe('good-token')
+    expect(localStorage.getItem('token')).toBe('good-token')
+    vi.restoreAllMocks()
+  })
+
+  it('drops loaded data on sign-out, so the next person does not see it', async () => {
+    const api = await import('../services/api')
+    vi.spyOn(api.default, 'post').mockResolvedValue({})
+    const { result } = renderHook(() => useAuth(), { wrapper: Wrapper })
+    appData.setQueryData(['employees'], [{ hourly_wage: '18.00' }])
+
+    act(() => result.current.logout())
+
+    expect(appData.getQueryData(['employees'])).toBeUndefined()
     vi.restoreAllMocks()
   })
 })

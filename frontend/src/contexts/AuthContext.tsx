@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
 import api from '../services/api'
+import { queryClient } from '../services/queryClient'
 
 interface Membership {
   company_id: number
@@ -50,17 +51,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(localStorage.getItem('token'))
   const [isLoading, setIsLoading] = useState(true)
 
+  const forgetSession = () => {
+    localStorage.removeItem('token')
+    setToken(null)
+    setUser(null)
+    // The next person on this computer must not see what was loaded for this one.
+    queryClient.clear()
+  }
+
+  // Only the server saying "not signed in" ends a session. No connection, a restart after an
+  // update or too many requests say nothing about the login.
+  const forgetIfRejected = (err: any) => {
+    if (err?.response?.status === 401) forgetSession()
+  }
+
   const refreshUser = async () => {
-    const res = await api.get('/auth/user/')
-    setUser(res.data)
+    try {
+      const res = await api.get('/auth/user/')
+      setUser(res.data)
+    } catch (err) {
+      forgetIfRejected(err)
+      throw err
+    }
   }
 
   useEffect(() => {
     if (token) {
       api.get('/auth/user/')
         .then((res) => setUser(res.data))
-        // Without a connection the login is still good: keep it.
-        .catch((err) => { if (err?.message !== 'Network Error') { localStorage.removeItem('token'); setToken(null) } })
+        .catch(forgetIfRejected)
         .finally(() => setIsLoading(false))
     } else {
       setIsLoading(false)
@@ -71,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Sets the session from an auth response, then loads /auth/user/ so membership is populated.
   // If that request fails, keep the user from the auth response (membership stays unknown/undefined).
   const startSession = async (newToken: string, authUser: Omit<User, 'membership'> & { membership?: Membership | null }) => {
+    queryClient.clear()
     localStorage.setItem('token', newToken)
     setToken(newToken)
     setUser({ ...authUser, membership: authUser.membership })
@@ -94,9 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     api.post('/auth/logout/').catch(() => {})
-    localStorage.removeItem('token')
-    setToken(null)
-    setUser(null)
+    forgetSession()
   }
 
   return (

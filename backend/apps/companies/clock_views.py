@@ -1,6 +1,5 @@
 """Offline-capable time clock (tablet) and the NFC tag clock (phones)."""
 import base64
-import ipaddress
 import secrets
 from datetime import timedelta
 
@@ -16,6 +15,7 @@ from rest_framework.views import APIView
 from .access import MANAGERS, get_membership
 from .authentication import DeviceTokenAuthentication
 from .base import TenantViewSetMixin
+from .network import network_of
 from .models import (
     OFFLINE_PIN_ITERATIONS, CompanyEmployeeProfile, KioskDevice, KioskPunch, Location, Shift,
     TimeEntry, offline_pin_salt,
@@ -163,14 +163,6 @@ class KioskPunchViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retrie
         return Response(self.get_serializer(punch).data)
 
 
-def _network(address):
-    ip = ipaddress.ip_address(address)
-    if ip.version == 6 and ip.ipv4_mapped:
-        ip = ip.ipv4_mapped
-    # Every IPv6 device has its own address; devices on one network share the /64.
-    return ipaddress.ip_network(f'{ip}/{32 if ip.version == 4 else 64}', strict=False)
-
-
 def _on_shop_network(request, location):
     address = request.META.get('REMOTE_ADDR')
     if not address:
@@ -179,7 +171,7 @@ def _on_shop_network(request, location):
         location=location, is_active=True, last_ip__isnull=False,
         last_seen_at__gte=timezone.now() - TABLET_FRESH,
     ).values_list('last_ip', flat=True)
-    return any(_network(address) == _network(tablet) for tablet in tablets)
+    return any(network_of(address) == network_of(tablet) for tablet in tablets)
 
 
 class TapSerializer(serializers.Serializer):

@@ -126,7 +126,7 @@ export default function Timesheets() {
   })
 
   const save = useMutation({
-    mutationFn: (form: Editor) => {
+    mutationFn: (form: Editor): Promise<unknown> => {
       const times = form.to ? span(form.day, form.from, form.to) : { start: fromKeys(form.day, form.from), end: null }
       const values = {
         clock_in: times.start.toISOString(),

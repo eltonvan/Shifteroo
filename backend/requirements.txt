@@ -1,5 +1,5 @@
-Django==6.1.1
-djangorestframework==3.18.0
+Django==6.1.4
+djangorestframework==3.18.2
 django-cors-headers==4.9.0
 django-filter==26.1
 drf-spectacular==0.30.0
@@ -9,3 +9,6 @@ gunicorn==27.0.1
 whitenoise==6.12.0
 psycopg[binary]==3.3.10
 stripe==17.2.0
+# Not used directly; pinned for security fixes.
+pyasn1==0.6.5
+sqlparse==0.6.1

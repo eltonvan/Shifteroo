@@ -19,5 +19,5 @@ RUN DJANGO_SECRET_KEY=build-only python manage.py collectstatic --noinput \
     && useradd --uid 10001 --no-create-home app && mkdir /data && chown app /data
 USER app
 EXPOSE 8000
-# One process so the in-memory rate limits are shared; threads handle concurrency.
+# One process so the in-memory request limits are shared (CACHES in settings.py); threads handle concurrency.
 CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py createcachetable && exec gunicorn timeclock_platform.wsgi --bind 0.0.0.0:8000 --workers 1 --threads 8 --access-logfile -"]

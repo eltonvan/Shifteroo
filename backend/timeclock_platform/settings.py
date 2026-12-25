@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 import ipaddress
 import logging
 import os
+import sys
 from datetime import date
 from pathlib import Path
 from corsheaders.defaults import default_headers
@@ -151,7 +152,7 @@ REST_FRAMEWORK = {
         'rest_framework.filters.OrderingFilter',
     ],
     'DEFAULT_THROTTLE_CLASSES': [
-        'rest_framework.throttling.AnonRateThrottle',
+        'apps.companies.throttling.VisitorThrottle',
         'rest_framework.throttling.UserRateThrottle',
     ],
     'DEFAULT_THROTTLE_RATES': {
@@ -180,14 +181,25 @@ SPECTACULAR_SETTINGS = {
     },
 }
 
-# Counters for logins, throttles and mail limits live in the database, so that they are shared by
-# every worker and survive a restart (table created by `manage.py createcachetable`).
 CACHES = {
+    # Request throttles. In memory: they are touched on every request, and there is one worker
+    # process (see the Dockerfile). With more workers each would count on its own.
     'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'OPTIONS': {'MAX_ENTRIES': 50_000},
+    },
+    # Failed logins, PIN guesses and mail limits (apps/companies/counters.py): in the database, so
+    # that a restart does not end a lock (table created by `manage.py createcachetable`).
+    'counters': {
         'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
         'LOCATION': 'django_cache',
-    }
+        # Django's default of 300 would drop running locks as soon as many accounts have one.
+        'OPTIONS': {'MAX_ENTRIES': 100_000},
+    },
 }
+if 'test' in sys.argv:
+    # The database is rolled back after each test, so throttles do not leak from one to the next.
+    CACHES['default'] = CACHES['counters']
 
 # Pages may only load their own files plus Cloudflare Turnstile and Google sign-in.
 CONTENT_SECURITY_POLICY = '; '.join([

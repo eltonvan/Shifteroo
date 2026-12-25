@@ -71,6 +71,23 @@ describe('ProtectedRoute', () => {
       expect(screen.queryByText('Mitarbeiter Seite')).not.toBeInTheDocument()
     })
 
+    it('waits for the server instead of asking to sign in again', async () => {
+      localStorage.setItem('token', 'valid-token')
+      vi.spyOn(api, 'get').mockRejectedValue({ response: { status: 502 } })
+      render(
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <Wrapper>
+            <Routes>
+              <Route path="/login" element={<div>Login Page</div>} />
+              <Route path="/dashboard" element={<ProtectedRoute><div>Dashboard</div></ProtectedRoute>} />
+            </Routes>
+          </Wrapper>
+        </MemoryRouter>
+      )
+      expect(await screen.findByText('Der Server ist gerade nicht erreichbar.')).toBeInTheDocument()
+      expect(screen.queryByText('Login Page')).not.toBeInTheDocument()
+    })
+
     it('lets a supervisor open employees', async () => {
       renderAt('/employees', { company_id: 1, company_name: 'C', role: 'SUPERVISOR', location_id: null, must_change_password: false })
       expect(await screen.findByText('Mitarbeiter Seite')).toBeInTheDocument()

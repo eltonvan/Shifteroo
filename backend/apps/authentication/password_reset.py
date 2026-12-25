@@ -10,10 +10,11 @@ import threading
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
-from django.core.cache import cache
 from django.core.mail import EmailMessage
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+
+from apps.companies.counters import counters
 
 logger = logging.getLogger(__name__)
 
@@ -66,9 +67,9 @@ def send_reset_mails(email: str) -> None:
     """Mails every active account with this address. Says nothing about whether any exists."""
     key = f'pw_reset_mails:{email.strip().lower()}'
     for user in User.objects.filter(email__iexact=email.strip(), is_active=True):
-        if cache.get(key, 0) >= MAILS_PER_ADDRESS:
+        if counters.get(key, 0) >= MAILS_PER_ADDRESS:
             return
-        cache.set(key, cache.get(key, 0) + 1, 3600)
+        counters.set(key, counters.get(key, 0) + 1, 3600)
         message = _message(user)
         # Sending takes a moment: doing it inline would reveal which addresses exist.
         if settings.SEND_EMAIL_IN_BACKGROUND:
