@@ -142,7 +142,7 @@ export default function Employees() {
 
       {actionError && <p className="text-red-600 text-xs bg-red-50 p-2 rounded mb-4">{actionError}</p>}
 
-      <div className="bg-white rounded-xl shadow overflow-hidden border border-stone-200">
+      <div className="bg-white rounded-xl shadow overflow-x-auto border border-stone-200">
         {isLoading ? (
           <div className="p-8 text-center text-stone-400">Lade Mitarbeiter...</div>
         ) : (
@@ -150,12 +150,9 @@ export default function Employees() {
             <thead>
               <tr className="bg-stone-50 text-left text-stone-500">
                 <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">E-Mail</th>
-                <th className="px-4 py-3 font-medium">Rolle</th>
-                <th className="px-4 py-3 font-medium">Standort</th>
+                <th className="px-4 py-3 font-medium">Rolle &amp; Standort</th>
                 <th className="px-4 py-3 font-medium">Vertrag</th>
                 {isOwner && <th className="px-4 py-3 font-medium">Stundenlohn</th>}
-                <th className="px-4 py-3 font-medium">Soll-Stunden</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium"></th>
               </tr>
@@ -167,16 +164,16 @@ export default function Employees() {
                   <tr key={emp.id} className="hover:bg-stone-50">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="bg-wash rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold text-accent">{initial(name)}</div>
-                        <span className="font-medium text-stone-800">{name}</span>
+                        <div className="bg-wash shrink-0 rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold text-accent">{initial(name)}</div>
+                        <div>
+                          <p className="font-medium text-stone-800">{name}</p>
+                          <p className="text-xs text-stone-500">{emp.user.email}</p>
+                        </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-stone-600">{emp.user.email}</td>
-                    <td className="px-4 py-3"><span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">{ROLE_LABELS[emp.role]}</span></td>
-                    <td className="px-4 py-3 text-stone-600">{emp.location_name}</td>
-                    <td className="px-4 py-3 text-stone-600">{CONTRACT_LABELS[emp.contract_type] || emp.contract_type}</td>
-                    {isOwner && <td className="px-4 py-3 text-stone-600">{emp.hourly_wage} €</td>}
-                    <td className="px-4 py-3 text-stone-600">{emp.max_hours_per_week}h/Woche</td>
+                    <td className="px-4 py-3"><span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">{ROLE_LABELS[emp.role]}</span><p className="mt-1 text-xs text-stone-500">{emp.location_name}</p></td>
+                    <td className="px-4 py-3 text-stone-600">{CONTRACT_LABELS[emp.contract_type] || emp.contract_type}<p className="text-xs text-stone-500">{emp.max_hours_per_week} Std./Woche</p></td>
+                    {isOwner && <td className="px-4 py-3 text-stone-600">{Number(emp.hourly_wage).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}</td>}
                     <td className="px-4 py-3">
                       {!emp.is_active ? (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700">Deaktiviert</span>

@@ -43,7 +43,7 @@ export default function KioskDevices() {
 
       {actionError && <p className="text-red-600 text-xs bg-red-50 p-2 rounded mb-4">{actionError}</p>}
 
-      <div className="bg-white rounded-lg shadow overflow-hidden">
+      <div className="bg-white rounded-lg shadow overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr className="border-b bg-stone-50 text-left">

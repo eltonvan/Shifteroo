@@ -87,7 +87,7 @@ export default function KioskPairing() {
         )}
       </div>
 
-      <div className="bg-white rounded-lg shadow overflow-hidden">
+      <div className="bg-white rounded-lg shadow overflow-x-auto">
         <h2 className="text-lg font-bold px-6 pt-6 pb-2 border-b">Vorhandene Codes</h2>
         <table className="w-full">
           <thead>

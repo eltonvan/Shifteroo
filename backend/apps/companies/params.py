@@ -7,7 +7,7 @@ def parse_date_param(value, name):
     try:
         return date.fromisoformat(value)
     except ValueError:
-        raise ValidationError({name: 'Expected a date as YYYY-MM-DD.'})
+        raise ValidationError({name: 'Bitte ein Datum im Format JJJJ-MM-TT angeben.'})
 
 
 MAX_RANGE_DAYS = 366

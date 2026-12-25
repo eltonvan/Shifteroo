@@ -1,10 +1,15 @@
+import runpy
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 from django.conf import settings
-from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.db import connection
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 
 from apps.companies.middleware import ClientIPMiddleware
+from apps.companies.tests.factory import api_client, create_employee_profile, create_user, setup_role_context
 
 
 class ClientIPTests(SimpleTestCase):
@@ -28,11 +33,36 @@ class WebAppAddressTests(SimpleTestCase):
         with tempfile.TemporaryDirectory() as folder:
             Path(folder, 'index.html').write_text('<div id="root"></div>')
             with override_settings(FRONTEND_DIST=Path(folder)):
-                for url in ('/kiosk', '/app', '/tap?t=x', '/settings/location/basic-info'):
+                for url in ('/kiosk', '/app', '/tap?t=x', '/kiosk/devices'):
                     response = self.client.get(url)
                     self.assertEqual(response.status_code, 200, url)
                     self.assertIn(b'root', b''.join(response.streaming_content))
                 self.assertEqual(self.client.get('/api/nothing').status_code, 404)
+                self.assertEqual(self.client.get('/assets/Employees-old.js').status_code, 404)
+
+
+class HealthTests(TestCase):
+    def test_answers_while_the_database_works(self):
+        response = self.client.get('/api/health/')
+        self.assertEqual((response.status_code, response.json()), (200, {'status': 'ok'}))
+
+    def test_the_container_check_uses_an_allowed_host(self):
+        with patch.dict('os.environ', {'CANONICAL_HOST': 'shop.example'}), patch('urllib.request.urlopen') as urlopen:
+            runpy.run_path(str(settings.BASE_DIR / 'healthcheck.py'))
+        self.assertEqual(urlopen.call_args[0][0].get_header('Host'), 'shop.example')
+
+
+class QueryCountTests(TestCase):
+    def test_a_list_costs_the_same_however_many_rows_it_has(self):
+        ctx = setup_role_context()
+        client = api_client(ctx['owner'])
+        for n in range(5):
+            create_employee_profile(create_user(username=f'q{n}'), ctx['company_a'], ctx['a1'])
+        with CaptureQueriesContext(connection) as queries:
+            client.get('/api/employees/')
+        # Without the throttle counters, which production keeps in memory.
+        own = [q['sql'] for q in queries if 'django_cache' not in q['sql'] and 'SAVEPOINT' not in q['sql']]
+        self.assertEqual(len(own), 3, own)  # who is asking (company and location included), count, rows
 
 
 class UpdateTests(SimpleTestCase):

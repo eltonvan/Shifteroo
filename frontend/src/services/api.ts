@@ -42,6 +42,16 @@ export async function fetchAll<T>(url: string, params?: Record<string, string | 
   return rows
 }
 
+const FIELD_LABELS: Record<string, string> = {
+  username: 'Benutzername', email: 'E-Mail', password: 'Passwort', new_password: 'Neues Passwort',
+  new_password_confirm: 'Passwort wiederholen', old_password: 'Aktuelles Passwort', first_name: 'Vorname', last_name: 'Nachname',
+  name: 'Name', address: 'Adresse', tax_id: 'Steuernummer', location: 'Standort', role: 'Rolle', pin: 'PIN',
+  hourly_wage: 'Stundenlohn', max_hours_per_week: 'Soll-Stunden', contract_type: 'Vertragstyp',
+  employee: 'Mitarbeiter', employee_id: 'Mitarbeiter', assigned_to_id: 'Zuständig', template: 'Checkliste', title: 'Titel',
+  start_time: 'Beginn', end_time: 'Ende', clock_in: 'Kommen', clock_out: 'Gehen', break_minutes: 'Pause', reason: 'Grund',
+  start_date: 'Startdatum', end_date: 'Enddatum',
+}
+
 // Turns a failed request into readable messages (DRF field errors or detail).
 export function formatApiErrors(err: any, fallback = 'Fehler beim Speichern'): string[] {
   const data = err?.response?.data
@@ -49,7 +59,7 @@ export function formatApiErrors(err: any, fallback = 'Fehler beim Speichern'): s
   if (typeof data === 'string') return [data]
   if (typeof data.detail === 'string') return [data.detail]
   return Object.entries(data).flatMap(([field, msgs]) =>
-    (Array.isArray(msgs) ? msgs : [msgs]).map((m) => (field === 'non_field_errors' ? String(m) : `${field}: ${m}`))
+    (Array.isArray(msgs) ? msgs : [msgs]).map((m) => (field === 'non_field_errors' ? String(m) : `${FIELD_LABELS[field] ?? field}: ${m}`))
   )
 }
 

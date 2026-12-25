@@ -79,9 +79,10 @@ def _resolve(request):
                 raise ValidationError({'company': 'Invalid company_id for superuser masquerade.'})
             return Membership(user=user, company=company, role=OWNER)
 
-    profile = getattr(user, 'company_employeeprofile', None)
+    profile = CompanyEmployeeProfile.objects.select_related('company', 'location').filter(user=user).first()
     if not profile:
         return None
+    profile.user = user
     return Membership(user=user, company=profile.company, role=profile.role, profile=profile)
 
 

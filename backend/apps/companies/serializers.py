@@ -140,14 +140,14 @@ class EmployeeInviteSerializer(serializers.Serializer):
 
     def validate_email(self, value):
         if User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError('An account with this e-mail already exists.')
+            raise serializers.ValidationError('Zu dieser E-Mail gibt es schon ein Konto.')
         return value
 
     def validate_username(self, value):
         if '@' in value:
             raise serializers.ValidationError('Der Benutzername darf kein @ enthalten.')
         if value and User.objects.filter(username__iexact=value).exists():
-            raise serializers.ValidationError('This username is taken.')
+            raise serializers.ValidationError('Dieser Benutzername ist vergeben.')
         return value
 
 

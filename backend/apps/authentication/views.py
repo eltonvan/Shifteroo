@@ -203,7 +203,7 @@ def force_change_password(request):
     # No old password is asked for, so only allow it while a change is pending.
     profile = getattr(request.user, 'company_employeeprofile', None)
     if not profile or not profile.must_change_password:
-        return Response({'detail': 'No password change pending.'}, status=status.HTTP_403_FORBIDDEN)
+        return Response({'detail': 'Es steht keine Passwortänderung aus.'}, status=status.HTTP_403_FORBIDDEN)
     serializer = ForcePasswordResetSerializer(data=request.data, context={'request': request})
     if serializer.is_valid():
         serializer.save()

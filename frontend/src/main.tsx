@@ -10,6 +10,9 @@ import { AuthProvider } from './contexts/AuthContext'
 import { queryClient } from './services/queryClient'
 import App from './App'
 import './index.css'
+import { reloadOnMissingFiles } from './services/updates'
+
+reloadOnMissingFiles()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -7,20 +7,18 @@ const EMPLOYEE_PATHS = [
   '/my-week',
   '/schedules',
   '/timesheets',
-  '/time-off',
-  '/my-availability',
   '/task-manager',
 ]
 
 // Paths a SUPERVISOR may not open. Everything else is allowed.
-const SUPERVISOR_DENIED_PATHS = ['/wages', '/billing', '/settings', '/documents', '/onboarding', '/retirement', '/health-insurance']
+const SUPERVISOR_DENIED_PATHS = ['/billing', '/locations']
 
 function isUnder(path: string, prefix: string) {
   return path === prefix || path.startsWith(`${prefix}/`)
 }
 
 // Entries shown in the employee sidebar. Narrower than the routes employees may open.
-const EMPLOYEE_MENU_PATHS = ['/my-week', '/schedules', '/timesheets', '/time-off', '/my-availability', '/task-manager']
+const EMPLOYEE_MENU_PATHS = ['/my-week', '/schedules', '/timesheets', '/task-manager']
 
 // Unknown or missing role (membership not loaded, or null) is treated as EMPLOYEE.
 export function canAccessPath(role: Role | undefined, path: string): boolean {

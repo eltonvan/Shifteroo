@@ -151,12 +151,12 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
         membership, target, data = self.membership, serializer.instance, serializer.validated_data
         if membership.is_supervisor:
             if set(data) - {'pin'} or target.role != EMPLOYEE:
-                raise PermissionDenied('Supervisors may only set PINs of employees.')
+                raise PermissionDenied('Schichtleitungen dürfen nur die PIN von Mitarbeitern ändern.')
         own = membership.profile and target.pk == membership.profile.pk
         if own and data.get('role', target.role) != target.role:
-            raise PermissionDenied('You cannot change your own role.')
+            raise PermissionDenied('Die eigene Rolle können Sie nicht ändern.')
         if target.role == OWNER and data.get('role', OWNER) != OWNER and self._is_last_owner(target):
-            raise PermissionDenied('A company needs at least one owner.')
+            raise PermissionDenied('Ein Betrieb braucht mindestens einen Inhaber.')
         serializer.save()
 
     @staticmethod
@@ -170,7 +170,7 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
     def invite(self, request):
         membership = self.membership
         if not membership.is_owner and {'role', 'hourly_wage', 'max_hours_per_week'} & set(request.data):
-            raise PermissionDenied('Only owners may set role, wage or hours.')
+            raise PermissionDenied('Rolle, Lohn und Stunden darf nur der Inhaber festlegen.')
 
         serializer = EmployeeInviteSerializer(data=request.data, context=self.get_serializer_context())
         serializer.is_valid(raise_exception=True)
@@ -178,7 +178,7 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
 
         location = data.get('location') or membership.location
         if not location:
-            return Response({'location': ['This field is required.']}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'location': ['Bitte einen Standort wählen.']}, status=status.HTTP_400_BAD_REQUEST)
         pin = data.get('pin')
         if pin:
             validate_pin_free(membership.company, pin, membership=membership)
@@ -213,9 +213,9 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
     def deactivate(self, request, pk=None):
         profile = self.get_object()
         if self.membership.profile and profile.pk == self.membership.profile.pk:
-            raise PermissionDenied('You cannot deactivate yourself.')
+            raise PermissionDenied('Sich selbst können Sie nicht deaktivieren.')
         if profile.role == OWNER and self._is_last_owner(profile):
-            raise PermissionDenied('A company needs at least one owner.')
+            raise PermissionDenied('Ein Betrieb braucht mindestens einen Inhaber.')
         with transaction.atomic():
             profile.user.is_active = False
             profile.user.save(update_fields=['is_active'])
@@ -237,7 +237,7 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
         if membership.profile and profile.pk == membership.profile.pk:
             raise PermissionDenied('Ihr eigenes Passwort ändern Sie unter Profil.')
         if membership.is_supervisor and profile.role != EMPLOYEE:
-            raise PermissionDenied('Supervisors may only reset the password of employees.')
+            raise PermissionDenied('Schichtleitungen dürfen nur Passwörter von Mitarbeitern zurücksetzen.')
         if not profile.user.is_active:
             raise ValidationError({'detail': 'Dieses Konto ist deaktiviert.'})
         password = secrets.token_urlsafe(9)
@@ -370,7 +370,7 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
 
     def _check_may_manage(self, employee):
         if self.membership.is_supervisor and employee.role != EMPLOYEE:
-            raise PermissionDenied('Supervisors may only edit or approve the hours of employees.')
+            raise PermissionDenied('Schichtleitungen dürfen nur Zeiten von Mitarbeitern ändern oder freigeben.')
 
     def _record_correction(self, entry, reason, changes):
         TimeEntryCorrection.objects.create(
@@ -450,7 +450,7 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
             qs = qs.filter(clock_in__date__lte=parse_date_param(date_to, 'date_to'))
         if employee_id:
             if not employee_id.isdigit():
-                raise ValidationError({'employee_id': 'Must be a number.'})
+                raise ValidationError({'employee_id': 'Muss eine Zahl sein.'})
             qs = qs.filter(employee_id=employee_id)
 
         entries = qs.select_related('employee__user').order_by('employee', 'clock_in')
@@ -576,7 +576,7 @@ class KioskDeviceViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retri
     def perform_update(self, serializer):
         reactivates = serializer.validated_data.get('is_active') and not serializer.instance.is_active
         if reactivates and not self.membership.is_owner:
-            raise PermissionDenied('Only owners may restore a revoked device.')
+            raise PermissionDenied('Ein gesperrtes Gerät darf nur der Inhaber wieder freigeben.')
         serializer.save()
 
 
@@ -585,7 +585,7 @@ class KioskDeviceViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retri
 @permission_classes([IsAuthenticated])
 def onboard_company(request):
     """A new account creates its company and first location, and becomes owner."""
-    already = Response({'detail': 'Account already belongs to a company.'}, status=status.HTTP_409_CONFLICT)
+    already = Response({'detail': 'Dieses Konto gehört schon zu einem Betrieb.'}, status=status.HTTP_409_CONFLICT)
     if request.user.is_superuser or CompanyEmployeeProfile.objects.filter(user=request.user).exists():
         return already
 

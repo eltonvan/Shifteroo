@@ -76,7 +76,7 @@ class RegisterSerializer(serializers.ModelSerializer):
     def validate_email(self, value):
         # Logging in by email only works while an address belongs to exactly one account.
         if User.objects.filter(email__iexact=value.strip()).exists():
-            raise serializers.ValidationError('An account with this e-mail already exists.')
+            raise serializers.ValidationError('Zu dieser E-Mail gibt es schon ein Konto.')
         return value.strip()
 
     def validate_username(self, value):
@@ -84,12 +84,12 @@ class RegisterSerializer(serializers.ModelSerializer):
         if '@' in value:
             raise serializers.ValidationError('Der Benutzername darf kein @ enthalten.')
         if User.objects.filter(username__iexact=value).exists():
-            raise serializers.ValidationError('This username is taken.')
+            raise serializers.ValidationError('Dieser Benutzername ist vergeben.')
         return value
 
     def validate(self, attrs):
         if attrs['password'] != attrs['password_confirm']:
-            raise serializers.ValidationError("Passwords don't match")
+            raise serializers.ValidationError('Die Passwörter stimmen nicht überein')
         return attrs
 
     def create(self, validated_data):
@@ -139,7 +139,7 @@ class LoginSerializer(serializers.Serializer):
         if not user:
             for counter in (key, account_key):
                 counters.set(counter, counters.get(counter, 0) + 1, LOGIN_LOCK_SECONDS)
-            raise serializers.ValidationError("Invalid credentials")
+            raise serializers.ValidationError('Benutzername oder Passwort ist falsch')
         counters.delete(key)
         attrs['user'] = user
         return attrs
@@ -152,7 +152,7 @@ class ChangePasswordSerializer(serializers.Serializer):
     def validate_old_password(self, value):
         user = self.context['request'].user
         if not user.check_password(value):
-            raise serializers.ValidationError("Current password is incorrect")
+            raise serializers.ValidationError('Das aktuelle Passwort ist falsch')
         return value
 
     def validate_new_password(self, value):
@@ -222,7 +222,7 @@ class ForcePasswordResetSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         if attrs['new_password'] != attrs['new_password_confirm']:
-            raise serializers.ValidationError("Passwords don't match")
+            raise serializers.ValidationError('Die Passwörter stimmen nicht überein')
         return attrs
 
     def save(self, **kwargs):
@@ -250,7 +250,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
         if user is None:
             raise serializers.ValidationError({'token': INVALID_LINK})
         if attrs['new_password'] != attrs['new_password_confirm']:
-            raise serializers.ValidationError({'new_password_confirm': "Passwords don't match"})
+            raise serializers.ValidationError({'new_password_confirm': 'Die Passwörter stimmen nicht überein'})
         validate_password(attrs['new_password'], user)
         attrs['user'] = user
         return attrs

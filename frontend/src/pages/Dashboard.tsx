@@ -36,6 +36,10 @@ const fetchAuditLogs = async (): Promise<AuditLog[]> => {
   return unwrapResults<AuditLog>(res.data)
 }
 
+const SHIFT_STATUS: Record<string, string> = { DRAFT: 'Entwurf', PUBLISHED: 'Veröffentlicht' }
+const ENTRY_STATUS: Record<string, string> = { PENDING: 'Offen', APPROVED: 'Freigegeben', FLAGGED: 'Auffällig' }
+const LOG_ACTION: Record<string, string> = { CREATE: 'Angelegt', UPDATE: 'Geändert', DELETE: 'Gelöscht' }
+
 /** Midnight to midnight of the current day, read when asked: a page left open overnight stays right. */
 function dayBounds() {
   const now = new Date()
@@ -95,7 +99,7 @@ export default function Dashboard() {
   const pendingCount = pendingList?.count ?? 0
 
   const totalHours = todayEntries.reduce((s, e) => s + hoursDiff(e.clock_in, e.clock_out, e.break_minutes), 0)
-  const totalPaidMinutes = todayEntries.reduce((s, e) => s + e.break_minutes, 0)
+  const totalBreakMinutes = todayEntries.reduce((s, e) => s + e.break_minutes, 0)
 
   const nameStr = (e: TimeEntry | Shift) => e.employee_name?.trim() || '—'
 
@@ -106,24 +110,24 @@ export default function Dashboard() {
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-stone-800">Dashboard</h1>
+            <h1 className="text-2xl font-bold text-stone-800">Übersicht</h1>
             <p className="text-stone-500">{dateStr}</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <div className="text-center p-3 bg-paper rounded-lg min-w-[100px]">
-              <p className="text-xs text-stone-500">Paid Hours</p>
-              <p className="text-xl font-bold text-stone-800">{totalHours.toFixed(1)}</p>
+              <p className="text-xs text-stone-500">Stunden heute</p>
+              <p className="text-xl font-bold text-stone-800">{totalHours.toLocaleString('de-DE', { maximumFractionDigits: 1 })}</p>
             </div>
             <div className="text-center p-3 bg-paper rounded-lg min-w-[100px]">
-              <p className="text-xs text-stone-500">Break Min</p>
-              <p className="text-xl font-bold text-stone-800">{totalPaidMinutes}</p>
+              <p className="text-xs text-stone-500">Pausen (Min.)</p>
+              <p className="text-xl font-bold text-stone-800">{totalBreakMinutes}</p>
             </div>
             <div className="text-center p-3 bg-purple-50 rounded-lg min-w-[100px]">
-              <p className="text-xs text-stone-500">Entries</p>
+              <p className="text-xs text-stone-500">Buchungen</p>
               <p className="text-xl font-bold text-stone-800">{todayEntries.length}</p>
             </div>
             <div className="text-center p-3 bg-orange-50 rounded-lg min-w-[100px]">
-              <p className="text-xs text-stone-500">Flagged</p>
+              <p className="text-xs text-stone-500">Auffällig</p>
               <p className="text-xl font-bold text-red-600">{flaggedCount}</p>
             </div>
           </div>
@@ -134,20 +138,20 @@ export default function Dashboard() {
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div className="flex gap-2">
             <span className="px-4 py-2 bg-wash text-accent rounded-lg text-sm font-medium">
-              Now & Upcoming ({upcomingShifts.length})
+              Jetzt & später ({upcomingShifts.length})
             </span>
             <span className="px-4 py-2 text-stone-500 rounded-lg text-sm">
-              Completed ({completedShifts.length})
+              Beendet ({completedShifts.length})
             </span>
           </div>
         </div>
 
         <div className="flex gap-3 mt-4">
           <Link to="/schedules" className="px-5 py-2.5 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink transition-colors">
-            {canManage ? 'Build a Schedule' : 'My Schedule'}
+            {canManage ? 'Dienstplan bearbeiten' : 'Mein Dienstplan'}
           </Link>
           <Link to={canManage ? '/kiosk/pairing' : '/app'} className="px-5 py-2.5 border border-stone-300 text-stone-700 rounded-lg text-sm font-medium hover:bg-stone-50 transition-colors">
-            Start Tracking Time
+            {canManage ? 'Stempeluhr einrichten' : 'Zur Stempeluhr'}
           </Link>
         </div>
       </div>
@@ -155,9 +159,9 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-lg font-bold mb-4">Today's Shifts</h2>
+            <h2 className="text-lg font-bold mb-4">Schichten heute</h2>
             {shifts.length === 0 ? (
-              <p className="text-stone-400 text-sm">No shifts scheduled for today.</p>
+              <p className="text-stone-400 text-sm">Heute sind keine Schichten geplant.</p>
             ) : (
               <div className="space-y-1">
                 {shifts.map((shift) => (
@@ -174,7 +178,7 @@ export default function Dashboard() {
                     <span className={`text-xs px-2 py-1 rounded-full ${
                       shift.status === 'DRAFT' ? 'bg-stone-100 text-stone-600' : 'bg-wash text-accent'
                     }`}>
-                      {shift.status}
+                      {SHIFT_STATUS[shift.status] ?? shift.status}
                     </span>
                   </div>
                 ))}
@@ -183,9 +187,9 @@ export default function Dashboard() {
           </div>
 
           <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-lg font-bold mb-4">Today's Time Entries</h2>
+            <h2 className="text-lg font-bold mb-4">Zeiten heute</h2>
             {todayEntries.length === 0 ? (
-              <p className="text-stone-400 text-sm">No time entries yet today.</p>
+              <p className="text-stone-400 text-sm">Heute hat noch niemand gestempelt.</p>
             ) : (
               <div className="space-y-1">
                 {todayEntries.slice(0, 10).map((entry) => (
@@ -193,8 +197,8 @@ export default function Dashboard() {
                     <div>
                       <p className="font-medium text-sm text-stone-800">{nameStr(entry)}</p>
                       <p className="text-xs text-stone-400">
-                        {formatTime(entry.clock_in)} – {entry.clock_out ? formatTime(entry.clock_out) : 'active'}
-                        {entry.break_minutes > 0 && ` • ${entry.break_minutes}m break`}
+                        {formatTime(entry.clock_in)} – {entry.clock_out ? formatTime(entry.clock_out) : 'läuft'}
+                        {entry.break_minutes > 0 && ` • ${entry.break_minutes} Min. Pause`}
                       </p>
                     </div>
                     <span className={`text-xs px-2 py-1 rounded-full ${
@@ -202,7 +206,7 @@ export default function Dashboard() {
                       entry.status === 'FLAGGED' ? 'bg-red-100 text-red-700' :
                       'bg-yellow-100 text-yellow-700'
                     }`}>
-                      {entry.status}
+                      {ENTRY_STATUS[entry.status] ?? entry.status}
                     </span>
                   </div>
                 ))}
@@ -213,9 +217,9 @@ export default function Dashboard() {
 
         <div className="space-y-6">
           <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-lg font-bold mb-4">Needs Review</h2>
+            <h2 className="text-lg font-bold mb-4">Zu prüfen</h2>
             {flaggedCount === 0 && pendingCount === 0 ? (
-              <p className="text-stone-400 text-sm">All caught up!</p>
+              <p className="text-stone-400 text-sm">Alles geprüft.</p>
             ) : (
               <div className="space-y-2">
                 {flagged.slice(0, 5).map((entry) => (
@@ -223,7 +227,7 @@ export default function Dashboard() {
                     <div className="bg-red-100 text-red-700 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 shrink-0">!</div>
                     <div>
                       <p className="font-medium text-sm text-stone-800">{nameStr(entry)}</p>
-                      <p className="text-xs text-stone-400">Flagged entry</p>
+                      <p className="text-xs text-stone-400">Auffällige Buchung</p>
                     </div>
                   </Link>
                 ))}
@@ -232,21 +236,21 @@ export default function Dashboard() {
                     <div className="bg-yellow-100 text-yellow-700 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mt-0.5 shrink-0">?</div>
                     <div>
                       <p className="font-medium text-sm text-stone-800">{nameStr(entry)}</p>
-                      <p className="text-xs text-stone-400">Pending approval</p>
+                      <p className="text-xs text-stone-400">Wartet auf Freigabe</p>
                     </div>
                   </Link>
                 ))}
               </div>
             )}
             <Link to="/timesheets?open=1" className="mt-3 inline-block text-accent text-sm font-medium hover:underline">
-              View All ({flaggedCount + pendingCount})
+              Alle ansehen ({flaggedCount + pendingCount})
             </Link>
           </div>
 
           <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-lg font-bold mb-4">Recent Activity</h2>
+            <h2 className="text-lg font-bold mb-4">Letzte Änderungen</h2>
             {logs.length === 0 ? (
-              <p className="text-stone-400 text-sm">No recent activity.</p>
+              <p className="text-stone-400 text-sm">Noch keine Änderungen.</p>
             ) : (
               <div className="space-y-2">
                 {logs.slice(0, 5).map((log) => (
@@ -259,8 +263,8 @@ export default function Dashboard() {
                       {log.action === 'CREATE' ? '+' : log.action === 'UPDATE' ? '~' : '✕'}
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-stone-800">{log.changed_by_name || 'System'}</p>
-                      <p className="text-xs text-stone-400">{log.action} • {new Date(log.timestamp).toLocaleString('de-DE')}</p>
+                      <p className="text-sm font-medium text-stone-800">{log.changed_by_name || 'Stempeluhr'}</p>
+                      <p className="text-xs text-stone-400">{LOG_ACTION[log.action] ?? log.action} • {new Date(log.timestamp).toLocaleString('de-DE')}</p>
                     </div>
                   </div>
                 ))}

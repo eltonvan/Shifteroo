@@ -77,7 +77,7 @@ export default function TodoAssignments() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-stone-800 mb-6">Aufgaben zuweisen</h1>
+      <h1 className="text-2xl font-bold text-stone-800 mb-6">Checklisten zuweisen</h1>
 
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <h2 className="text-lg font-bold mb-4">Neue Zuweisung</h2>

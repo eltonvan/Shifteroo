@@ -3,15 +3,12 @@ import { canAccessPath, canSeeInMenu } from '../services/access'
 
 describe('canAccessPath', () => {
   it('owners may open everything', () => {
-    expect(canAccessPath('OWNER', '/wages')).toBe(true)
-    expect(canAccessPath('OWNER', '/settings/location/basic-info')).toBe(true)
-    expect(canAccessPath('OWNER', '/documents')).toBe(true)
+    expect(canAccessPath('OWNER', '/billing')).toBe(true)
+    expect(canAccessPath('OWNER', '/locations')).toBe(true)
   })
 
-  it('supervisors may not open wages, settings or HR', () => {
-    expect(canAccessPath('SUPERVISOR', '/wages')).toBe(false)
-    expect(canAccessPath('SUPERVISOR', '/settings/payroll/settings')).toBe(false)
-    expect(canAccessPath('SUPERVISOR', '/health-insurance')).toBe(false)
+  it('supervisors may not open billing or change locations', () => {
+    expect(canAccessPath('SUPERVISOR', '/locations')).toBe(false)
     expect(canAccessPath('SUPERVISOR', '/billing')).toBe(false)
     expect(canAccessPath('SUPERVISOR', '/employees')).toBe(true)
     expect(canAccessPath('SUPERVISOR', '/reports')).toBe(true)

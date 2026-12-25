@@ -45,7 +45,7 @@ class _Base(TenantViewSetMixin, viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         if self.membership.is_employee and set(serializer.validated_data) - self.employee_writable:
-            raise PermissionDenied(f'You may only change: {", ".join(sorted(self.employee_writable))}')
+            raise PermissionDenied('Sie können Aufgaben nur als erledigt markieren.')
         self.save_update(serializer)
 
     def save_update(self, serializer):
@@ -118,5 +118,5 @@ class TaskAssignmentItemViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixin
 
     def perform_update(self, serializer):
         if self.membership.is_employee and set(serializer.validated_data) - {'is_completed'}:
-            raise PermissionDenied('You may only change: is_completed')
+            raise PermissionDenied('Sie können Aufgaben nur als erledigt markieren.')
         _save_completion(serializer)

@@ -32,11 +32,11 @@ class TenantModelSerializer(serializers.ModelSerializer):
         membership = self.membership
         restricted = sorted(set(self.owner_only_fields) & set(data))
         if restricted and not (membership and membership.is_owner):
-            raise PermissionDenied(f'Only owners may set: {", ".join(restricted)}')
+            raise PermissionDenied(f'Das darf nur der Inhaber ändern: {", ".join(restricted)}')
         if self.instance is not None:
             locked = sorted(n for n in self.write_once_fields if n in data and self._changes(n, data[n]))
             if locked:
-                raise serializers.ValidationError({name: 'Cannot be changed.' for name in locked})
+                raise serializers.ValidationError({name: 'Kann nicht geändert werden.' for name in locked})
         return super().to_internal_value(data)
 
     def _changes(self, name, value):

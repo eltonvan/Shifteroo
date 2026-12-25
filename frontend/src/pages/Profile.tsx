@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useAuth } from '../contexts/AuthContext'
-import api from '../services/api'
+import api, { formatApiErrors } from '../services/api'
 
 export default function Profile() {
   const { user, logout } = useAuth()
@@ -27,8 +27,8 @@ export default function Profile() {
       await changeMut.mutateAsync({ old_password: passForm.old_password, new_password: passForm.new_password })
       setMsg('Passwort erfolgreich geändert')
       setPassForm({ old_password: '', new_password: '', new_confirm: '' })
-    } catch (e: any) {
-      setErr(e?.response?.data?.old_password?.[0] || e?.response?.data?.detail || 'Fehler')
+    } catch (e) {
+      setErr(formatApiErrors(e, 'Passwort konnte nicht geändert werden').join(' · '))
     } finally {
       setSaving(false)
     }

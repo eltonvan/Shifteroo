@@ -1,36 +1,49 @@
-# TimeClock Compliance System
+# Shifteroo
 
-This project implements a timeclock system with compliance checking capabilities.
+Zeiterfassung und Dienstplan für kleine Schichtbetriebe: Web-App, Stempeluhr auf einem Tablet (auch offline, PIN oder NFC) und Android-App.
 
-## Features:
-- Core time tracking functionality (clock in/out, shift management)
-- Employee and company management
-- Audit logging
-- Compliance validation for time entries and shifts
-- RESTful API endpoints
+Time clock and shift planning for small shift businesses in Germany: web app, shared tablet time clock (works offline) and Android app.
 
-## Project Structure:
+## Stack
+
+| Part | Technology |
+|---|---|
+| `backend/` | Python 3.12, Django 6.1, Django REST Framework, PostgreSQL 17 (SQLite when `POSTGRES_DB` is unset) |
+| `frontend/` | React 18, TypeScript, Vite, Tailwind; Android app with Capacitor |
+| Deployment | One Docker image (`Dockerfile`) that serves API and web app, `docker-compose.yml` with PostgreSQL |
+
+## Development
+
+```sh
+# Backend on http://localhost:8000
+cd backend
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python manage.py migrate && .venv/bin/python manage.py createcachetable
+.venv/bin/python manage.py runserver
+
+# Frontend on http://localhost:5173
+cd frontend
+npm ci
+npm run dev
 ```
-timeclock-app/
-├── backend/          # Django backend API
-│   ├── apps/         # Individual Django apps
-│   │   ├── companies/
-│   │   ├── tasks/
-│   │   └── compliance/
-│   ├── manage.py
-│   ├── requirements.txt
-│   └── ...
-└── frontend/         # React frontend application
-    ├── src/
-    ├── public/
-    └── package.json
+
+`manage.py seed_demo_data` fills a development database with example companies.
+
+## Tests
+
+```sh
+cd backend && .venv/bin/python manage.py test
+cd frontend && npx tsc --noEmit && npx vitest run && npx vite build
 ```
 
-## Backend Requirements:
-- Python 3.6+
-- Django 6.0+
-- Django REST Framework 3.17+
+GitHub runs the same checks, with PostgreSQL, for every push (`.github/workflows/tests.yml`).
 
-## Frontend Requirements:
-- Node.js 14+
-- React 18+
+After changing the API: `manage.py spectacular --file schema.yml`.
+
+## Production
+
+Copy `.env.production.example` to `.env.production` and fill it in. Migrations run when the container starts.
+
+- `GET /api/health/` answers 200 while app and database work. Point an uptime monitor at it.
+- `scripts/backup_postgres.sh` makes a checked nightly database backup; it can report to a monitor (`BACKUP_PING_URL`).
+- `manage.py billing_daily` must run once a day when billing is in use.

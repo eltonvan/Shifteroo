@@ -8,5 +8,5 @@ def get_current_company(request, required=False):
     if membership:
         return membership.company
     if required:
-        raise PermissionDenied('No company associated with this account.')
+        raise PermissionDenied('Dieses Konto gehört zu keinem Betrieb.')
     return None

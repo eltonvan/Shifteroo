@@ -29,7 +29,12 @@ const KioskPairing = lazy(() => import('./pages/KioskPairing'))
 const TodoTemplates = lazy(() => import('./pages/TodoTemplates'))
 const TodoAssignments = lazy(() => import('./pages/TodoAssignments'))
 const Billing = lazy(() => import('./pages/Billing'))
-const ComingSoon = lazy(() => import('./pages/ComingSoon'))
+
+// Pages without the sidebar.
+const PUBLIC_PATHS = new Set([
+  '/', '/login', '/register', '/forgot-password', '/reset-password', '/kiosk', '/app', '/tap',
+  '/impressum', '/datenschutz', '/agb', '/av-vertrag', '/anbieterwechsel', '/leistungen',
+])
 
 function PageFallback() {
   return <p className="text-stone-500">Laden...</p>
@@ -37,7 +42,7 @@ function PageFallback() {
 
 function App() {
   const location = useLocation()
-  const isPublic = location.pathname === '/' || location.pathname === '/login' || location.pathname === '/register' || location.pathname === '/forgot-password' || location.pathname === '/reset-password' || ['/kiosk', '/app', '/tap', '/impressum', '/datenschutz', '/agb', '/av-vertrag', '/anbieterwechsel', '/leistungen'].includes(location.pathname)
+  const isPublic = PUBLIC_PATHS.has(location.pathname)
 
   const routes = (
     <Suspense fallback={<PageFallback />}>
@@ -66,25 +71,12 @@ function App() {
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/timesheets" element={<ProtectedRoute><Timesheets /></ProtectedRoute>} />
         <Route path="/my-week" element={<Navigate to="/app" replace />} />
-        <Route path="/roster" element={<ProtectedRoute><ComingSoon title="Roster List" description="Mitarbeiterliste in Vorbereitung." /></ProtectedRoute>} />
-        <Route path="/wages" element={<ProtectedRoute><ComingSoon title="Wages" description="Lohn- und Gehaltsübersicht in Vorbereitung." /></ProtectedRoute>} />
-        <Route path="/contracts" element={<ProtectedRoute><ComingSoon title="Contract Types" description="Vertragstypen in Vorbereitung." /></ProtectedRoute>} />
-        <Route path="/time-off" element={<ProtectedRoute><ComingSoon title="Time Off" description="Urlaubsanträge in Vorbereitung." /></ProtectedRoute>} />
-        <Route path="/my-availability" element={<ProtectedRoute><ComingSoon title="My Availability" description="Bevorzugte Arbeitszeiten in Vorbereitung." /></ProtectedRoute>} />
-        <Route path="/team-availability" element={<ProtectedRoute><ComingSoon title="Team Availability" description="Team-Verfügbarkeit in Vorbereitung." /></ProtectedRoute>} />
-        <Route path="/hire" element={<ProtectedRoute><ComingSoon title="Hire" description="Stellenausschreibungen in Vorbereitung." /></ProtectedRoute>} />
-        <Route path="/documents" element={<ProtectedRoute><ComingSoon title="Documents" description="Dokumente in Vorbereitung." /></ProtectedRoute>} />
-        <Route path="/onboarding" element={<ProtectedRoute><ComingSoon title="New Hire Onboarding" description="Onboarding in Vorbereitung." /></ProtectedRoute>} />
-        <Route path="/retirement" element={<ProtectedRoute><ComingSoon title="Retirement" description="Altersvorsorge in Vorbereitung." /></ProtectedRoute>} />
-        <Route path="/health-insurance" element={<ProtectedRoute><ComingSoon title="Health Insurance" description="Krankenversicherung in Vorbereitung." /></ProtectedRoute>} />
         <Route path="/task-manager" element={<ProtectedRoute><TaskManager /></ProtectedRoute>} />
-        <Route path="/manager-log" element={<ProtectedRoute><ComingSoon title="Manager Log" description="Manager-Notizen in Vorbereitung." /></ProtectedRoute>} />
         <Route path="/kiosk/devices" element={<ProtectedRoute><KioskDevices /></ProtectedRoute>} />
         <Route path="/kiosk/pairing" element={<ProtectedRoute><KioskPairing /></ProtectedRoute>} />
         <Route path="/todo-templates" element={<ProtectedRoute><TodoTemplates /></ProtectedRoute>} />
         <Route path="/todo-assignments" element={<ProtectedRoute><TodoAssignments /></ProtectedRoute>} />
         <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
-        <Route path="/settings/*" element={<ProtectedRoute><ComingSoon title="Settings" description="Einstellungen in Vorbereitung. Standort und Mitarbeiter verwalten Sie unter Locations und Employees." /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
@@ -95,9 +87,10 @@ function App() {
   }
 
   return (
-    <div className="flex min-h-screen bg-paper">
+    <div className="min-h-screen bg-paper">
       <Sidebar />
-      <main className="ml-64 flex-1 p-8"><ReadOnlyNotice />{routes}</main>
+      {/* min-w-0 and overflow: a wide table scrolls inside the page instead of stretching it. */}
+      <main className="md:ml-64 min-w-0 p-4 md:p-8"><ReadOnlyNotice />{routes}</main>
       <CookieNotice />
     </div>
   )

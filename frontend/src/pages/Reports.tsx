@@ -141,10 +141,10 @@ export default function Reports() {
         </p>
       )}
 
-      <div className="flex gap-1 mb-6 border-b">
+      <div className="flex gap-1 mb-6 border-b overflow-x-auto">
         {tabs.map((t) => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === t ? 'border-accent text-accent' : 'border-transparent text-stone-500 hover:text-stone-700'}`}>
+            className={`whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === t ? 'border-accent text-accent' : 'border-transparent text-stone-500 hover:text-stone-700'}`}>
             {t === 'compliance' ? 'Arbeitszeitgesetz' : t === 'minijob' ? 'Minijob-Radar' : 'Lohnbuchhaltung & Export'}
           </button>
         ))}
@@ -165,7 +165,7 @@ export default function Reports() {
               {compliance.violations.length === 0 ? (
                 <div className="bg-white rounded-xl border p-8 text-center text-stone-400">Keine ArbZG-Verstöße im gewählten Zeitraum.</div>
               ) : (
-                <div className="bg-white rounded-xl border overflow-hidden">
+                <div className="bg-white rounded-xl border overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="bg-stone-50 text-left text-stone-500">
@@ -264,7 +264,7 @@ export default function Reports() {
                   <Link to={`/timesheets?open=1&from=${exportData.period.from}`} className="font-semibold underline">Jetzt prüfen</Link>
                 </p>
               )}
-              <div className="bg-white rounded-xl border overflow-hidden">
+              <div className="bg-white rounded-xl border overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-stone-50 text-left text-stone-500">

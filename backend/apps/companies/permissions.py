@@ -6,14 +6,14 @@ from .access import get_membership
 
 
 class IsTenantMember(permissions.BasePermission):
-    message = 'No company associated with this account.'
+    message = 'Dieses Konto gehört zu keinem Betrieb.'
 
     def has_permission(self, request, view):
         membership = get_membership(request)
         if membership is None:
             return False
         if membership.must_change_password:
-            self.message = 'Password change required.'
+            self.message = 'Bitte zuerst das Passwort ändern.'
             return False
         return True
 

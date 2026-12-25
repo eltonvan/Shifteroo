@@ -2,10 +2,12 @@
 services:
   app:
     container_name: shifteroo-app
-    networks: [default, n8n_default]
+    networks:
+      default: {}
+      edge_shifteroo: { gw_priority: -1 }     # shared only with the tunnel
   db:
     container_name: shifteroo-db   # the backup script and cron address it by name
 
 networks:
-  n8n_default:
+  edge_shifteroo:
     external: true
