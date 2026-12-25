@@ -31,6 +31,12 @@ paths:
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
         schema:
           type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
+        schema:
+          type: integer
       - name: search
         required: false
         in: query
@@ -409,6 +415,12 @@ paths:
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
         schema:
           type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
+        schema:
+          type: integer
       - name: search
         required: false
         in: query
@@ -569,6 +581,12 @@ paths:
         required: false
         in: query
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
         schema:
           type: integer
       - name: search
@@ -821,6 +839,12 @@ paths:
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
         schema:
           type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
+        schema:
+          type: integer
       - name: search
         required: false
         in: query
@@ -943,6 +967,12 @@ paths:
         required: false
         in: query
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
         schema:
           type: integer
       - in: query
@@ -1151,6 +1181,12 @@ paths:
         required: false
         in: query
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
         schema:
           type: integer
       - name: search
@@ -1418,6 +1454,12 @@ paths:
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
         schema:
           type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
+        schema:
+          type: integer
       - name: search
         required: false
         in: query
@@ -1646,6 +1688,12 @@ paths:
         required: false
         in: query
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
         schema:
           type: integer
       - name: search
@@ -1934,6 +1982,12 @@ paths:
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
         schema:
           type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
+        schema:
+          type: integer
       - name: search
         required: false
         in: query
@@ -2085,6 +2139,12 @@ paths:
         required: false
         in: query
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
         schema:
           type: integer
       - name: search
@@ -2292,6 +2352,12 @@ paths:
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
         schema:
           type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
+        schema:
+          type: integer
       - name: search
         required: false
         in: query
@@ -2495,6 +2561,12 @@ paths:
         required: false
         in: query
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
         schema:
           type: integer
       - name: search
@@ -2718,6 +2790,12 @@ paths:
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
         schema:
           type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
+        schema:
+          type: integer
       - name: search
         required: false
         in: query
@@ -2930,6 +3008,12 @@ paths:
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
         schema:
           type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
+        schema:
+          type: integer
       - name: search
         required: false
         in: query
@@ -3047,6 +3131,12 @@ paths:
         required: false
         in: query
         description: Eine Seitenzahl in der paginierten Ergebnismenge.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Anzahl der pro Seite zurückzugebenden Ergebnisse.
         schema:
           type: integer
       - name: search
@@ -3832,9 +3922,6 @@ components:
         name:
           type: string
           maxLength: 255
-        token_hint:
-          type: string
-          readOnly: true
         is_active:
           type: boolean
         paired_at:
@@ -3853,7 +3940,6 @@ components:
       - location
       - location_name
       - paired_at
-      - token_hint
     KioskDeviceRequest:
       type: object
       properties:
@@ -4588,10 +4674,6 @@ components:
           maxLength: 500
         is_completed:
           type: boolean
-        completed_at:
-          type: string
-          format: date-time
-          nullable: true
     PatchedTaskAssignmentRequest:
       type: object
       properties:
@@ -4606,10 +4688,6 @@ components:
           nullable: true
         is_completed:
           type: boolean
-        completed_at:
-          type: string
-          format: date-time
-          nullable: true
     PatchedTaskRequest:
       type: object
       properties:
@@ -4964,6 +5042,7 @@ components:
         completed_at:
           type: string
           format: date-time
+          readOnly: true
           nullable: true
         items:
           type: array
@@ -4973,6 +5052,7 @@ components:
       required:
       - assigned_at
       - assigned_by
+      - completed_at
       - employee
       - id
       - items
@@ -4994,9 +5074,11 @@ components:
         completed_at:
           type: string
           format: date-time
+          readOnly: true
           nullable: true
       required:
       - assignment
+      - completed_at
       - description
       - id
     TaskAssignmentItemRequest:
@@ -5008,10 +5090,6 @@ components:
           maxLength: 500
         is_completed:
           type: boolean
-        completed_at:
-          type: string
-          format: date-time
-          nullable: true
       required:
       - description
     TaskAssignmentRequest:
@@ -5028,10 +5106,6 @@ components:
           nullable: true
         is_completed:
           type: boolean
-        completed_at:
-          type: string
-          format: date-time
-          nullable: true
       required:
       - employee_id
     TaskRequest:

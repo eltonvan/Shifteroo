@@ -194,6 +194,9 @@ class ShiftSerializer(TenantModelSerializer):
         end_time = self.merged(data, 'end_time')
         break_minutes = self.merged(data, 'break_minutes') or 0
 
+        if start_time > timezone.now() and not self.merged(data, 'employee').user.is_active:
+            raise serializers.ValidationError('Diese Person ist deaktiviert und kann nicht eingeplant werden')
+
         if end_time <= start_time:
             raise serializers.ValidationError("Endzeit muss nach der Startzeit liegen")
 
@@ -352,12 +355,8 @@ class KioskErrorSerializer(serializers.Serializer):
 
 class KioskDeviceSerializer(TenantModelSerializer):
     location_name = serializers.CharField(source='location.name', read_only=True)
-    token_hint = serializers.SerializerMethodField()
 
     class Meta:
         model = KioskDevice
-        fields = ['id', 'company', 'location', 'location_name', 'name', 'token_hint', 'is_active', 'paired_at', 'last_seen_at']
+        fields = ['id', 'company', 'location', 'location_name', 'name', 'is_active', 'paired_at', 'last_seen_at']
         read_only_fields = ['company', 'location', 'paired_at', 'last_seen_at']
-
-    def get_token_hint(self, obj) -> str:
-        return obj.device_token[:8]

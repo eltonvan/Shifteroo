@@ -5,8 +5,10 @@ from django.utils import timezone
 import base64
 import hashlib
 import hmac
+import secrets
 from django.conf import settings
 
+from apps.authentication.models import hash_key
 from config.compliance import minijob_limit
 
 
@@ -196,18 +198,25 @@ class TimeEntryCorrection(models.Model):
 
 
 class KioskDevice(models.Model):
+    """A paired tablet. Its secret exists in `raw_token` right after pairing; stored is only the hash."""
     company = models.ForeignKey(Company, on_delete=models.CASCADE)
     location = models.ForeignKey(Location, on_delete=models.CASCADE)
     name = models.CharField(max_length=255, blank=True, default='')
-    device_token = models.CharField(max_length=64, unique=True)
+    token_hash = models.CharField(max_length=64, unique=True)
     is_active = models.BooleanField(default=True)
     paired_at = models.DateTimeField(auto_now_add=True)
     last_seen_at = models.DateTimeField(null=True, blank=True)
     # The shop's address as the server sees it; phones must come from the same network.
     last_ip = models.GenericIPAddressField(null=True, blank=True)
 
+    def save(self, *args, **kwargs):
+        if self._state.adding and not self.token_hash:
+            self.raw_token = secrets.token_hex(32)
+            self.token_hash = hash_key(self.raw_token)
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f'{self.name or self.device_token[:12]} ({self.company.name})'
+        return f'{self.name or self.pk} ({self.company.name})'
 
 
 class DevicePairingCode(models.Model):

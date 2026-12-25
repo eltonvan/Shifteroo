@@ -242,23 +242,45 @@ class ShiftAndSetupRoleTests(RoleTestCase):
         self.status(405, self.as_owner, 'patch', f'/api/pairing-codes/{code.id}/', {'used_at': None})
         device = create_kiosk_device(self.company_a, self.a1)
         row = self.as_owner.get('/api/kiosk-devices/').data['results'][0]
-        self.assertNotIn('device_token', row)
+        self.assertNotIn('token_hash', row)
         self.status(200, self.as_sup, 'patch', f'/api/kiosk-devices/{device.id}/', {'is_active': False})
         kiosk = APIClient()
         response = kiosk.post('/api/kiosk/identify/', {'pin': '1234'}, format='json',
-                              HTTP_X_DEVICE_TOKEN=device.device_token)
+                              HTTP_X_DEVICE_TOKEN=device.raw_token)
         self.assertIn(response.status_code, (401, 403))
 
     def test_pin_guessing_is_throttled(self):
         device = create_kiosk_device(self.company_a, self.a1)
         kiosk = APIClient()
         codes = [kiosk.post('/api/kiosk/identify/', {'pin': '0000'},
-                            format='json', HTTP_X_DEVICE_TOKEN=device.device_token).status_code
+                            format='json', HTTP_X_DEVICE_TOKEN=device.raw_token).status_code
                  for _ in range(11)]
         self.assertEqual(codes[-1], 429)
 
+    def test_a_shift_change_with_correct_pins_is_not_throttled(self):
+        self.emp1.set_pin('482916')
+        self.emp1.save()
+        kiosk = APIClient(HTTP_X_DEVICE_TOKEN=create_kiosk_device(self.company_a, self.a1).raw_token)
+        codes = {kiosk.post('/api/kiosk/identify/', {'pin': '482916'}, format='json').status_code for _ in range(25)}
+        self.assertEqual(codes, {200})
+
 
 class TaskRoleTests(RoleTestCase):
+    def test_ticking_off_records_the_time_and_unticking_clears_it(self):
+        template = TaskTemplate.objects.create(company=self.company_a, name='m', created_by=self.owner.user)
+        self.status(201, self.as_owner, 'post', '/api/task-template-items/', {'template': template.id, 'description': 'd'})
+        row = self.status(201, self.as_owner, 'post', '/api/task-assignments/',
+                          {'employee_id': self.emp1.id, 'template': template.id}).data
+        item = self.as_emp.get('/api/task-assignment-items/').data['results'][0]
+        for url in (f"/api/task-assignments/{row['id']}/", f"/api/task-assignment-items/{item['id']}/"):
+            self.assertIsNotNone(self.status(200, self.as_emp, 'patch', url, {'is_completed': True}).data['completed_at'])
+            self.assertIsNone(self.status(200, self.as_emp, 'patch', url, {'is_completed': False}).data['completed_at'])
+
+    def test_nothing_is_assigned_to_someone_deactivated(self):
+        self.status(200, self.as_owner, 'post', f'/api/employees/{self.emp1.id}/deactivate/')
+        self.status(400, self.as_owner, 'post', '/api/tasks/',
+                    {'title': 't', 'assigned_to_id': self.emp1.id, 'frequency': 'DAILY'})
+
     def test_employee_may_only_change_status_of_own_task(self):
         task = Task.objects.create(title='t', assigned_to=self.emp1, created_by=self.owner.user, frequency='DAILY')
         other = Task.objects.create(title='o', assigned_to=self.emp2, created_by=self.owner.user, frequency='DAILY')

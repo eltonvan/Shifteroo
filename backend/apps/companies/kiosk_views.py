@@ -1,5 +1,5 @@
-import secrets
 from rest_framework import status
+from rest_framework.exceptions import Throttled
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -13,6 +13,7 @@ from .serializers import (
     KioskErrorSerializer,
 )
 from .authentication import DeviceTokenAuthentication
+from .counters import counters
 from .throttling import KioskIdentifyThrottle, KioskPairThrottle
 from .utils import find_employee_by_pin
 
@@ -31,7 +32,6 @@ class KioskPairView(APIView):
         serializer.is_valid(raise_exception=True)
         code_str = serializer.validated_data['code']
 
-        device_token = secrets.token_hex(32)
         with transaction.atomic():
             # Locked, so that two tablets cannot both use one code.
             code = DevicePairingCode.objects.select_for_update().select_related(
@@ -40,22 +40,26 @@ class KioskPairView(APIView):
                 return Response({'error': 'Ungültiger Kopplungscode'}, status=status.HTTP_404_NOT_FOUND)
             if not code.is_valid:
                 return Response({'error': 'Kopplungscode abgelaufen oder bereits verwendet'}, status=status.HTTP_400_BAD_REQUEST)
-            KioskDevice.objects.create(
+            device = KioskDevice.objects.create(
                 company=code.company,
                 location=code.location,
                 name=f'Gerät ({code.location.name})',
-                device_token=device_token,
             )
             code.used_at = timezone.now()
             code.save(update_fields=['used_at'])
 
         return Response(KioskPairResponseSerializer({
-            'device_token': device_token,
+            'device_token': device.raw_token,
             'company_name': code.company.name,
             'location_name': code.location.name,
             'company_id': code.company.id,
             'location_id': code.location.id,
         }).data, status=status.HTTP_201_CREATED)
+
+
+# Per tablet. Only wrong PINs count: at a shift change a dozen people sign in within a minute.
+WRONG_PIN_LIMIT = 10
+WRONG_PIN_SECONDS = 300
 
 
 class KioskIdentifyView(APIView):
@@ -71,10 +75,16 @@ class KioskIdentifyView(APIView):
         serializer = KioskIdentifyInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        key = f'wrong_pins:{request.user.device.pk}'
+        wrong = counters.get(key, 0)
+        if wrong >= WRONG_PIN_LIMIT:
+            raise Throttled(detail='Zu viele falsche PINs. Bitte in fünf Minuten erneut versuchen.')
+
         company = request.user.company
         pin = serializer.validated_data['pin']
         employee = find_employee_by_pin(company, pin, request.user.location)
         if not employee:
+            counters.set(key, wrong + 1, WRONG_PIN_SECONDS)
             return Response({'error': 'Ungültige PIN'}, status=status.HTTP_401_UNAUTHORIZED)
 
         open_entry = TimeEntry.objects.filter(

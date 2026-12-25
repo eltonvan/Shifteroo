@@ -112,7 +112,7 @@ class KioskIdentifyTests(TestCase):
         response = self.client.post(
             '/api/kiosk/identify/', {'pin': '1234'},
             format='json',
-            **{'HTTP_X_DEVICE_TOKEN': other_device.device_token},
+            **{'HTTP_X_DEVICE_TOKEN': other_device.raw_token},
         )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 

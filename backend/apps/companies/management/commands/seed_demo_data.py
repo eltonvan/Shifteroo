@@ -9,6 +9,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from rest_framework.test import APIRequestFactory, force_authenticate
 
+from apps.authentication.models import hash_key
 from apps.companies.models import (
     AuditLog, Company, CompanyEmployeeProfile, KioskDevice, Location,
     Shift, TimeEntry, TimeEntryCorrection,
@@ -258,7 +259,7 @@ class Command(BaseCommand):
         ]:
             token = hashlib.sha256(f'demo-kiosk-{key}'.encode()).hexdigest()
             KioskDevice.objects.get_or_create(
-                device_token=token,
+                token_hash=hash_key(token),
                 defaults={'company': company, 'location': location, 'name': name,
                           'is_active': True, 'last_seen_at': last_seen},
             )

@@ -3,6 +3,7 @@ from django.utils import timezone
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
+from apps.authentication.models import hash_key
 from .models import KioskDevice
 
 
@@ -25,7 +26,8 @@ class DeviceTokenAuthentication(BaseAuthentication):
             raise AuthenticationFailed('X-Device-Token Header fehlt')
 
         try:
-            device = KioskDevice.objects.get(device_token=token, is_active=True)
+            device = KioskDevice.objects.select_related('company', 'location').get(
+                token_hash=hash_key(token), is_active=True)
         except KioskDevice.DoesNotExist:
             raise AuthenticationFailed('Ungültiger oder deaktivierter Gerätetoken')
 

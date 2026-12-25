@@ -2,18 +2,9 @@ import { useMemo, useState, type DragEvent } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api, { fetchAll, formatApiErrors } from '../services/api'
 import RuleWarnings from '../components/RuleWarnings'
+import { useEmployees, useLocations, type Employee } from '../services/lists'
 import { useAuth } from '../contexts/AuthContext'
 import { addDays, dayKey, isoWeek, span, startOfWeek, timeKey } from '../utils/dates'
-
-interface Employee {
-  id: number
-  user: { first_name: string; last_name: string; username: string }
-  location: number
-  location_name: string
-  max_hours_per_week: number
-  hourly_wage?: string
-  is_active: boolean
-}
 
 interface Shift {
   id: number
@@ -28,6 +19,7 @@ interface Shift {
 interface Editor {
   id: number | null
   employee: number
+  location: number
   day: string
   from: string
   to: string
@@ -78,10 +70,7 @@ export default function Schedule() {
   const window_ = { start: monday.toISOString(), end: addDays(monday, 7).toISOString() }
   const shiftKey = ['shifts', 'week', window_.start]
 
-  const { data: employees = [], isLoading } = useQuery({
-    queryKey: ['employees', 'all'],
-    queryFn: () => fetchAll<Employee>('/employees/'),
-  })
+  const { data: employees = [], isLoading } = useEmployees()
   const { data: shifts = [] } = useQuery({
     queryKey: shiftKey,
     queryFn: () => fetchAll<Shift>('/shifts/', { start_time__gte: window_.start, start_time__lt: window_.end }),
@@ -118,10 +107,9 @@ export default function Schedule() {
     mutationFn: async (form: Editor) => {
       const employee = employees.find((e) => e.id === form.employee)!
       const { start, end } = span(form.day, form.from, form.to)
-      const existing = shifts.find((s) => s.id === form.id)
       const body = {
         employee: employee.id,
-        location: existing && existing.employee === employee.id ? existing.location : employee.location,
+        location: form.location,
         start_time: start.toISOString(),
         end_time: end.toISOString(),
         break_minutes: form.break_minutes,
@@ -147,7 +135,8 @@ export default function Schedule() {
     onError: (err) => setError(formatApiErrors(err, 'Veröffentlichen fehlgeschlagen').join(' · ')),
   })
 
-  const locations = [...new Map(employees.map((e) => [e.location, e.location_name])).entries()]
+  const { data: allLocations = [] } = useLocations()
+  const locations = allLocations.map((l) => [l.id, l.name] as const)
   const visibleShifts = shifts.filter((s) => !locationFilter || s.location === Number(locationFilter))
   const rows = employees.filter((e) => {
     const hasShift = visibleShifts.some((s) => s.employee === e.id)
@@ -190,15 +179,17 @@ export default function Schedule() {
     move.mutate({ id, changes: status ? { ...changes, status } : changes })
   }
 
+  const homeOf = (employeeId: number) => employees.find((e) => e.id === employeeId)!.location
+
   function openEditor(employeeId: number, day: Date, shift?: Shift) {
     setEditorError('')
     setEditor(shift
       ? {
-          id: shift.id, employee: shift.employee, day: dayKey(new Date(shift.start_time)),
+          id: shift.id, employee: shift.employee, location: shift.location, day: dayKey(new Date(shift.start_time)),
           from: timeKey(new Date(shift.start_time)), to: timeKey(new Date(shift.end_time)),
           break_minutes: shift.break_minutes, status: shift.status,
         }
-      : { id: null, employee: employeeId, day: dayKey(day), from: '09:00', to: '17:00', break_minutes: 30, status: 'DRAFT' })
+      : { id: null, employee: employeeId, location: homeOf(employeeId), day: dayKey(day), from: '09:00', to: '17:00', break_minutes: 30, status: 'DRAFT' })
   }
 
   const field = 'w-full border border-hairline rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none'
@@ -291,6 +282,7 @@ export default function Schedule() {
                                 {timeKey(new Date(s.start_time))}–{timeKey(new Date(s.end_time))}
                               </div>
                               <div className="opacity-80">{hoursOf(s).toFixed(1)} Std.</div>
+                              {s.location !== employee.location && <div className="font-semibold">{locations.find(([id]) => id === s.location)?.[1]}</div>}
                             </button>
                           ))}
                           {canEdit && (
@@ -353,12 +345,19 @@ export default function Schedule() {
             onSubmit={(e) => { e.preventDefault(); setEditorError(''); save.mutate(editor) }}>
             <h3 className="font-bold text-lg">{editor.id ? 'Schicht bearbeiten' : 'Schicht hinzufügen'}</h3>
             <label className="block text-xs font-medium text-body">Mitarbeiter
-              <select className={field} value={editor.employee} onChange={(e) => setEditor({ ...editor, employee: Number(e.target.value) })}>
+              <select className={field} value={editor.employee} onChange={(e) => setEditor({ ...editor, employee: Number(e.target.value), location: homeOf(Number(e.target.value)) })}>
                 {employees.filter((e) => e.is_active || e.id === editor.employee).map((e) => (
                   <option key={e.id} value={e.id}>{fullName(e)}</option>
                 ))}
               </select>
             </label>
+            {locations.length > 1 && (
+              <label className="block text-xs font-medium text-body">Standort
+                <select className={field} value={editor.location} onChange={(e) => setEditor({ ...editor, location: Number(e.target.value) })}>
+                  {locations.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </select>
+              </label>
+            )}
             <label className="block text-xs font-medium text-body">Datum
               <input type="date" required className={field} value={editor.day} onChange={(e) => setEditor({ ...editor, day: e.target.value })} />
             </label>

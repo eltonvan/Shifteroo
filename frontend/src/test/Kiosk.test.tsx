@@ -85,6 +85,19 @@ describe('Kiosk', () => {
     expect(loadQueue()).toEqual([])
   })
 
+  it('lets others clock in after somebody guessed too many PINs', async () => {
+    localStorage.setItem('kiosk_device', JSON.stringify(device))
+    const kdf = { salt: btoa('salt'), iterations: 1000 }
+    const roster = { kdf, employees: [{ employee_id: 7, display_name: 'Anna', clocked_in_at: null, verifier: await pinVerifier('1234', kdf) }] }
+    get.mockResolvedValue({ data: roster })
+    localStorage.setItem('kiosk_roster', JSON.stringify(roster))
+    post.mockRejectedValue({ response: { status: 429, data: {} } })
+    render(<Kiosk />)
+    enterPin()
+    expect(await screen.findByRole('button', { name: 'Einstempeln' })).toBeInTheDocument()
+    expect(screen.queryByText(/Offline/)).toBeNull()
+  })
+
   it('forgets a revoked device', async () => {
     localStorage.setItem('kiosk_device', JSON.stringify(device))
     post.mockRejectedValueOnce({ response: { status: 403, data: {} } })

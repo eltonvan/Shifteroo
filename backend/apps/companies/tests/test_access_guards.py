@@ -23,7 +23,7 @@ class AccessGuardTests(SimpleTestCase):
             fields = viewset.serializer_class().fields
             for name, field in fields.items():
                 with self.subTest(viewset=viewset.__name__, field=name):
-                    self.assertNotIn(name, ('device_token', 'pin_hash', 'pin_lookup'))
+                    self.assertNotIn(name, ('token_hash', 'pin_hash', 'pin_lookup'))
                     related = getattr(field, 'child_relation', field)
                     if isinstance(related, serializers.RelatedField) and not field.read_only:
                         self.assertIsInstance(related, ScopedPrimaryKeyRelatedField)

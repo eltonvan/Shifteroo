@@ -91,12 +91,10 @@ def setup_full_test_context():
 
 
 def create_kiosk_device(company, location, name='Test Kiosk', is_active=True):
-    import secrets
     return KioskDevice.objects.create(
         company=company,
         location=location,
         name=name,
-        device_token=secrets.token_hex(32),
         is_active=is_active,
     )
 
@@ -119,7 +117,7 @@ def setup_kiosk_test_context():
     ctx = setup_full_test_context()
     device = create_kiosk_device(ctx['company_a'], ctx['location_a'])
     ctx['device'] = device
-    ctx['device_token'] = device.device_token
+    ctx['device_token'] = device.raw_token
     ctx['employee_with_pin'] = ctx['profile_a']
     ctx['employee_with_pin'].set_pin('1234')
     ctx['employee_with_pin'].save(update_fields=['pin_hash', 'pin_lookup', 'pin_offline', 'pin_set_at'])

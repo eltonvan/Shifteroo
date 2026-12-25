@@ -274,7 +274,7 @@ class ReadOnlyTests(BillingTestCase):
         device = create_kiosk_device(self.company, self.ctx['a1'])
         self.ctx['emp1'].set_pin('482915')
         self.ctx['emp1'].save()
-        kiosk = APIClient(headers={'X-Device-Token': device.device_token})
+        kiosk = APIClient(headers={'X-Device-Token': device.raw_token})
         self.assertEqual(kiosk.get('/api/kiosk/roster/').status_code, 200)
         punch = {'client_id': str(uuid.uuid4()), 'action': 'IN', 'employee_id': self.ctx['emp1'].pk,
                  'at': timezone.now().isoformat()}

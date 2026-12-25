@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import mixins, viewsets
 from rest_framework.exceptions import PermissionDenied
 from drf_spectacular.utils import extend_schema, OpenApiParameter
@@ -15,6 +16,15 @@ _COMPANY_ID_PARAM = OpenApiParameter(
     'company_id', int, OpenApiParameter.QUERY, required=False,
     description='Superuser only: ID of tenant company to masquerade as.',
 )
+
+
+def _save_completion(serializer):
+    """Saves and notes when something was ticked off; un-ticking clears the time again."""
+    done = serializer.validated_data.get('is_completed')
+    if done is None or done == serializer.instance.is_completed:
+        serializer.save()
+    else:
+        serializer.save(completed_at=timezone.now() if done else None)
 
 
 def _policy(read, write, update=None, destroy=None):
@@ -36,6 +46,9 @@ class _Base(TenantViewSetMixin, viewsets.ModelViewSet):
     def perform_update(self, serializer):
         if self.membership.is_employee and set(serializer.validated_data) - self.employee_writable:
             raise PermissionDenied(f'You may only change: {", ".join(sorted(self.employee_writable))}')
+        self.save_update(serializer)
+
+    def save_update(self, serializer):
         serializer.save()
 
 
@@ -80,11 +93,12 @@ class TaskAssignmentViewSet(_Base):
         assignment = serializer.save(assigned_by=self.request.user)
         template = serializer.validated_data.get('template')
         if template:
-            for item in template.items.all():
-                TaskAssignmentItem.objects.create(
-                    assignment=assignment,
-                    description=item.description,
-                )
+            TaskAssignmentItem.objects.bulk_create(
+                TaskAssignmentItem(assignment=assignment, description=item.description)
+                for item in template.items.all())
+
+    def save_update(self, serializer):
+        _save_completion(serializer)
 
 
 class TaskAssignmentItemViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
@@ -105,4 +119,4 @@ class TaskAssignmentItemViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixin
     def perform_update(self, serializer):
         if self.membership.is_employee and set(serializer.validated_data) - {'is_completed'}:
             raise PermissionDenied('You may only change: is_completed')
-        serializer.save()
+        _save_completion(serializer)

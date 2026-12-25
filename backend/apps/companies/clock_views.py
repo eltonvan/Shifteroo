@@ -17,12 +17,13 @@ from .authentication import DeviceTokenAuthentication
 from .base import TenantViewSetMixin
 from .network import network_of
 from .models import (
-    OFFLINE_PIN_ITERATIONS, CompanyEmployeeProfile, KioskDevice, KioskPunch, Location, Shift,
+    OFFLINE_PIN_ITERATIONS, KioskDevice, KioskPunch, Location, Shift,
     TimeEntry, offline_pin_salt,
 )
 from .permissions import IsTenantMember, require_roles
 from .punches import PunchRejected, apply_punch, open_entry
 from .reporting_views import paid_hours
+from .utils import people_at
 
 # Clock differences below this are not worth correcting.
 CLOCK_TOLERANCE = timedelta(minutes=1)
@@ -41,12 +42,12 @@ class KioskRosterView(APIView):
     def get(self, request):
         company = request.user.company
         open_since = dict(TimeEntry.objects.filter(
-            employee__company=company, employee__location=request.user.location, clock_out__isnull=True, is_void=False,
+            employee__company=company, clock_out__isnull=True, is_void=False,
         ).values_list('employee_id', 'clock_in'))
-        # Only this shop's people: a stolen tablet then exposes less.
-        employees = CompanyEmployeeProfile.objects.filter(
-            company=company, location=request.user.location, user__is_active=True,
-        ).exclude(pin_offline='').select_related('user')
+        # Only this shop's people and helpers: a stolen tablet then exposes less.
+        employees = people_at(request.user.location).filter(
+            user__is_active=True,
+        ).exclude(pin_offline='').select_related('user').order_by('pk')
         return Response({
             'kdf': {
                 'salt': base64.b64encode(offline_pin_salt(company.id)).decode(),
@@ -82,9 +83,7 @@ def _record(device, data, offset):
 
     now = timezone.now()
     at = data['at'] + offset
-    employee = CompanyEmployeeProfile.objects.filter(
-        company=device.company, location=device.location, pk=data['employee_id'],
-    ).first()
+    employee = people_at(device.location, at).filter(pk=data['employee_id']).first()
     punch = KioskPunch(
         company=device.company, location=device.location, device=device.device,
         client_id=data['client_id'], employee=employee, action=data['action'],

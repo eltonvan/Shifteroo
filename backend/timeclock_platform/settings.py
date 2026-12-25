@@ -144,8 +144,7 @@ REST_FRAMEWORK = {
         'apps.companies.permissions.RolePermission',
         'apps.companies.permissions.NotReadOnly',
     ],
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
-    'PAGE_SIZE': 50,
+    'DEFAULT_PAGINATION_CLASS': 'apps.companies.pagination.Pages',
     'DEFAULT_FILTER_BACKENDS': [
         'django_filters.rest_framework.DjangoFilterBackend',
         'rest_framework.filters.SearchFilter',
@@ -158,7 +157,7 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'anon': '20/minute',
         'user': '100/minute',
-        'kiosk_identify': '10/minute',
+        'kiosk_identify': '60/minute',
         'kiosk_pair': '10/minute',
         'password_reset': '10/hour',
         'password_reset_confirm': '30/hour',

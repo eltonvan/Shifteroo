@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api, { unwrapResults } from '../services/api'
-
-interface Employee {
-  id: number
-  user: { id: number; first_name: string; last_name: string }
-}
+import api, { fetchAll, formatApiErrors } from '../services/api'
+import { personName, useEmployees, type Employee } from '../services/lists'
 
 interface TaskTemplate {
   id: number
@@ -21,8 +17,7 @@ interface TaskAssignmentItem {
 
 interface TaskAssignment {
   id: number
-  employee: Employee
-  employee_id: number
+  employee: Pick<Employee, 'id' | 'user'>
   template: number | null
   template_name: string
   assigned_by: number
@@ -32,20 +27,8 @@ interface TaskAssignment {
   items: TaskAssignmentItem[]
 }
 
-const fetchAssignments = async (): Promise<TaskAssignment[]> => {
-  const res = await api.get('/task-assignments/')
-  return unwrapResults<TaskAssignment>(res.data)
-}
-
-const fetchEmployees = async (): Promise<Employee[]> => {
-  const res = await api.get('/employees/')
-  return unwrapResults<Employee>(res.data)
-}
-
-const fetchTemplates = async (): Promise<TaskTemplate[]> => {
-  const res = await api.get('/task-templates/')
-  return unwrapResults<TaskTemplate>(res.data)
-}
+const fetchAssignments = () => fetchAll<TaskAssignment>('/task-assignments/')
+const fetchTemplates = () => fetchAll<TaskTemplate>('/task-templates/')
 
 export default function TodoAssignments() {
   const queryClient = useQueryClient()
@@ -58,7 +41,7 @@ export default function TodoAssignments() {
     queryFn: fetchAssignments,
   })
 
-  const { data: employees = [] } = useQuery({ queryKey: ['employees'], queryFn: fetchEmployees })
+  const { data: employees = [] } = useEmployees()
   const { data: templates = [] } = useQuery({ queryKey: ['task-templates'], queryFn: fetchTemplates })
 
   const assignMutation = useMutation({
@@ -87,6 +70,7 @@ export default function TodoAssignments() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['task-assignments'] }),
   })
 
+  const failed = assignMutation.error || completeMutation.error || finishMutation.error
   const filtered = assignments.filter(
     (a) => !filterEmployee || a.employee.id === Number(filterEmployee),
   )
@@ -106,9 +90,9 @@ export default function TodoAssignments() {
               className="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-muted focus:outline-none"
             >
               <option value="">Mitarbeiter wählen</option>
-              {employees.map((e) => (
+              {employees.filter((e) => e.is_active).map((e) => (
                 <option key={e.id} value={e.id}>
-                  {e.user.first_name} {e.user.last_name}
+                  {personName(e.user)}
                 </option>
               ))}
             </select>
@@ -134,6 +118,7 @@ export default function TodoAssignments() {
             {assignMutation.isPending ? 'Weise zu...' : 'Zuweisen'}
           </button>
         </div>
+        {failed && <p role="alert" className="mt-3 text-sm text-red-700">{formatApiErrors(failed).join(' · ')}</p>}
       </div>
 
       <div className="bg-white rounded-lg shadow">
@@ -146,7 +131,7 @@ export default function TodoAssignments() {
           >
             <option value="">Alle Mitarbeiter</option>
             {employees.map((e) => (
-              <option key={e.id} value={e.id}>{e.user.first_name} {e.user.last_name}</option>
+              <option key={e.id} value={e.id}>{personName(e.user)}</option>
             ))}
           </select>
         </div>
@@ -162,7 +147,7 @@ export default function TodoAssignments() {
                 <div className="flex items-center justify-between mb-2">
                   <div>
                     <span className="font-medium text-stone-800">
-                      {a.employee.user.first_name} {a.employee.user.last_name}
+                      {personName(a.employee.user)}
                     </span>
                     <span className="text-stone-400 mx-2">—</span>
                     <span className="text-sm text-stone-600">{a.template_name}</span>
@@ -202,6 +187,7 @@ export default function TodoAssignments() {
                 )}
                 <p className="text-xs text-stone-400 mt-2">
                   Zugewiesen am {new Date(a.assigned_at).toLocaleString('de-DE')}
+                  {a.completed_at && ` · Erledigt am ${new Date(a.completed_at).toLocaleString('de-DE')}`}
                 </p>
               </div>
             ))}

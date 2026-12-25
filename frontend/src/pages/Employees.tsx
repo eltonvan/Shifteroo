@@ -1,32 +1,16 @@
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api, { unwrapResults, formatApiErrors } from '../services/api'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import api, { formatApiErrors } from '../services/api'
+import { personName, useEmployees, useLocations, type Employee } from '../services/lists'
 import { useAuth } from '../contexts/AuthContext'
 
-interface Employee {
-  id: number
-  user: { id: number; first_name: string; last_name: string; email: string; username: string }
-  company: number
-  location: number
-  location_name: string
-  role: string
-  role_display: string
-  contract_type: string
-  contract_type_display: string
-  max_hours_per_week: number
-  hourly_wage?: string
-  minijob_monthly_cap?: string
-  must_change_password: boolean
-  is_active: boolean
-  pin_set_at: string | null
-}
-
 const EMPTY_FORM = {
-  first_name: '', last_name: '', email: '',
+  first_name: '', last_name: '', email: '', role: 'EMPLOYEE', location: 0,
   contract_type: 'PART_TIME',
   hourly_wage: '', max_hours_per_week: '30', pin: '',
 }
 
+const ROLE_LABELS: Record<string, string> = { OWNER: 'Inhaber', SUPERVISOR: 'Schichtleitung', EMPLOYEE: 'Mitarbeiter' }
 const CONTRACT_LABELS: Record<string, string> = { FULL_TIME: 'Vollzeit', PART_TIME: 'Teilzeit', MINIJOB: 'Minijob' }
 
 export default function Employees() {
@@ -45,19 +29,12 @@ export default function Employees() {
   const [actionError, setActionError] = useState('')
   const [editId, setEditId] = useState<number | null>(null)
 
-  const { data: employees = [], isLoading } = useQuery({
-    queryKey: ['employees'],
-    queryFn: async () => unwrapResults<Employee>((await api.get('/employees/')).data),
-  })
-
-  const { data: locations = [] } = useQuery({
-    queryKey: ['locations'],
-    queryFn: async () => unwrapResults<{ id: number; name: string }>((await api.get('/locations/')).data),
-  })
+  const { data: employees = [], isLoading } = useEmployees()
+  const { data: locations = [] } = useLocations()
 
   const resetMut = useMutation({
     mutationFn: async (emp: Employee) => ({
-      name: `${emp.user.first_name} ${emp.user.last_name}`.trim() || emp.user.username,
+      name: personName(emp.user),
       password: (await api.post(`/employees/${emp.id}/reset-password/`)).data.one_time_password as string,
     }),
     onSuccess: (result) => { setActionError(''); setResetResult(result); queryClient.invalidateQueries({ queryKey: ['employees'] }) },
@@ -66,7 +43,10 @@ export default function Employees() {
 
   const deactivateMut = useMutation({
     mutationFn: (id: number) => api.post(`/employees/${id}/deactivate/`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employees'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['employees'] })
+      queryClient.invalidateQueries({ queryKey: ['shifts'] })
+    },
     onError: (err) => setActionError(formatApiErrors(err, 'Deaktivieren fehlgeschlagen').join(' · ')),
   })
 
@@ -76,11 +56,12 @@ export default function Employees() {
     onError: (err) => setActionError(formatApiErrors(err, 'Reaktivieren fehlgeschlagen').join(' · ')),
   })
 
+  const editing = employees.find((e) => e.id === editId)
   const filtered = employees.filter((e) => {
     if (!search) return true
     const s = search.toLowerCase()
     const name = `${e.user.first_name} ${e.user.last_name}`.toLowerCase()
-    return name.includes(s) || e.user.email.toLowerCase().includes(s) || e.role.toLowerCase().includes(s)
+    return name.includes(s) || e.user.email.toLowerCase().includes(s) || ROLE_LABELS[e.role].toLowerCase().includes(s) || e.location_name.toLowerCase().includes(s)
   })
 
   async function handleSave() {
@@ -96,6 +77,9 @@ export default function Employees() {
       if (editId) {
         const payload = isOwner
           ? {
+              location: form.location,
+              // Nobody changes their own role.
+              ...(editing?.user.id === user?.id ? {} : { role: form.role }),
               contract_type: form.contract_type,
               hourly_wage: form.hourly_wage,
               max_hours_per_week: form.max_hours_per_week,
@@ -104,16 +88,14 @@ export default function Employees() {
           : pinPayload
         await api.patch(`/employees/${editId}/`, payload)
       } else {
-        const locId = locations.length > 0 ? locations[0].id : null
-        if (!locId) { setError('Kein Standort verfügbar. Bitte zuerst einen Standort anlegen.'); setSaving(false); return }
+        if (!locations.length) { setError('Kein Standort verfügbar. Bitte zuerst einen Standort anlegen.'); setSaving(false); return }
         const res = await api.post('/employees/invite/', {
           email: form.email,
           first_name: form.first_name,
           last_name: form.last_name,
-          location: locId,
           contract_type: form.contract_type,
           ...pinPayload,
-          ...(isOwner ? { ...(form.hourly_wage ? { hourly_wage: form.hourly_wage } : {}), max_hours_per_week: parseFloat(form.max_hours_per_week) || 30 } : {}),
+          ...(isOwner ? { location: form.location || locations[0].id, role: form.role, ...(form.hourly_wage ? { hourly_wage: form.hourly_wage } : {}), max_hours_per_week: parseFloat(form.max_hours_per_week) || 30 } : {}),
         })
         setOtpResult(res.data.one_time_password)
       }
@@ -130,10 +112,10 @@ export default function Employees() {
   }
 
   function handleToggleActive(emp: Employee) {
-    const name = `${emp.user.first_name} ${emp.user.last_name}`.trim() || emp.user.username
+    const name = personName(emp.user)
     setActionError('')
     if (emp.is_active) {
-      if (confirm(`${name} wirklich deaktivieren?`)) deactivateMut.mutate(emp.id)
+      if (confirm(`${name} wirklich deaktivieren? Der Zugang wird gesperrt, und alle künftigen Schichten werden aus dem Dienstplan gelöscht.`)) deactivateMut.mutate(emp.id)
     } else {
       reactivateMut.mutate(emp.id)
     }
@@ -170,6 +152,7 @@ export default function Employees() {
                 <th className="px-4 py-3 font-medium">Name</th>
                 <th className="px-4 py-3 font-medium">E-Mail</th>
                 <th className="px-4 py-3 font-medium">Rolle</th>
+                <th className="px-4 py-3 font-medium">Standort</th>
                 <th className="px-4 py-3 font-medium">Vertrag</th>
                 {isOwner && <th className="px-4 py-3 font-medium">Stundenlohn</th>}
                 <th className="px-4 py-3 font-medium">Soll-Stunden</th>
@@ -179,7 +162,7 @@ export default function Employees() {
             </thead>
             <tbody className="divide-y">
               {filtered.map((emp) => {
-                const name = `${emp.user.first_name} ${emp.user.last_name}`.trim() || emp.user.username
+                const name = personName(emp.user)
                 return (
                   <tr key={emp.id} className="hover:bg-stone-50">
                     <td className="px-4 py-3">
@@ -189,7 +172,8 @@ export default function Employees() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-stone-600">{emp.user.email}</td>
-                    <td className="px-4 py-3"><span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">{emp.role_display}</span></td>
+                    <td className="px-4 py-3"><span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">{ROLE_LABELS[emp.role]}</span></td>
+                    <td className="px-4 py-3 text-stone-600">{emp.location_name}</td>
                     <td className="px-4 py-3 text-stone-600">{CONTRACT_LABELS[emp.contract_type] || emp.contract_type}</td>
                     {isOwner && <td className="px-4 py-3 text-stone-600">{emp.hourly_wage} €</td>}
                     <td className="px-4 py-3 text-stone-600">{emp.max_hours_per_week}h/Woche</td>
@@ -204,7 +188,7 @@ export default function Employees() {
                     </td>
                     <td className="px-4 py-3">
                       {(isOwner || (canManage && emp.role === 'EMPLOYEE')) && (
-                        <button onClick={() => { setEditId(emp.id); setForm({...EMPTY_FORM, contract_type: emp.contract_type, hourly_wage: emp.hourly_wage ?? EMPTY_FORM.hourly_wage, max_hours_per_week: String(emp.max_hours_per_week)}); setShowAdd(true); setOtpResult(null); setError('') }}
+                        <button onClick={() => { setEditId(emp.id); setForm({...EMPTY_FORM, role: emp.role, location: emp.location, contract_type: emp.contract_type, hourly_wage: emp.hourly_wage ?? EMPTY_FORM.hourly_wage, max_hours_per_week: String(emp.max_hours_per_week)}); setShowAdd(true); setOtpResult(null); setError('') }}
                           className="text-accent hover:text-accent text-xs font-medium">Bearbeiten</button>
                       )}
                       {emp.is_active && (isOwner || emp.role === 'EMPLOYEE') && emp.user.id !== user?.id && (
@@ -278,6 +262,24 @@ export default function Employees() {
                         className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
                     </div>
                   </>
+                )}
+                {isOwner && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="employee-location" className="block text-xs font-medium text-stone-700 mb-1">Standort</label>
+                      <select id="employee-location" value={form.location || locations[0]?.id} onChange={(e) => setForm({...form, location: Number(e.target.value)})}
+                        className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none">
+                        {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="employee-role" className="block text-xs font-medium text-stone-700 mb-1">Rolle</label>
+                      <select id="employee-role" value={form.role} disabled={!!editing && editing.user.id === user?.id} onChange={(e) => setForm({...form, role: e.target.value})}
+                        className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none disabled:opacity-60">
+                        {Object.entries(ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      </select>
+                    </div>
+                  </div>
                 )}
                 {(!editId || isOwner) && (
                   <div>

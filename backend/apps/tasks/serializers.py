@@ -7,7 +7,7 @@ from apps.companies.serializers import EmployeeSummarySerializer
 
 def _employee_field(source):
     return ScopedPrimaryKeyRelatedField(
-        queryset=CompanyEmployeeProfile.objects.all(), source=source, write_only=True)
+        queryset=CompanyEmployeeProfile.objects.filter(user__is_active=True), source=source, write_only=True)
 
 
 class TaskSerializer(TenantModelSerializer):
@@ -41,7 +41,7 @@ class TaskAssignmentItemSerializer(TenantModelSerializer):
     class Meta:
         model = TaskAssignmentItem
         fields = ['id', 'assignment', 'description', 'is_completed', 'completed_at']
-        read_only_fields = ('assignment',)
+        read_only_fields = ('assignment', 'completed_at')
 
 
 class TaskAssignmentSerializer(TenantModelSerializer):
@@ -55,4 +55,4 @@ class TaskAssignmentSerializer(TenantModelSerializer):
     class Meta:
         model = TaskAssignment
         fields = ['id', 'employee', 'employee_id', 'template', 'template_name', 'assigned_by', 'assigned_at', 'time_entry', 'is_completed', 'completed_at', 'items']
-        read_only_fields = ('assigned_by', 'assigned_at')
+        read_only_fields = ('assigned_by', 'assigned_at', 'completed_at')

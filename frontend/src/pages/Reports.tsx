@@ -57,7 +57,8 @@ export default function Reports() {
     ? (['compliance', 'minijob', 'export'] as const)
     : (['compliance'] as const)
 
-  const params = period === 'custom' && startDate && endDate
+  const rangeMissing = period === 'custom' && !(startDate && endDate && startDate <= endDate)
+  const params = period === 'custom'
     ? `start_date=${startDate}&end_date=${endDate}`
     : `period=${period}`
 
@@ -67,7 +68,7 @@ export default function Reports() {
       const res = await api.get(`/reports/compliance-violations/?${params}`)
       return res.data as { totals: ViolationTotals; violations: Violation[] }
     },
-    enabled: tab === 'compliance',
+    enabled: tab === 'compliance' && !rangeMissing,
   })
 
   const { data: minijob, isLoading: loadingM } = useQuery({
@@ -76,7 +77,7 @@ export default function Reports() {
       const res = await api.get(`/reports/minijob-status/?${params}`)
       return res.data as MinijobRow[]
     },
-    enabled: tab === 'minijob',
+    enabled: tab === 'minijob' && !rangeMissing,
   })
 
   const { data: exportData, isLoading: loadingE } = useQuery({
@@ -85,7 +86,7 @@ export default function Reports() {
       const res = await api.get(`/reports/timesheet-export/?${params}${includeOpen ? '&include_open=1' : ''}`)
       return res.data as { period: { from: string; to: string }; unapproved_entries: number; employees: ExportEmployee[] }
     },
-    enabled: tab === 'export',
+    enabled: tab === 'export' && !rangeMissing,
   })
 
   async function handleFullExport() {
@@ -115,7 +116,7 @@ export default function Reports() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
-        <h1 className="text-2xl font-bold">Reports</h1>
+        <h1 className="text-2xl font-bold">Berichte</h1>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 mb-6">
@@ -134,23 +135,29 @@ export default function Reports() {
         )}
       </div>
 
+      {rangeMissing && (
+        <p role="status" className="mb-6 text-sm text-stone-600">
+          {startDate && endDate ? 'Das Enddatum liegt vor dem Startdatum.' : 'Bitte Start- und Enddatum wählen.'}
+        </p>
+      )}
+
       <div className="flex gap-1 mb-6 border-b">
         {tabs.map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${tab === t ? 'border-accent text-accent' : 'border-transparent text-stone-500 hover:text-stone-700'}`}>
-            {t === 'compliance' ? 'ArbZG-Compliance' : t === 'minijob' ? 'Minijob-Radar' : 'Lohnbuchhaltung & Export'}
+            {t === 'compliance' ? 'Arbeitszeitgesetz' : t === 'minijob' ? 'Minijob-Radar' : 'Lohnbuchhaltung & Export'}
           </button>
         ))}
       </div>
 
       {/* Tab 1: Compliance */}
-      {tab === 'compliance' && (
+      {tab === 'compliance' && !rangeMissing && (
         <div className="space-y-6">
           {loadingC ? <p className="text-stone-400">Lade...</p> : compliance ? (
             <>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <MetricBadge label="Verstöße gesamt" value={compliance.totals.total_violations} color="bg-red-50 text-red-700" />
-                <MetricBadge label="Ruhezeit &lt; 11h" value={compliance.totals.rest_period_violations} color="bg-orange-50 text-orange-700" />
+                <MetricBadge label="Ruhezeit unter 11 Std." value={compliance.totals.rest_period_violations} color="bg-orange-50 text-orange-700" />
                 <MetricBadge label="Pausendefizit" value={compliance.totals.break_deficit_violations} color="bg-yellow-50 text-yellow-700" />
                 <MetricBadge label="Tageshöchstarbeitszeit" value={compliance.totals.daily_hours_violations} color="bg-purple-50 text-purple-700" />
               </div>
@@ -191,7 +198,7 @@ export default function Reports() {
       )}
 
       {/* Tab 2: Minijob */}
-      {tab === 'minijob' && (
+      {tab === 'minijob' && !rangeMissing && (
         <div>
           {loadingM ? <p className="text-stone-400">Lade...</p> : minijob && minijob.length === 0 ? (
             <div className="bg-white rounded-xl border p-8 text-center text-stone-400">Keine Minijob-Mitarbeiter vorhanden.</div>
@@ -237,7 +244,7 @@ export default function Reports() {
             </button>
             {exportError && <p role="alert" className="w-full text-sm text-red-600">{exportError}</p>}
           </div>
-          {loadingE ? <p className="text-stone-400">Lade...</p> : exportData?.employees && exportData.employees.length === 0 ? (
+          {rangeMissing ? null : loadingE ? <p className="text-stone-400">Lade...</p> : exportData?.employees && exportData.employees.length === 0 ? (
             <div className="bg-white rounded-xl border p-8 text-center text-stone-400">Keine Daten im gewählten Zeitraum.</div>
           ) : (
             <>

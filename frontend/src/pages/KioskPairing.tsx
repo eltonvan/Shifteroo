@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api, { unwrapResults } from '../services/api'
+import api, { formatApiErrors, unwrapResults } from '../services/api'
+import { useLocations } from '../services/lists'
 
 interface PairingCode {
   id: number
@@ -14,19 +15,9 @@ interface PairingCode {
   is_valid: boolean
 }
 
-interface Location {
-  id: number
-  name: string
-}
-
 const fetchCodes = async (): Promise<PairingCode[]> => {
   const res = await api.get('/pairing-codes/')
   return unwrapResults<PairingCode>(res.data)
-}
-
-const fetchLocations = async (): Promise<Location[]> => {
-  const res = await api.get('/locations/')
-  return unwrapResults<Location>(res.data)
 }
 
 export default function KioskPairing() {
@@ -38,10 +29,7 @@ export default function KioskPairing() {
     queryFn: fetchCodes,
   })
 
-  const { data: locations = [] } = useQuery({
-    queryKey: ['locations'],
-    queryFn: fetchLocations,
-  })
+  const { data: locations = [] } = useLocations()
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -89,6 +77,7 @@ export default function KioskPairing() {
             {createMutation.isPending ? 'Generiere...' : 'Code generieren'}
           </button>
         </div>
+        {createMutation.isError && <p role="alert" className="mt-3 text-sm text-red-700">{formatApiErrors(createMutation.error).join(' · ')}</p>}
         {createMutation.isSuccess && createMutation.data && (
           <div className="mt-4 p-4 bg-paper border border-hairline rounded-lg">
             <p className="text-sm font-medium text-accent">Neuer Kopplungscode:</p>

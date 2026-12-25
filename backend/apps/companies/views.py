@@ -222,6 +222,8 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
             AuthToken.objects.filter(user=profile.user).delete()
             # Nobody is left to clock out: a manager has to settle it.
             TimeEntry.objects.filter(employee=profile, clock_out__isnull=True, is_void=False).update(status='FLAGGED')
+            # Otherwise the plan would count on someone who no longer comes.
+            Shift.objects.filter(employee=profile, start_time__gt=timezone.now(), timeentry__isnull=True).delete()
             profile.clear_pin()
             profile.save(update_fields=['pin_hash', 'pin_lookup', 'pin_offline', 'pin_set_at', 'updated_at'])
         return Response(self.get_serializer(profile).data)

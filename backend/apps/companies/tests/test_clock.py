@@ -1,11 +1,14 @@
 import uuid
 from datetime import timedelta
+from importlib import import_module
 
+from django.apps import apps
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.companies.models import KioskDevice, KioskPunch, TimeEntry, offline_pin_verifier
+from apps.companies.models import KioskDevice, KioskPunch, Shift, TimeEntry, offline_pin_verifier
+from apps.companies.pagination import Pages
 from apps.companies.tests.factory import api_client, create_kiosk_device, setup_role_context
 
 
@@ -16,7 +19,7 @@ class ClockTestCase(TestCase):
         self.emp.set_pin('4321')
         self.emp.save()
         self.device = create_kiosk_device(self.ctx['company_a'], self.ctx['a1'])
-        self.kiosk = APIClient(HTTP_X_DEVICE_TOKEN=self.device.device_token)
+        self.kiosk = APIClient(HTTP_X_DEVICE_TOKEN=self.device.raw_token)
 
     def punch(self, action, ago=timedelta(0), employee=None, client_id=None, **extra):
         return {
@@ -151,3 +154,59 @@ class SafetyTests(ClockTestCase):
         self.assertEqual(response.status_code, 200)
         entry.refresh_from_db()
         self.assertEqual(entry.status, 'FLAGGED')
+
+    def test_deactivating_someone_clears_their_future_shifts_and_refuses_new_ones(self):
+        now, owner = timezone.now(), api_client(self.ctx['owner'].user)
+        past = self.shift(self.emp, self.ctx['a1'], now - timedelta(days=2))
+        self.shift(self.emp, self.ctx['a1'], now + timedelta(days=2))
+        owner.post(f'/api/employees/{self.emp.id}/deactivate/')
+        self.assertEqual(list(Shift.objects.filter(employee=self.emp)), [past])
+        response = owner.post('/api/shifts/', {
+            'employee': self.emp.id, 'location': self.ctx['a1'].id, 'break_minutes': 0,
+            'start_time': (now + timedelta(days=3)).isoformat(), 'end_time': (now + timedelta(days=3, hours=4)).isoformat(),
+        }, format='json')
+        self.assertEqual(response.status_code, 400)
+
+    def shift(self, employee, location, start, status='PUBLISHED'):
+        return Shift.objects.create(employee=employee, location=location, status=status,
+                                    start_time=start, end_time=start + timedelta(hours=4))
+
+    def test_helper_uses_the_tablet_where_the_shift_is(self):
+        helper = self.ctx['emp2']  # at home in the other location
+        helper.set_pin('555500')
+        helper.save()
+        self.shift(helper, self.ctx['a1'], timezone.now() + timedelta(hours=1), status='DRAFT')
+        self.assertEqual(self.kiosk.post('/api/kiosk/identify/', {'pin': '555500'}, format='json').status_code, 401)
+        Shift.objects.filter(employee=helper).update(status='PUBLISHED')
+        self.assertEqual(self.kiosk.post('/api/kiosk/identify/', {'pin': '555500'}, format='json').status_code, 200)
+        self.assertIn(helper.id, [e['employee_id'] for e in self.kiosk.get('/api/kiosk/roster/').data['employees']])
+        self.assertEqual(self.sync(self.punch('IN', timedelta(minutes=5), helper)).data['results'][0]['status'], 'OK')
+        Shift.objects.filter(employee=helper).delete()  # the plan changes, but they must get out again
+        self.assertEqual(self.sync(self.punch('OUT', employee=helper)).data['results'][0]['status'], 'OK')
+
+    def test_someone_of_another_company_never_gets_in_through_a_shift(self):
+        stranger = self.ctx['owner_b']
+        self.shift(stranger, self.ctx['a1'], timezone.now())
+        self.assertEqual(self.sync(self.punch('IN', employee=stranger)).data['results'][0]['status'], 'CONFLICT')
+
+
+class DeviceTokenTests(ClockTestCase):
+    def test_only_the_hash_is_stored(self):
+        self.device.refresh_from_db()
+        self.assertNotEqual(self.device.token_hash, self.device.raw_token)
+        stolen = APIClient(HTTP_X_DEVICE_TOKEN=self.device.token_hash)
+        self.assertEqual(stolen.get('/api/kiosk/roster/').status_code, 403)
+
+    def test_tablets_paired_before_the_change_stay_paired(self):
+        KioskDevice.objects.filter(pk=self.device.pk).update(token_hash='a' * 64)  # as stored in the past
+        import_module('apps.companies.migrations.0014_hash_device_tokens').hash_tokens(apps, None)
+        old = APIClient(HTTP_X_DEVICE_TOKEN='a' * 64)
+        self.assertEqual(old.get('/api/kiosk/roster/').status_code, 200)
+
+
+class PageSizeTests(ClockTestCase):
+    def test_a_page_may_be_larger_but_not_unlimited(self):
+        owner = api_client(self.ctx['owner'])
+        self.assertEqual(len(owner.get('/api/employees/?page_size=2').data['results']), 2)
+        self.assertEqual(len(owner.get('/api/employees/?page_size=99999').data['results']), 4)
+        self.assertEqual(Pages.max_page_size, 200)

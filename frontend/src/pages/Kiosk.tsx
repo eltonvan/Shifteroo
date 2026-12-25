@@ -154,7 +154,6 @@ export default function Kiosk() {
   }
 
   const identifyOffline = async () => {
-    setOnline(false)
     if (Date.now() < wrong.current.until) return fail('Zu viele Versuche. Bitte eine Minute warten.')
     if (!loadRoster()) return fail('Keine Verbindung und noch keine Daten auf dem Tablet.')
     const found = await findByPin(pin)
@@ -178,8 +177,13 @@ export default function Kiosk() {
       setPerson({ ...data, clocked_in_at: clockedInAt(data.employee_id, data.clocked_in_at) })
     } catch (err: any) {
       if (err?.response?.status === 403) revoked()
-      else if (isOffline(err)) await identifyOffline()
-      else fail(errorText(err))
+      else if (isOffline(err)) {
+        setOnline(false)
+        await identifyOffline()
+      } else if (err?.response?.status === 429 && loadRoster()) {
+        // Somebody guessed too often. The tablet can check PINs itself, so nobody else has to wait.
+        await identifyOffline()
+      } else fail(errorText(err))
     } finally {
       setWaiting(loadQueue().length)
       setBusy(false)

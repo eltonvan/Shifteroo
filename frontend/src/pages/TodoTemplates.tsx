@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api, { unwrapResults } from '../services/api'
+import { useAuth } from '../contexts/AuthContext'
+import api, { fetchAll, formatApiErrors } from '../services/api'
 
 interface TaskTemplateItem {
   id?: number
@@ -15,16 +16,13 @@ interface TaskTemplate {
   created_at: string
 }
 
-const fetchTemplates = async (): Promise<TaskTemplate[]> => {
-  const res = await api.get('/task-templates/')
-  return unwrapResults<TaskTemplate>(res.data)
-}
+const fetchTemplates = () => fetchAll<TaskTemplate>('/task-templates/')
 
 export default function TodoTemplates() {
   const queryClient = useQueryClient()
   const [name, setName] = useState('')
   const [items, setItems] = useState<string[]>([''])
-  const [editing, setEditing] = useState<{ id: number; name: string } | null>(null)
+  const canDelete = useAuth().user?.membership?.role === 'OWNER'
 
   const { data: templates = [], isLoading } = useQuery({
     queryKey: ['task-templates'],
@@ -110,6 +108,9 @@ export default function TodoTemplates() {
       <div className="bg-white rounded-lg shadow">
         <div className="px-6 py-4 border-b">
           <h2 className="text-lg font-bold">Vorhandene Checklisten</h2>
+          {(createMutation.error || deleteMutation.error) && (
+            <p role="alert" className="mt-2 text-sm text-red-700">{formatApiErrors(createMutation.error || deleteMutation.error).join(' · ')}</p>
+          )}
         </div>
         {isLoading ? (
           <div className="p-6 text-stone-500">Lade...</div>
@@ -121,12 +122,16 @@ export default function TodoTemplates() {
               <div key={t.id} className="p-6">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-bold text-stone-800">{t.name}</h3>
-                  <button
-                    onClick={() => deleteMutation.mutate(t.id)}
-                    className="text-red-500 hover:text-red-700 text-sm font-medium transition-colors"
-                  >
-                    Löschen
-                  </button>
+                  {canDelete && (
+                    <button
+                      onClick={() => {
+                        if (confirm(`Checkliste „${t.name}“ löschen? Alle Zuweisungen dieser Checkliste werden mitgelöscht, auch erledigte.`)) deleteMutation.mutate(t.id)
+                      }}
+                      className="text-red-500 hover:text-red-700 text-sm font-medium transition-colors"
+                    >
+                      Löschen
+                    </button>
+                  )}
                 </div>
                 {t.items.length === 0 ? (
                   <p className="text-xs text-stone-400">Keine Punkte</p>

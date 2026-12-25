@@ -33,7 +33,7 @@ export function unwrapResults<T>(data: { results?: T[] } | T[]): T[] {
 
 /** Every row of a paginated endpoint, not only the first page. */
 export async function fetchAll<T>(url: string, params?: Record<string, string | number>): Promise<T[]> {
-  let res = await api.get(url, { params })
+  let res = await api.get(url, { params: { page_size: 200, ...params } })
   const rows = unwrapResults<T>(res.data)
   while (res.data?.next) {
     res = await api.get(res.data.next)
