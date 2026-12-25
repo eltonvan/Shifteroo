@@ -4,6 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import SocialLogin from '../components/SocialLogin'
 import Captcha from '../components/Captcha'
+import TermsConsent from '../components/TermsConsent'
+import { ContractLinks } from '../components/LegalLayout'
 
 const FEATURES = [
   {
@@ -13,7 +15,7 @@ const FEATURES = [
       </svg>
     ),
     title: 'Smarte Dienstplanung',
-    desc: 'Schichtpläne, die sich fast von selbst schreiben. Erstelle Wochenpläne in Minuten statt Stunden. Verfügbarkeiten, Minijob-Grenzen und gesetzliche Ruhezeiten (11 Std.) werden automatisch geprüft — per Drag-and-drop.',
+    desc: 'Plane die Woche per Drag-and-drop und veröffentliche sie, wenn sie steht. Überschneidungen und Schichten über 10 Stunden werden verhindert, geplante Wochenstunden siehst Du direkt je Person.',
     cta: 'Mehr zur Dienstplanung',
   },
   {
@@ -23,7 +25,7 @@ const FEATURES = [
       </svg>
     ),
     title: 'Digitale Zeiterfassung',
-    desc: '100 % BAG- & ArbZG-konform. Stempeln per Smartphone, PIN-Kiosk oder Geofencing. Pausen (§ 4 ArbZG), 10-Stunden-Höchstgrenze und 11-stündige Ruhezeit werden in Echtzeit dokumentiert und geprüft.',
+    desc: 'Stempeln am Tablet per PIN, auch wenn das Internet ausfällt, oder mit dem Smartphone am NFC-Tag im WLAN des Betriebs. Die Auswertung zeigt Verstöße bei Pausen, Ruhezeit und Höchstarbeitszeit.',
     cta: 'Mehr zur Zeiterfassung',
   },
   {
@@ -32,8 +34,8 @@ const FEATURES = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 14l6-6m-5.5 1.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
       </svg>
     ),
-    title: 'Lohnvorbereitung & DATEV',
-    desc: 'Vom Stundenzettel zum Steuerberater in 60 Sekunden. Nacht-, Sonn- und Feiertagszuschläge (SFN) werden automatisch berechnet. Export im DATEV-Format oder als CSV — fertig für die Lohnbuchhaltung.',
+    title: 'Lohnvorbereitung',
+    desc: 'Stunden, Pausen und Bruttolohn je Mitarbeiter als CSV-Datei für Dein Steuerbüro. Die Minijob-Übersicht warnt, bevor jemand die Verdienstgrenze erreicht.',
     cta: 'Mehr zur Lohnabrechnung',
   },
   {
@@ -42,47 +44,34 @@ const FEATURES = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
       </svg>
     ),
-    title: 'HR, Urlaub & Team',
-    desc: 'Krankmeldungen (eAU), Urlaubsanträge und Onboarding an einem Ort. Schichttausche ohne private WhatsApp-Gruppen — datenschutzkonform und transparent. Neue Mitarbeiter in Minuten onboarden.',
-    cta: 'Mehr zu HR & Kommunikation',
+    title: 'Team & Nachweise',
+    desc: 'Rollen für Inhaber, Schichtleitung und Mitarbeiter, Aufgabenlisten für den Schichtalltag. Jede Korrektur an einer Arbeitszeit wird mit Grund, Person und Zeitpunkt festgehalten.',
+    cta: 'Mehr zu Team & Nachweisen',
   },
 ]
 
-const STATS = [
-  { value: '18 Std.', label: 'monatlich gespart an Admin- & Planungszeit' },
-  { value: '100 %', label: 'BAG- & ArbZG-konform — Pausen & Ruhezeiten' },
-  { value: '92 %', label: 'Zufriedenheit der Mitarbeitenden mit der App' },
-]
-
-const TESTIMONIALS = [
-  {
-    quote:
-      'Früher habe ich jeden Sonntag 4 Stunden Dienstpläne geschrieben und Schichttausche via WhatsApp hinterhergejagt. Heute mache ich das in 20 Minuten. Besonders die automatische Pausenkontrolle nimmt mir riesige rechtliche Sorgen ab.',
-    name: 'Marcella Weber',
-    role: 'Inhaberin, Café & Rösterei Neukölln, Berlin',
-    initials: 'MW',
-  },
-  {
-    quote:
-      'Die Übergabe an unser Steuerbüro war früher ein Albtraum aus handschriftlichen Zetteln. Jetzt laden wir am Monatsende einfach die DATEV-Datei hoch. Unser Steuerberater liebt es genauso wie wir.',
-    name: 'Florian Huber',
-    role: 'Geschäftsführer, Huber Friseure & Barber, München',
-    initials: 'FH',
-  },
+// Net prices per active employee and month. Keep in step with legal-texts/leistungsbeschreibung-und-preise.md.
+const PRICES = [
+  { label: '1. bis 24. Mitarbeiter', firstYear: '1,95 €', regular: '3,90 €' },
+  { label: 'ab dem 25. Mitarbeiter', firstYear: '1,60 €', regular: '3,20 €' },
 ]
 
 const FAQS = [
   {
-    q: 'Ist die Zeiterfassung wirklich 100 % BAG- und ArbZG-konform?',
-    a: 'Ja. Das Bundesarbeitsgericht (BAG) verpflichtet Arbeitgeber zur systematischen Erfassung von Beginn, Ende und Dauer der täglichen Arbeitszeit. Shifteroo erfasst Zeiten manipulationssicher, weist auf gesetzliche Mindestpausen (nach § 4 ArbZG) hin und warnt bei Überschreitung der maximalen Arbeitszeit von 10 Stunden oder Unterschreitung der 11-stündigen Ruhezeit (§ 5 ArbZG). Bei Betriebsprüfungen hast Du alle Nachweise auf Knopfdruck.',
+    q: 'Hilft Shifteroo bei der Pflicht zur Arbeitszeiterfassung?',
+    a: 'Ja. Shifteroo erfasst Beginn, Ende und Pausen der täglichen Arbeitszeit und hält Korrekturen nachvollziehbar fest. Die Auswertung weist auf fehlende Pausen (§ 4 ArbZG), zu lange Arbeitstage (§ 3 ArbZG) und zu kurze Ruhezeiten (§ 5 ArbZG) hin. Für die Einhaltung der Regeln bleibt Dein Betrieb verantwortlich.',
   },
   {
-    q: 'Wie funktioniert die Übergabe an mein Steuerbüro oder DATEV?',
-    a: 'Mit einem Klick. Alle genehmigten Stunden, Abwesenheiten (Urlaub, Krankheit) und relevanten Zuschläge (Nacht, Sonn- und Feiertag) werden automatisch aufbereitet. Du exportierst eine standardisierte Datei im DATEV LODAS- oder Lohn-und-Gehalt-Format, die Deine Kanzlei direkt ohne manuelle Nacharbeit einlesen kann. Zusätzlich führen wir eine Minijob-Warnliste für die 633-€-Grenze.',
+    q: 'Wie kommen die Stunden zu meinem Steuerbüro?',
+    a: 'Du exportierst Stunden, Pausen und Bruttolohn je Mitarbeiter für den gewünschten Zeitraum als CSV-Datei. Einen DATEV-Export gibt es derzeit noch nicht.',
   },
   {
-    q: 'Gibt es einen kostenlosen Tarif für kleine Teams?',
-    a: 'Ja. Für Betriebe mit bis zu 5 Mitarbeitenden an einem Standort bieten wir eine dauerhaft kostenlose Basisversion an — inklusive digitaler Schichtplanung und Zeiterfassung. Keine Testphasen-Falle, keine versteckten Kosten. Wenn Dein Team wächst, kannst Du jederzeit flexibel upgraden. Zusätzlich gibt es 14 Tage Pro-Test mit voller Funktionalität.',
+    q: 'Was passiert nach der Testphase?',
+    a: 'Nichts automatisch. Du gibst für den Test keine Zahlungsdaten an, und er geht nicht von selbst in ein bezahltes Abo über.',
+  },
+  {
+    q: 'Bekomme ich meine Daten wieder heraus?',
+    a: 'Ja. Als Inhaber lädst Du jederzeit alle Daten Deines Betriebs als CSV und JSON herunter, ohne Aufpreis.',
   },
 ]
 
@@ -103,6 +92,7 @@ export default function Landing() {
     password: '', password_confirm: '',
   })
   const [captcha, setCaptcha] = useState('')
+  const [accepted, setAccepted] = useState(false)
   const [regError, setRegError] = useState('')
 
   async function handleLogin(e: React.FormEvent) {
@@ -124,7 +114,7 @@ export default function Landing() {
     setLoading(true)
     setRegError('')
     try {
-      await register({ ...regData, turnstile_token: captcha })
+      await register({ ...regData, turnstile_token: captcha, accept_terms: accepted })
       navigate('/dashboard')
     } catch (err: any) {
       setRegError(
@@ -154,9 +144,8 @@ export default function Landing() {
           </a>
           <nav className="hidden lg:flex items-center gap-8">
             <a href="#features" className="text-sm font-medium text-ink/60 hover:text-accent transition-colors">Funktionen</a>
-            <a href="#kunden" className="text-sm font-medium text-ink/60 hover:text-accent transition-colors">Kunden</a>
             <a href="#preise" className="text-sm font-medium text-ink/60 hover:text-accent transition-colors">Preise</a>
-            <a href="#faq" className="text-sm font-medium text-ink/60 hover:text-accent transition-colors">Ressourcen</a>
+            <a href="#faq" className="text-sm font-medium text-ink/60 hover:text-accent transition-colors">Fragen</a>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
             <button
@@ -181,16 +170,16 @@ export default function Landing() {
       <section className="relative pt-28 sm:pt-36 pb-16 sm:pb-24 px-5 sm:px-6">
         <div className="max-w-4xl mx-auto text-center">
           <span className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wider bg-wash text-accent mb-6 border border-hairline">
-            Die #1 App für Schichtbetriebe in Deutschland
+            Für Schichtbetriebe in Deutschland
           </span>
           <p className="text-sm font-bold text-terracotta tracking-widest uppercase mb-3">Planen. Erfassen. Abrechnen.</p>
           <h1 className="font-serif text-4xl sm:text-5xl md:text-[3.5rem] font-medium text-ink leading-[1.08] mb-5 tracking-tightest">
-            Rechtssichere <em className="italic text-accent">Zeiterfassung</em>,<br className="hidden sm:block" />
+            Einfache <em className="italic text-accent">Zeiterfassung</em>,{' '}<br className="hidden sm:block" />
             gemacht für Dein Team.
           </h1>
           <p className="text-base sm:text-lg text-ink/60 max-w-2xl mx-auto mb-8 leading-relaxed">
-            Dienstplanung, rechtssichere Zeiterfassung (BAG-konform) und DATEV-Lohnvorbereitung an einem Ort.
-            Schluss mit Excel, Zettelwirtschaft und rechtlicher Unsicherheit.
+            Dienstplanung, Zeiterfassung und Lohnvorbereitung an einem Ort.
+            Schluss mit Excel und Zettelwirtschaft.
           </p>
 
           <form
@@ -216,20 +205,8 @@ export default function Landing() {
             </button>
           </form>
           <p className="text-xs text-ink/45 mb-10">
-            Keine Kreditkarte nötig · In 2 Min. startklar · 100 % DSGVO-konform
+            Keine Kreditkarte nötig · Gehostet in Deutschland
           </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8 text-sm text-ink/55">
-            <div className="flex items-center gap-1.5">
-              <span className="text-amber-500 font-bold">4.9</span>
-              <span className="text-amber-400 tracking-tighter">★★★★★</span>
-              <span className="text-ink/40">App Store</span>
-            </div>
-            <div className="hidden sm:block w-px h-4 bg-pill" />
-            <p>
-              Über <strong className="text-ink font-semibold">25.000 Betriebe</strong> in DACH vertrauen uns
-            </p>
-          </div>
         </div>
       </section>
 
@@ -238,10 +215,10 @@ export default function Landing() {
         <div className="absolute bottom-0 left-0 h-24 w-full bg-gradient-to-b from-transparent to-paper pointer-events-none" />
         <div className="max-w-6xl mx-auto px-5 sm:px-6 relative z-10">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-center text-ink mb-3 tracking-tight">
-            Vier Module. Ein System.
+            Alles in einem System.
           </h2>
           <p className="text-center text-ink/50 mb-12 max-w-xl mx-auto text-sm sm:text-base">
-            Vom Schichtplan bis zur DATEV-Datei — alles, was Dein Betrieb braucht, ohne Tool-Chaos.
+            Vom Schichtplan bis zur Stundenliste fürs Steuerbüro. Alle hier genannten Funktionen sind im Preis enthalten.
           </p>
           <div className="grid sm:grid-cols-2 gap-5 lg:gap-6">
             {FEATURES.map((f) => (
@@ -267,45 +244,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Metrics + testimonials */}
-      <section id="kunden" className="py-16 sm:py-20 px-5 sm:px-6 bg-paper">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-14">
-            {STATS.map((s) => (
-              <div key={s.value} className="bg-white rounded-3xl p-6 text-center shadow-card border border-hairline">
-                <p className="text-3xl sm:text-4xl font-extrabold text-accent mb-2 tracking-tight">{s.value}</p>
-                <p className="text-sm text-ink/50 leading-snug">{s.label}</p>
-              </div>
-            ))}
-          </div>
-
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-center text-ink mb-10 tracking-tight">
-            Was Betriebe wie Deiner sagen
-          </h2>
-          <div className="grid md:grid-cols-2 gap-5 lg:gap-6">
-            {TESTIMONIALS.map((t) => (
-              <blockquote
-                key={t.name}
-                className="bg-white rounded-3xl p-6 sm:p-8 shadow-card border border-hairline flex flex-col"
-              >
-                <p className="text-ink/70 leading-relaxed text-sm sm:text-[0.95rem] flex-1 mb-6">
-                  „{t.quote}“
-                </p>
-                <footer className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-wash text-accent font-bold text-sm flex items-center justify-center shrink-0">
-                    {t.initials}
-                  </div>
-                  <div>
-                    <p className="font-bold text-ink text-sm">{t.name}</p>
-                    <p className="text-xs text-ink/45">{t.role}</p>
-                  </div>
-                </footer>
-              </blockquote>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Pricing teaser */}
       <section id="preise" className="py-16 sm:py-20 px-5 sm:px-6 bg-gradient-to-b from-wash/80 to-paper">
         <div className="max-w-3xl mx-auto text-center">
@@ -313,7 +251,32 @@ export default function Landing() {
             Fair und transparent
           </h2>
           <p className="text-ink/55 mb-8 leading-relaxed">
-            Bis 5 Mitarbeitende dauerhaft kostenlos. 14 Tage Pro ohne Kreditkarte. Wenn Dein Team wächst, wächst Shifteroo mit — ohne Tool-Wechsel.
+            30 Tage kostenlos testen, danach im ersten Jahr zum halben Preis. Monatlich kündbar.
+          </p>
+          <div className="mb-4 overflow-x-auto rounded-3xl border border-hairline bg-white p-5 shadow-card">
+            <table className="w-full text-left text-sm">
+              <thead className="text-ink/50">
+                <tr>
+                  <th className="py-2 pr-4 font-medium">Pro aktivem Mitarbeiter und Monat</th>
+                  <th className="py-2 pr-4 font-medium">12 Monate lang</th>
+                  <th className="py-2 font-medium">Danach</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PRICES.map((p) => (
+                  <tr key={p.label} className="border-t border-hairline">
+                    <td className="py-3 pr-4 text-ink/70">{p.label}</td>
+                    <td className="py-3 pr-4 text-lg font-extrabold text-accent">{p.firstYear}</td>
+                    <td className="py-3 font-semibold text-ink">{p.regular}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mb-8 text-xs leading-relaxed text-ink/50">
+            Preise zuzüglich 19 % USt., Mindestabnahme 5 Mitarbeiter. Der halbe Preis gilt für Neukunden, die bis zum
+            31.12.2027 bestellen, für die ersten 12 bezahlten Monate. Die kostenpflichtige Buchung ist noch nicht
+            freigeschaltet; bis dahin entstehen keine Kosten. Angebot nur für Unternehmen.
           </p>
           <button
             type="button"
@@ -368,15 +331,15 @@ export default function Landing() {
       <section className="py-16 sm:py-20 px-5 sm:px-6">
         <div className="max-w-3xl mx-auto bg-accent rounded-4xl p-8 sm:p-12 text-center shadow-soft">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-3 tracking-tight">
-            14 Tage kostenlos. Volle Funktionalität. Kein Risiko.
+            30 Tage kostenlos. Alle Funktionen.
           </h2>
-          <p className="text-muted mb-8 text-sm sm:text-base">
-            Keine Kreditkarte · In 2 Minuten startklar · 100 % DSGVO · Gehostet in Deutschland
+          <p className="text-white/80 mb-8 text-sm sm:text-base">
+            Keine Kreditkarte · Endet automatisch · Gehostet in Deutschland
           </p>
           <button
             type="button"
             onClick={() => setShowAuth('register')}
-            className="px-8 py-3.5 bg-accent text-white border border-accent hover:bg-ink rounded-full text-base font-bold transition-all hover:scale-[1.02] inline-block"
+            className="px-8 py-3.5 bg-white text-accent hover:bg-wash rounded-full text-base font-bold transition-all hover:scale-[1.02] inline-block"
           >
             Jetzt Shifteroo starten
           </button>
@@ -391,7 +354,7 @@ export default function Landing() {
               <img src="/logo-horizontal.png" alt="Shifteroo" className="h-8 w-auto" />
             </div>
             <p className="text-sm text-ink/50 leading-relaxed">
-              Planen. Erfassen. Abrechnen. — für Cafés, Einzelhandel, Salons und Handwerk in DACH.
+              Planen. Erfassen. Abrechnen. Für Cafés, Einzelhandel, Salons und Handwerk.
             </p>
           </div>
           <div>
@@ -399,8 +362,7 @@ export default function Landing() {
             <ul className="space-y-2 text-sm text-ink/55">
               <li><a href="#features" className="hover:text-accent">Funktionen</a></li>
               <li><a href="#preise" className="hover:text-accent">Preise</a></li>
-              <li><a href="#kunden" className="hover:text-accent">Kunden</a></li>
-              <li><a href="#faq" className="hover:text-accent">Ressourcen</a></li>
+              <li><a href="#faq" className="hover:text-accent">Fragen</a></li>
             </ul>
           </div>
           <div>
@@ -414,14 +376,14 @@ export default function Landing() {
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-accent mb-3">Sicherheit</p>
             <p className="text-sm text-ink/55 leading-relaxed">
-              🇩🇪 Gehostet in Deutschland<br />
-              100 % DSGVO-konform · EU-Server
+              Gehostet in Deutschland<br />
+              Keine Werbe- oder Analyse-Cookies
             </p>
           </div>
         </div>
         <div className="max-w-6xl mx-auto flex flex-wrap justify-between gap-3 pt-6 border-t border-hairline/50 text-xs text-terracotta">
           <p>© {new Date().getFullYear()} Shifteroo. Made in Berlin.</p>
-          <p>Keine Datenweitergabe an Dritte</p>
+          <nav className="flex flex-wrap gap-x-4 gap-y-1"><ContractLinks /></nav>
         </div>
       </footer>
 
@@ -452,7 +414,7 @@ export default function Landing() {
               </button>
             </div>
 
-            <SocialLogin onSuccess={() => navigate('/dashboard')} />
+            <SocialLogin onSuccess={() => navigate('/dashboard')} acceptTerms={showAuth === 'register' && accepted} />
 
             {showAuth === 'login' ? (
               <form onSubmit={handleLogin} className="space-y-4">
@@ -553,6 +515,7 @@ export default function Landing() {
                 </div>
                 {regError && <p className="text-red-500 text-sm">{regError}</p>}
                 <Captcha onToken={setCaptcha} />
+                <TermsConsent accepted={accepted} onChange={setAccepted} />
                 <button
                   type="submit"
                   disabled={loading}

@@ -24,13 +24,14 @@ interface AuthContextType {
   token: string | null
   login: (username: string, password: string) => Promise<void>
   register: (data: RegisterData) => Promise<void>
-  loginWithGoogle: (idToken: string) => Promise<void>
+  loginWithGoogle: (idToken: string, acceptTerms?: boolean) => Promise<void>
   logout: () => void
   refreshUser: () => Promise<void>
   isLoading: boolean
 }
 
 interface RegisterData {
+  accept_terms?: boolean
   username: string
   email: string
   password: string
@@ -84,8 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await startSession(res.data.token, res.data.user)
   }
 
-  const loginWithGoogle = async (idToken: string) => {
-    const res = await api.post('/auth/google/', { id_token: idToken })
+  const loginWithGoogle = async (idToken: string, acceptTerms = false) => {
+    const res = await api.post('/auth/google/', { id_token: idToken, accept_terms: acceptTerms })
     await startSession(res.data.token, res.data.user)
   }
 

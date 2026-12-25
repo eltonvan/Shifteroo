@@ -15,7 +15,7 @@ from .serializers import (
     UserSerializer, RegisterSerializer, LoginSerializer, ChangePasswordSerializer,
     AuthTokenResponseSerializer, MessageSerializer, ForcePasswordResetSerializer,
     GoogleLoginSerializer, CurrentUserSerializer,
-    PasswordResetRequestSerializer, PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer, PasswordResetConfirmSerializer, TERMS_REQUIRED, record_terms,
 )
 
 
@@ -26,7 +26,10 @@ from .serializers import (
 @throttle_classes([])
 def public_config(request):
     """Settings the sign-up form needs before anyone is signed in."""
-    return Response({'turnstile_site_key': settings.TURNSTILE_SITE_KEY if captcha_enabled() else ''})
+    return Response({
+        'turnstile_site_key': settings.TURNSTILE_SITE_KEY if captcha_enabled() else '',
+        'terms_version': settings.TERMS_VERSION,
+    })
 
 
 @extend_schema(
@@ -126,6 +129,8 @@ def google_login(request):
                 status=status.HTTP_409_CONFLICT,
             )
     else:
+        if settings.TERMS_VERSION and not serializer.validated_data['accept_terms']:
+            return Response({'detail': TERMS_REQUIRED}, status=status.HTTP_400_BAD_REQUEST)
         username = email.split('@')[0]
         base = username
         n = 1
@@ -140,6 +145,7 @@ def google_login(request):
         )
         user.set_unusable_password()
         user.save(update_fields=['password'])
+        record_terms(user)
 
     token = AuthToken.objects.create(user=user)
     profile = getattr(user, 'company_employeeprofile', None)

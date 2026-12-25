@@ -3,9 +3,11 @@ from rest_framework.exceptions import Throttled
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth import authenticate
+from django.conf import settings
 from django.core.cache import cache
+from django.db import transaction
 
-from .models import AuthToken
+from .models import AuthToken, TermsAcceptance
 from .password_reset import INVALID_LINK, user_for_link
 
 def login_failure_key(username, address=None):
@@ -26,6 +28,14 @@ def clear_login_failures(username):
     """A new password ends every lockout of that account: counters of the old generation are dropped."""
     name = username.strip().lower()
     cache.set(f'login_generation:{name}', cache.get(f'login_generation:{name}', 0) + 1, None)
+
+
+TERMS_REQUIRED = 'Bitte AGB und Auftragsverarbeitung akzeptieren.'
+
+
+def record_terms(user):
+    if settings.TERMS_VERSION:
+        TermsAcceptance.objects.create(user=user, version=settings.TERMS_VERSION)
 
 
 def _sign_out_other_devices(request):
@@ -49,10 +59,16 @@ class RegisterSerializer(serializers.ModelSerializer):
     password_confirm = serializers.CharField(write_only=True)
 
     email = serializers.EmailField()
+    accept_terms = serializers.BooleanField(write_only=True, default=False)
 
     class Meta:
         model = User
-        fields = ('username', 'email', 'password', 'password_confirm', 'first_name', 'last_name')
+        fields = ('username', 'email', 'password', 'password_confirm', 'first_name', 'last_name', 'accept_terms')
+
+    def validate_accept_terms(self, value):
+        if settings.TERMS_VERSION and not value:
+            raise serializers.ValidationError(TERMS_REQUIRED)
+        return value
 
     def validate_email(self, value):
         # Logging in by email only works while an address belongs to exactly one account.
@@ -72,7 +88,10 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data.pop('password_confirm')
-        user = User.objects.create_user(**validated_data)
+        validated_data.pop('accept_terms', None)
+        with transaction.atomic():
+            user = User.objects.create_user(**validated_data)
+            record_terms(user)
         return user
 
 def resolve_login(identifier):
@@ -186,6 +205,7 @@ class MessageSerializer(serializers.Serializer):
 
 class GoogleLoginSerializer(serializers.Serializer):
     id_token = serializers.CharField(write_only=True)
+    accept_terms = serializers.BooleanField(write_only=True, default=False)
 
 
 class ForcePasswordResetSerializer(serializers.Serializer):

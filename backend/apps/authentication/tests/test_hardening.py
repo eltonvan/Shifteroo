@@ -3,7 +3,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from apps.authentication.models import AuthToken, hash_key
+from apps.authentication.models import AuthToken, TermsAcceptance, hash_key
 from apps.authentication.serializers import LOGIN_FAILURE_LIMIT
 
 PASSWORD = 'TestPass123!'
@@ -73,3 +73,33 @@ class LockoutTests(TestCase):
         self.assertEqual(self.attempt('203.0.113.9', PASSWORD).status_code, 429)
         clear_login_failures('sam')
         self.assertEqual(self.attempt('203.0.113.9', PASSWORD).status_code, 200)
+
+
+class TermsTests(TestCase):
+    payload = RegistrationTests.payload
+
+    def setUp(self):
+        cache.clear()
+
+    def register(self, **extra):
+        return APIClient().post('/api/auth/register/', {**self.payload, **extra}, format='json')
+
+    def test_not_asked_for_while_the_texts_are_drafts(self):
+        self.assertEqual(self.register().status_code, 201)
+        self.assertEqual(TermsAcceptance.objects.count(), 0)
+
+    @override_settings(TERMS_VERSION='2027-01')
+    def test_published_terms_must_be_accepted(self):
+        response = self.register()
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('accept_terms', response.data)
+        self.assertEqual(self.register(accept_terms=False).status_code, 400)
+        self.assertFalse(User.objects.exists())
+
+    @override_settings(TERMS_VERSION='2027-01')
+    def test_version_and_time_are_recorded(self):
+        self.assertEqual(self.register(accept_terms=True).status_code, 201)
+        accepted = TermsAcceptance.objects.get()
+        self.assertEqual((accepted.user.username, accepted.version), ('newbie', '2027-01'))
+        self.assertIsNotNone(accepted.accepted_at)
+        self.assertEqual(APIClient().get('/api/auth/config/').data['terms_version'], '2027-01')

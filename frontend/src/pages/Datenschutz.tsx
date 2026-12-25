@@ -26,7 +26,7 @@ export default function Datenschutz() {
         <p>
           Beim Aufruf verarbeitet unser Server technisch notwendige Daten: IP-Adresse, Datum und Uhrzeit, aufgerufene Adresse,
           Statuscode und Browserkennung. Das dient dem sicheren und stabilen Betrieb sowie der Abwehr von Angriffen
-          (Art. 6 Abs. 1 lit. f DSGVO). Die Protokolle werden nur so lange gespeichert, wie es dafür erforderlich ist.
+          (Art. 6 Abs. 1 lit. f DSGVO). Die Größe der Protokolle ist begrenzt; ältere Einträge werden automatisch überschrieben.
         </p>
         <p>
           Der Server steht in Deutschland. Der Datenverkehr läuft über die Infrastruktur von Cloudflare (Cloudflare, Inc., USA;
@@ -40,6 +40,7 @@ export default function Datenschutz() {
         <p>
           Bei der Registrierung verarbeiten wir Vor- und Nachname, Benutzername, E-Mail-Adresse und Ihr Passwort (nur als
           verschlüsselter Hashwert). Für Ihren Betrieb speichern Sie zusätzlich Firmenname, Anschrift, Steuernummer und Standorte.
+          Akzeptieren Sie dabei AGB und Auftragsverarbeitung, speichern wir Version und Zeitpunkt als Nachweis.
           Rechtsgrundlage ist die Durchführung des Nutzungsvertrags bzw. vorvertraglicher Maßnahmen (Art. 6 Abs. 1 lit. b DSGVO).
           Wir speichern Ihre Daten, solange das Konto besteht, und löschen sie danach, soweit keine gesetzliche Aufbewahrungspflicht
           entgegensteht.
@@ -98,7 +99,17 @@ export default function Datenschutz() {
         <p>Die verwendeten Schriftarten werden von unserem eigenen Server geladen. Es findet keine Verbindung zu Google Fonts statt.</p>
       </LegalSection>
 
-      <LegalSection title="9. Ihre Rechte">
+      <LegalSection title="9. Datensicherung">
+        <p>
+          Wir sichern die Datenbank täglich, damit nach einem Ausfall keine Daten verloren gehen (Art. 6 Abs. 1 lit. f und
+          Art. 32 DSGVO). Eine Kopie wird vor der Übertragung verschlüsselt und bei Cloudflare, Inc. (USA; Dienst R2)
+          gespeichert; Cloudflare kann den Inhalt nicht lesen. Für die Übermittlung gilt die unter Nr. 2 genannte Absicherung.
+          Gelöschte Daten können bis zum Ablauf der Sicherungen dort enthalten sein:
+          {' '}<Fill value={operator.backupRetention} />.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="10. Ihre Rechte">
         <p>
           Sie haben das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18),
           Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21 DSGVO).

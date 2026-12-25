@@ -8,6 +8,7 @@ import CookieNotice from './components/CookieNotice'
 
 const Impressum = lazy(() => import('./pages/Impressum'))
 const Datenschutz = lazy(() => import('./pages/Datenschutz'))
+const LegalText = lazy(() => import('./pages/LegalText'))
 const MyApp = lazy(() => import('./pages/MyApp'))
 const Kiosk = lazy(() => import('./pages/Kiosk'))
 const Login = lazy(() => import('./pages/Login'))
@@ -34,7 +35,7 @@ function PageFallback() {
 
 function App() {
   const location = useLocation()
-  const isPublic = location.pathname === '/' || location.pathname === '/login' || location.pathname === '/register' || location.pathname === '/forgot-password' || location.pathname === '/reset-password' || ['/kiosk', '/app', '/tap', '/impressum', '/datenschutz'].includes(location.pathname)
+  const isPublic = location.pathname === '/' || location.pathname === '/login' || location.pathname === '/register' || location.pathname === '/forgot-password' || location.pathname === '/reset-password' || ['/kiosk', '/app', '/tap', '/impressum', '/datenschutz', '/agb', '/av-vertrag', '/anbieterwechsel', '/leistungen'].includes(location.pathname)
 
   const routes = (
     <Suspense fallback={<PageFallback />}>
@@ -43,6 +44,10 @@ function App() {
         <Route path="/" element={Capacitor.isNativePlatform() ? <Navigate to="/app" replace /> : <Landing />} />
         <Route path="/impressum" element={<Impressum />} />
         <Route path="/datenschutz" element={<Datenschutz />} />
+        <Route path="/agb" element={<LegalText name="agb" />} />
+        <Route path="/av-vertrag" element={<LegalText name="avv" />} />
+        <Route path="/anbieterwechsel" element={<LegalText name="wechsel" />} />
+        <Route path="/leistungen" element={<LegalText name="leistung" />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />

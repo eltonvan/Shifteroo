@@ -13,6 +13,8 @@ export const operator = {
   // Leave empty if there is none (e.g. small business under § 19 UStG).
   vatId: '',
   // Data protection authority responsible for the operator's place of residence / seat.
+  // How long deleted data can survive in backups, e.g. 'höchstens 90 Tage'. Must match the server's settings.
+  backupRetention: '[Aufbewahrungsdauer der Sicherungen ergänzen]',
   supervisoryAuthority: '[zuständige Landesdatenschutzbehörde ergänzen]',
 }
 

@@ -723,6 +723,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/EmployeeInviteResponse'
           description: ''
+  /api/export/full/:
+    get:
+      operationId: export_full_retrieve
+      tags:
+      - export
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/kiosk-devices/:
     get:
       operationId: kiosk_devices_list
@@ -3644,6 +3660,10 @@ components:
           type: string
           writeOnly: true
           minLength: 1
+        accept_terms:
+          type: boolean
+          writeOnly: true
+          default: false
       required:
       - id_token
     KioskDevice:
@@ -4598,6 +4618,10 @@ components:
           type: string
           title: Nachname
           maxLength: 150
+        accept_terms:
+          type: boolean
+          writeOnly: true
+          default: false
       required:
       - email
       - password

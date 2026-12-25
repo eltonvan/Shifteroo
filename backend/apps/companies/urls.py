@@ -12,6 +12,7 @@ from .kiosk_views import (
 from .clock_views import (
     KioskPunchViewSet, KioskRosterView, KioskSyncView, my_overview, tap, tap_tag,
 )
+from .export_views import full_export
 from .reporting_views import compliance_violations, minijob_status, timesheet_export
 
 router = DefaultRouter()
@@ -38,5 +39,6 @@ urlpatterns = [
     path('me/overview/', my_overview, name='my-overview'),
     path('reports/compliance-violations/', compliance_violations, name='compliance-violations'),
     path('reports/minijob-status/', minijob_status, name='minijob-status'),
+    path('export/full/', full_export, name='full-export'),
     path('reports/timesheet-export/', timesheet_export, name='timesheet-export'),
 ]

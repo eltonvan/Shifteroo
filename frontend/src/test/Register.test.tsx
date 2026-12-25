@@ -32,7 +32,7 @@ describe('Register Page', () => {
     expect(screen.getByLabelText('Benutzername')).toBeInTheDocument()
     expect(screen.getByLabelText('E-Mail')).toBeInTheDocument()
     expect(screen.getByLabelText('Passwort')).toBeInTheDocument()
-    expect(screen.getByLabelText('Passwort bestatigen')).toBeInTheDocument()
+    expect(screen.getByLabelText('Passwort bestätigen')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Registrieren' })).toBeInTheDocument()
   })
 
@@ -52,12 +52,12 @@ describe('Register Page', () => {
     await user.type(screen.getByLabelText('Benutzername'), 'testuser')
     await user.type(screen.getByLabelText('E-Mail'), 'test@example.com')
     await user.type(screen.getByLabelText('Passwort'), 'Password123!')
-    await user.type(screen.getByLabelText('Passwort bestatigen'), 'DifferentPass1!')
+    await user.type(screen.getByLabelText('Passwort bestätigen'), 'DifferentPass1!')
 
     await user.click(screen.getByRole('button', { name: 'Registrieren' }))
 
     await waitFor(() => {
-      expect(screen.getByText(/Passworter stimmen nicht uberein/i)).toBeInTheDocument()
+      expect(screen.getByText(/Passwörter stimmen nicht überein/i)).toBeInTheDocument()
     })
   })
 
@@ -75,7 +75,7 @@ describe('Register Page', () => {
     await user.type(screen.getByLabelText('Benutzername'), 'existing')
     await user.type(screen.getByLabelText('E-Mail'), 'test@example.com')
     await user.type(screen.getByLabelText('Passwort'), 'SecurePass123!')
-    await user.type(screen.getByLabelText('Passwort bestatigen'), 'SecurePass123!')
+    await user.type(screen.getByLabelText('Passwort bestätigen'), 'SecurePass123!')
 
     await user.click(screen.getByRole('button', { name: 'Registrieren' }))
 
@@ -93,6 +93,6 @@ describe('Register Page', () => {
     expect(screen.getByLabelText('Benutzername')).toBeRequired()
     expect(screen.getByLabelText('E-Mail')).toBeRequired()
     expect(screen.getByLabelText('Passwort')).toBeRequired()
-    expect(screen.getByLabelText('Passwort bestatigen')).toBeRequired()
+    expect(screen.getByLabelText('Passwort bestätigen')).toBeRequired()
   })
 })

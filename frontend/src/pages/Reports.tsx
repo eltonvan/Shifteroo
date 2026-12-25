@@ -44,6 +44,8 @@ export default function Reports() {
   const [period, setPeriod] = useState<Period>('this_month')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
   const [tab, setTab] = useState<'compliance' | 'minijob' | 'export'>('compliance')
   const { user } = useAuth()
   // Minijob and export endpoints are owner-only; supervisors see the compliance tab.
@@ -81,6 +83,24 @@ export default function Reports() {
     },
     enabled: tab === 'export',
   })
+
+  async function handleFullExport() {
+    setExporting(true)
+    setExportError('')
+    try {
+      const res = await api.get('/export/full/', { responseType: 'blob' })
+      const url = URL.createObjectURL(res.data)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `shifteroo-export-${new Date().toISOString().slice(0, 10)}.zip`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch {
+      setExportError('Der Export ist fehlgeschlagen. Bitte erneut versuchen.')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   function handleCSV() {
     if (!exportData?.employees) return
@@ -211,13 +231,23 @@ export default function Reports() {
       {/* Tab 3: Export */}
       {tab === 'export' && (
         <div>
+          <div className="bg-white rounded-xl border p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-stone-600">
+              Alle Daten des Betriebs als ZIP (CSV und JSON): Mitarbeiter, Schichten, Zeiteinträge, Korrekturen und Aufgaben.
+            </p>
+            <button onClick={handleFullExport} disabled={exporting}
+              className="px-4 py-2 border border-accent text-accent rounded-lg text-sm font-medium hover:bg-wash disabled:opacity-50">
+              {exporting ? 'Wird erstellt...' : 'Alle Daten herunterladen'}
+            </button>
+            {exportError && <p role="alert" className="w-full text-sm text-red-600">{exportError}</p>}
+          </div>
           {loadingE ? <p className="text-stone-400">Lade...</p> : exportData?.employees && exportData.employees.length === 0 ? (
             <div className="bg-white rounded-xl border p-8 text-center text-stone-400">Keine Daten im gewählten Zeitraum.</div>
           ) : (
             <>
               <div className="flex justify-end mb-4">
                 <button onClick={handleCSV} className="px-4 py-2 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink">
-                  CSV / DATEV Export
+                  CSV-Export
                 </button>
               </div>
               <div className="bg-white rounded-xl border overflow-hidden">

@@ -37,3 +37,13 @@ class AuthToken(models.Model):
 
     def __str__(self):
         return f'{self.user_id}:{self.key[:6]}'
+
+
+class TermsAcceptance(models.Model):
+    """Which version of the AGB and AVV somebody agreed to when signing up, and when."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='terms_acceptances')
+    version = models.CharField(max_length=40)
+    accepted_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.user_id}: {self.version}'

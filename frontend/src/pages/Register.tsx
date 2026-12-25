@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import SocialLogin from '../components/SocialLogin'
 import Captcha from '../components/Captcha'
+import TermsConsent from '../components/TermsConsent'
 
 export default function Register() {
   const [form, setForm] = useState({
@@ -11,6 +12,7 @@ export default function Register() {
   })
   const [error, setError] = useState('')
   const [captcha, setCaptcha] = useState('')
+  const [accepted, setAccepted] = useState(false)
   const { register } = useAuth()
   const navigate = useNavigate()
 
@@ -22,11 +24,11 @@ export default function Register() {
     e.preventDefault()
     setError('')
     if (form.password !== form.password_confirm) {
-      setError('Passworter stimmen nicht uberein')
+      setError('Passwörter stimmen nicht überein')
       return
     }
     try {
-      await register({ ...form, turnstile_token: captcha })
+      await register({ ...form, turnstile_token: captcha, accept_terms: accepted })
       navigate('/dashboard')
     } catch (err: any) {
       const msg = err.response?.data
@@ -42,7 +44,7 @@ export default function Register() {
         </div>
         <h1 className="text-2xl font-extrabold mb-6 text-center text-ink">Registrieren</h1>
         {error && <div className="bg-red-50 text-red-600 p-3 rounded-xl mb-4 text-sm">{error}</div>}
-        <SocialLogin onSuccess={() => navigate('/dashboard')} />
+        <SocialLogin onSuccess={() => navigate('/dashboard')} acceptTerms={accepted} />
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -72,15 +74,12 @@ export default function Register() {
               className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none transition-colors" required />
           </div>
           <div>
-            <label htmlFor="reg-password-confirm" className="block text-sm font-medium text-ink/70 mb-1">Passwort bestatigen</label>
+            <label htmlFor="reg-password-confirm" className="block text-sm font-medium text-ink/70 mb-1">Passwort bestätigen</label>
             <input id="reg-password-confirm" type="password" name="password_confirm" value={form.password_confirm} onChange={handleChange}
               className="w-full border border-hairline rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-muted focus:border-muted focus:outline-none transition-colors" required />
           </div>
           <Captcha onToken={setCaptcha} />
-          <p className="text-xs text-ink/50">
-            Mit der Registrierung bestätigen Sie, dass Sie die <Link to="/datenschutz" className="underline hover:text-accent">Datenschutzerklärung</Link> zur
-            Kenntnis genommen haben.
-          </p>
+          <TermsConsent accepted={accepted} onChange={setAccepted} />
           <button type="submit"
             className="w-full py-3 bg-accent text-white border border-accent hover:bg-ink rounded-full font-bold transition-all hover:scale-[1.02]">
             Registrieren

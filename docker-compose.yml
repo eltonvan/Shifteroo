@@ -11,6 +11,12 @@ services:
     volumes:
       - data:/data
     restart: unless-stopped
+    # The access log holds IP addresses: old lines are overwritten instead of kept forever.
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
 
   db:
     image: postgres:17.5-alpine

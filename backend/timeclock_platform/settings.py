@@ -50,6 +50,9 @@ SEND_EMAIL_IN_BACKGROUND = True
 PASSWORD_RESET_TIMEOUT = 3600
 
 # Cloudflare Turnstile protects sign-up once both keys are set.
+# Version of the published AGB/AVV, e.g. '2027-01'. While empty the legal texts count as drafts:
+# they are not shown and sign-up does not ask for them.
+TERMS_VERSION = os.environ.get('TERMS_VERSION', '').strip()
 TURNSTILE_SITE_KEY = os.environ.get('TURNSTILE_SITE_KEY', '')
 TURNSTILE_SECRET_KEY = os.environ.get('TURNSTILE_SECRET_KEY', '')
 
