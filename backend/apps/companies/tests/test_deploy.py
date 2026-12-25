@@ -1,6 +1,7 @@
 import tempfile
 from pathlib import Path
 
+from django.conf import settings
 from django.test import RequestFactory, SimpleTestCase, override_settings
 
 from apps.companies.middleware import ClientIPMiddleware
@@ -32,6 +33,14 @@ class WebAppAddressTests(SimpleTestCase):
                     self.assertEqual(response.status_code, 200, url)
                     self.assertIn(b'root', b''.join(response.streaming_content))
                 self.assertEqual(self.client.get('/api/nothing').status_code, 404)
+
+
+class UpdateTests(SimpleTestCase):
+    def test_the_update_script_is_never_cached_in_between(self):
+        for url, expected in [('/sw.js', 'private, no-cache'), ('/assets/index-abc.js', 'public')]:
+            headers = {'Cache-Control': 'public'}
+            settings.WHITENOISE_ADD_HEADERS_FUNCTION(headers, f'/app/web{url}', url)
+            self.assertEqual(headers['Cache-Control'], expected)
 
 
 class AndroidAppTests(SimpleTestCase):

@@ -14,8 +14,16 @@ export default defineConfig(({ mode }) => ({
       disable: mode === 'app',
       registerType: 'autoUpdate',
       injectRegister: 'auto',
-      // These belong to the server, not to the app's own pages.
-      workbox: { navigateFallbackDenylist: [/^\/api/, /^\/admin/, /^\/static/] },
+      workbox: {
+        // Without this "/" would be answered from the saved copy as well.
+        directoryIndex: null,
+        navigateFallbackDenylist: [
+          // These belong to the server, not to the app's own pages.
+          /^\/api/, /^\/admin/, /^\/static/,
+          // Public pages: always the current prices and legal texts, never a saved old version.
+          /^\/(\?.*)?$/, /^\/(impressum|datenschutz|agb|av-vertrag|anbieterwechsel|leistungen)\b/,
+        ],
+      },
       manifest: {
         name: 'Shifteroo',
         short_name: 'Shifteroo',

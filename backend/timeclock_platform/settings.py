@@ -294,6 +294,11 @@ if FRONTEND_DIST.is_dir():
     WHITENOISE_ROOT = FRONTEND_DIST
     WHITENOISE_INDEX_FILE = True
 
+
+def WHITENOISE_ADD_HEADERS_FUNCTION(headers, path, url):
+    from timeclock_platform.frontend import add_file_headers
+    add_file_headers(headers, path, url)
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Set both when running behind a proxy that terminates TLS, e.g. Cloudflare Tunnel.
