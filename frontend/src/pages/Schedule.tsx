@@ -1,6 +1,7 @@
 import { useMemo, useState, type DragEvent } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api, { fetchAll, formatApiErrors } from '../services/api'
+import RuleWarnings from '../components/RuleWarnings'
 import { useAuth } from '../contexts/AuthContext'
 import { addDays, dayKey, isoWeek, span, startOfWeek, timeKey } from '../utils/dates'
 
@@ -70,6 +71,8 @@ export default function Schedule() {
   const [pendingMove, setPendingMove] = useState<{ id: number; changes: Changes; name: string } | null>(null)
   const [error, setError] = useState('')
   const [editorError, setEditorError] = useState('')
+  const [warnings, setWarnings] = useState<string[]>([])
+  const showWarnings = (res: { data?: { warnings?: string[] } } | undefined) => setWarnings(res?.data?.warnings ?? [])
 
   const days = useMemo(() => DAYS.map((_, i) => addDays(monday, i)), [monday])
   const window_ = { start: monday.toISOString(), end: addDays(monday, 7).toISOString() }
@@ -97,6 +100,7 @@ export default function Schedule() {
         rows.map((s) => (s.id === id ? { ...s, ...changes } : s)))
       return { previous }
     },
+    onSuccess: showWarnings,
     onError: (err, _vars, context) => {
       queryClient.setQueryData(shiftKey, context?.previous)
       setError(formatApiErrors(err, 'Schicht konnte nicht verschoben werden').join(' · '))
@@ -106,7 +110,7 @@ export default function Schedule() {
 
   const copy = useMutation({
     mutationFn: (shift: Changes) => api.post('/shifts/', shift),
-    onSuccess: refresh,
+    onSuccess: (res) => { showWarnings(res); refresh() },
     onError: (err) => setError(formatApiErrors(err, 'Schicht konnte nicht kopiert werden').join(' · ')),
   })
 
@@ -125,7 +129,7 @@ export default function Schedule() {
       }
       return form.id ? api.patch(`/shifts/${form.id}/`, body) : api.post('/shifts/', body)
     },
-    onSuccess: () => { setEditor(null); refresh() },
+    onSuccess: (res) => { setEditor(null); showWarnings(res); refresh() },
     onError: (err) => setEditorError(formatApiErrors(err).join(' · ')),
   })
 
@@ -233,6 +237,7 @@ export default function Schedule() {
         </p>
       )}
       {error && <p role="alert" className="text-red-700 text-sm bg-red-50 p-2 rounded-lg mb-3">{error}</p>}
+      <RuleWarnings warnings={warnings} onClose={() => setWarnings([])} />
 
       <div className="bg-white rounded-xl border border-hairline overflow-x-auto">
         <table className="w-full text-sm border-collapse table-fixed min-w-[1040px]">

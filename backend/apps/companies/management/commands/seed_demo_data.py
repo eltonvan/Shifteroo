@@ -13,7 +13,7 @@ from apps.companies.models import (
     AuditLog, Company, CompanyEmployeeProfile, KioskDevice, Location,
     Shift, TimeEntry, TimeEntryCorrection,
 )
-from config.compliance import STATUTORY_DEFAULTS
+from config.compliance import MINIMUM_WAGE
 from apps.tasks.models import (
     Task, TaskAssignment, TaskAssignmentItem, TaskTemplate, TaskTemplateItem,
 )
@@ -183,7 +183,7 @@ class Command(BaseCommand):
                          role, contract_type, max_hours, hourly_wage, minijob_cap, label, employee_list,
                          must_change_password=False):
             # Never seed below the statutory minimum wage (MiLoG).
-            hourly_wage = max(Decimal(str(hourly_wage)), STATUTORY_DEFAULTS['MINIMUM_WAGE_HOURLY_EUR'])
+            hourly_wage = max(Decimal(str(hourly_wage)), MINIMUM_WAGE[-1][1])
             user, created = User.objects.get_or_create(
                 username=username,
                 defaults={'email': email, 'first_name': first_name, 'last_name': last_name},

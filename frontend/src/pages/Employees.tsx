@@ -24,7 +24,7 @@ interface Employee {
 const EMPTY_FORM = {
   first_name: '', last_name: '', email: '',
   contract_type: 'PART_TIME',
-  hourly_wage: '14.60', max_hours_per_week: '30', pin: '',
+  hourly_wage: '', max_hours_per_week: '30', pin: '',
 }
 
 const CONTRACT_LABELS: Record<string, string> = { FULL_TIME: 'Vollzeit', PART_TIME: 'Teilzeit', MINIJOB: 'Minijob' }
@@ -113,7 +113,7 @@ export default function Employees() {
           location: locId,
           contract_type: form.contract_type,
           ...pinPayload,
-          ...(isOwner ? { hourly_wage: form.hourly_wage, max_hours_per_week: parseFloat(form.max_hours_per_week) || 30 } : {}),
+          ...(isOwner ? { ...(form.hourly_wage ? { hourly_wage: form.hourly_wage } : {}), max_hours_per_week: parseFloat(form.max_hours_per_week) || 30 } : {}),
         })
         setOtpResult(res.data.one_time_password)
       }
@@ -294,7 +294,7 @@ export default function Employees() {
                   <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-medium text-stone-700 mb-1">Stundenlohn (€)</label>
-                        <input type="number" step="0.01" value={form.hourly_wage} onChange={(e) => setForm({...form, hourly_wage: e.target.value})}
+                        <input type="number" step="0.01" placeholder="gesetzlicher Mindestlohn" value={form.hourly_wage} onChange={(e) => setForm({...form, hourly_wage: e.target.value})}
                           className="w-full border rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-muted focus:outline-none" />
                       </div>
                     <div>

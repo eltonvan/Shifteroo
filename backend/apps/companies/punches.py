@@ -38,9 +38,15 @@ def apply_punch(employee, action, at, break_minutes, source):
             raise PunchRejected('Die Pause ist länger als die Arbeitszeit')
         entry.clock_out = at
         entry.break_minutes = break_minutes
-        if worked > timedelta(hours=SUSPICIOUS_HOURS):
+        if entry.status == 'APPROVED':  # nobody can have approved hours that did not exist yet
+            entry.status, entry.approved_by = 'PENDING', None
+        # Punches from an offline tablet arrive late and may cover time booked in the meantime.
+        overlaps = TimeEntry.objects.filter(
+            employee=employee, is_void=False, clock_in__lt=at, clock_out__gt=entry.clock_in,
+        ).exclude(pk=entry.pk).exists()
+        if overlaps or worked > timedelta(hours=SUSPICIOUS_HOURS):
             entry.status = 'FLAGGED'
-        entry.save(update_fields=['clock_out', 'break_minutes', 'status', 'updated_at'])
+        entry.save(update_fields=['clock_out', 'break_minutes', 'status', 'approved_by', 'updated_at'])
         change, payload = 'UPDATE', {'clock_out': str(at), 'break_minutes': break_minutes}
 
     AuditLog.objects.create(

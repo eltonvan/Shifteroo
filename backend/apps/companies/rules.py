@@ -2,13 +2,25 @@
 
 Shift planning, the time-entry checks and both compliance reports use these,
 so a rule can only be wrong everywhere or right everywhere.
+
+Everything one person starts on one local day is one working day, also when it is split (lunch
+and dinner service): the gap in between is a break. Rest is what lies between two working days.
 """
 from collections import defaultdict
+from dataclasses import dataclass
+from datetime import timedelta
 from decimal import Decimal
 
 from django.utils import timezone
 
-from config.compliance import STATUTORY_DEFAULTS as LAW
+from config.compliance import LAW
+
+# Entries this far before a period can still matter for the rest at its beginning.
+LOOK_BACK = timedelta(days=2)
+
+
+def hours_text(hours) -> str:
+    return f'{float(hours):.1f}'.replace('.', ',')
 
 
 def _hours(seconds) -> Decimal:
@@ -25,12 +37,11 @@ def worked_hours(start, end, break_minutes) -> Decimal:
     return max(span_hours(start, end) - Decimal(break_minutes or 0) / 60, Decimal(0))
 
 
-def required_break_minutes(start, end) -> int:
-    """Minimum break. The law asks for it only when 6 / 9 hours are exceeded."""
-    span = span_hours(start, end)
-    if span > LAW['BREAK_TIER_2_THRESHOLD_HOURS']:
+def required_break_minutes(worked) -> int:
+    """Minimum break for this many hours of work (without breaks), ArbZG § 4."""
+    if worked > LAW['BREAK_TIER_2_THRESHOLD_HOURS']:
         return LAW['BREAK_TIER_2_REQUIRED_MINUTES']
-    if span > LAW['BREAK_TIER_1_THRESHOLD_HOURS']:
+    if worked > LAW['BREAK_TIER_1_THRESHOLD_HOURS']:
         return LAW['BREAK_TIER_1_REQUIRED_MINUTES']
     return 0
 
@@ -45,6 +56,41 @@ def rest_short(previous_end, next_start) -> Decimal | None:
     return rest if rest < LAW['ARBZG_MIN_REST_HOURS'] else None
 
 
+@dataclass
+class WorkingDay:
+    """One person's work on one day. `parts` are (start, end, break_minutes), by start."""
+    parts: list
+
+    @property
+    def start(self):
+        return self.parts[0][0]
+
+    @property
+    def end(self):
+        return max(end for _, end, _ in self.parts)
+
+    @property
+    def worked(self) -> Decimal:
+        return sum((worked_hours(*part) for part in self.parts), Decimal(0))
+
+    @property
+    def break_minutes(self) -> int:
+        """Recorded breaks plus gaps between the parts that are long enough to count."""
+        gaps = ((later[0] - earlier[1]).total_seconds() // 60 for earlier, later in zip(self.parts, self.parts[1:]))
+        return sum(part[2] or 0 for part in self.parts) + int(sum(g for g in gaps if g >= LAW['BREAK_SEGMENT_MINUTES']))
+
+    @property
+    def break_problem(self) -> str | None:
+        needed = required_break_minutes(self.worked)
+        if self.break_minutes < needed:
+            return f'Pause zu kurz: {self.break_minutes} Min. < {needed} Min.'
+        # A long gap later in the day does not make up for a long stretch without any break.
+        limit = LAW['BREAK_TIER_1_THRESHOLD_HOURS']
+        if any(worked_hours(*part) > limit and (part[2] or 0) < LAW['BREAK_SEGMENT_MINUTES'] for part in self.parts):
+            return f'Mehr als {limit} Stunden am Stück ohne Pause'
+        return None
+
+
 def _row(employee, entry, message, kind):
     return {
         'employee_id': employee.id,
@@ -56,11 +102,11 @@ def _row(employee, entry, message, kind):
     }
 
 
-def find_violations(entries):
+def find_violations(entries, since=None):
     """Rule breaches in time entries (with `employee__user` loaded).
 
-    The daily limit counts everything worked on one local day, however many
-    entries that is. Rest is measured from the previous entry of the person.
+    `since`: leave out breaches before this day. The entries should then reach back LOOK_BACK
+    further, so that the rest before the first day can be judged.
     """
     by_employee = defaultdict(list)
     for entry in entries:
@@ -71,29 +117,39 @@ def find_violations(entries):
     for rows in by_employee.values():
         rows.sort(key=lambda e: e.clock_in)
         employee = rows[0].employee
-        per_day = defaultdict(lambda: [Decimal(0), None])
-
+        per_day = {}
         for entry in rows:
-            needed = required_break_minutes(entry.clock_in, entry.clock_out)
-            if entry.break_minutes < needed:
-                found.append(_row(employee, entry, f'Pause zu kurz: {entry.break_minutes} Min. < {needed} Min.',
-                                  'break_deficit'))
-            day = per_day[timezone.localdate(entry.clock_in)]
-            day[0] += worked_hours(entry.clock_in, entry.clock_out, entry.break_minutes)
-            day[1] = entry
+            per_day.setdefault(timezone.localdate(entry.clock_in), []).append(entry)
 
-        for total, last in per_day.values():
-            if exceeds_daily_max(total):
+        previous = None
+        for group in per_day.values():
+            day, last = WorkingDay([(e.clock_in, e.clock_out, e.break_minutes) for e in group]), group[-1]
+            if day.break_problem:
+                found.append(_row(employee, last, day.break_problem, 'break_deficit'))
+            if exceeds_daily_max(day.worked):
                 found.append(_row(
                     employee, last,
-                    f'Tageshöchstarbeitszeit: {round(float(total), 1)} Std. > {LAW["ARBZG_MAX_DAILY_HOURS"]} Std.',
+                    f'Tageshöchstarbeitszeit: {hours_text(day.worked)} Std. > {LAW["ARBZG_MAX_DAILY_HOURS"]} Std.',
                     'daily_hours'))
-
-        for previous, current in zip(rows, rows[1:]):
-            rest = rest_short(previous.clock_out, current.clock_in)
+            rest = rest_short(previous.end, day.start) if previous else None
             if rest is not None:
                 found.append(_row(
-                    employee, current,
-                    f'Ruhezeit: {round(float(rest), 1)} Std. < {LAW["ARBZG_MIN_REST_HOURS"]} Std.',
+                    employee, group[0],
+                    f'Ruhezeit: {hours_text(max(rest, 0))} Std. < {LAW["ARBZG_MIN_REST_HOURS"]} Std.',
                     'rest_period'))
+            previous = day
+    if since:
+        found = [row for row in found if row['date'] >= since.isoformat()]
     return found
+
+
+def warnings_for(entries, moment):
+    """Texts about the working day `moment` belongs to, and about the rest before the next one.
+
+    For telling a manager right after saving. Recorded time is never refused for these reasons:
+    what was worked has to be recorded as it was (ArbZG § 16), also when it broke a rule.
+    """
+    day = timezone.localdate(moment)
+    following = (day + timedelta(days=1)).isoformat()
+    return [row['violation'] for row in find_violations(entries)
+            if row['date'] == day.isoformat() or (row['date'] == following and row['type'] == 'rest_period')]

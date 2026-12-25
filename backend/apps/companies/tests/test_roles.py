@@ -173,9 +173,10 @@ class TimeEntryRoleTests(RoleTestCase):
         self.assertEqual(self.ids(self.as_emp.get('/api/time-corrections/')), set())
         self.status(405, self.as_owner, 'post', '/api/time-corrections/', {})
 
-    def test_partial_update_cannot_bypass_daily_limit(self):
-        self.status(400, self.as_owner, 'patch', self.url(self.entry_emp1),
-                    {'clock_out': (self.entry_emp1.clock_in + timedelta(hours=20)).isoformat(), 'reason': 'r'})
+    def test_partial_update_reports_a_day_over_the_limit(self):
+        response = self.status(200, self.as_owner, 'patch', self.url(self.entry_emp1),
+                               {'clock_out': (self.entry_emp1.clock_in + timedelta(hours=20)).isoformat(), 'reason': 'r'})
+        self.assertIn('Tageshöchstarbeitszeit', ' '.join(response.data['warnings']))
 
     def test_entry_cannot_move_to_another_person(self):
         self.status(400, self.as_owner, 'patch', self.url(self.entry_emp1), {'employee': self.emp2.id})

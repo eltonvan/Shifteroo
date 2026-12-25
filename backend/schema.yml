@@ -1566,12 +1566,20 @@ paths:
   /api/reports/timesheet-export/:
     get:
       operationId: reports_timesheet_export_retrieve
+      description: |-
+        Hours and gross pay per person. Only approved time is paid; the rest is counted separately,
+        so that nobody overlooks it.
       parameters:
       - in: query
         name: end_date
         schema:
           type: string
         description: YYYY-MM-DD
+      - in: query
+        name: include_open
+        schema:
+          type: boolean
+        description: Also count finished entries nobody has approved yet.
       - in: query
         name: period
         schema:

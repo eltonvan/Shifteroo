@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api, { fetchAll, formatApiErrors } from '../services/api'
+import RuleWarnings from '../components/RuleWarnings'
 import UnmatchedPunches from '../components/UnmatchedPunches'
 import { useAuth } from '../contexts/AuthContext'
 import { addDays, dayKey, fromKeys, span, timeKey } from '../utils/dates'
@@ -84,6 +85,7 @@ export default function Timesheets() {
   const [editor, setEditor] = useState<Editor | null>(null)
   const [error, setError] = useState('')
   const [editorError, setEditorError] = useState('')
+  const [warnings, setWarnings] = useState<string[]>([])
 
   const { data: entries = [], isLoading } = useQuery({
     queryKey: ['timeentries', dateFrom, dateTo],
@@ -126,7 +128,7 @@ export default function Timesheets() {
   })
 
   const save = useMutation({
-    mutationFn: (form: Editor): Promise<unknown> => {
+    mutationFn: (form: Editor): Promise<{ data?: { warnings?: string[] } }> => {
       const times = form.to ? span(form.day, form.from, form.to) : { start: fromKeys(form.day, form.from), end: null }
       const values = {
         clock_in: times.start.toISOString(),
@@ -145,7 +147,7 @@ export default function Timesheets() {
       if (form.is_void !== before.is_void) body.is_void = form.is_void
       return api.patch(`/timeentries/${form.entry.id}/`, body)
     },
-    onSuccess: () => { setEditor(null); refresh() },
+    onSuccess: (res) => { setEditor(null); setWarnings(res?.data?.warnings ?? []); refresh() },
     onError: (err) => setEditorError(formatApiErrors(err).join(' · ')),
   })
 
@@ -190,6 +192,8 @@ export default function Timesheets() {
 
       {error && <p role="alert" className="text-red-700 text-sm bg-red-50 p-2 rounded-lg mb-3">{error}</p>}
 
+      <RuleWarnings warnings={warnings} onClose={() => setWarnings([])} />
+
       {tab === 'entries' && (
         <>
           {canManage && <UnmatchedPunches />}
@@ -232,7 +236,7 @@ export default function Timesheets() {
                     <td className="px-4 py-2 whitespace-nowrap no-underline">
                       {mayEdit(e.employee) && (
                         <span className="flex gap-3 text-xs font-medium">
-                          {!e.is_void && e.status !== 'APPROVED' && (
+                          {!e.is_void && e.clock_out && e.status !== 'APPROVED' && (
                             <button className="text-sage-700" onClick={() => setStatus.mutate({ id: e.id, status: 'APPROVED' })}>Freigeben</button>
                           )}
                           {!e.is_void && e.status !== 'FLAGGED' && (

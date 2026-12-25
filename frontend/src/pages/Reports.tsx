@@ -1,7 +1,10 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import api from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
+import { download, toCsv } from '../utils/csv'
+import { dayKey } from '../utils/dates'
 
 type Period = 'this_week' | 'last_week' | 'this_month' | 'last_month' | 'custom'
 
@@ -37,7 +40,7 @@ interface ExportEmployee {
   total_hours: number
   total_break_minutes: number
   gross_wages_eur: string
-  entries: any[]
+  unapproved_entries: number
 }
 
 export default function Reports() {
@@ -45,6 +48,7 @@ export default function Reports() {
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [exporting, setExporting] = useState(false)
+  const [includeOpen, setIncludeOpen] = useState(false)
   const [exportError, setExportError] = useState('')
   const [tab, setTab] = useState<'compliance' | 'minijob' | 'export'>('compliance')
   const { user } = useAuth()
@@ -76,10 +80,10 @@ export default function Reports() {
   })
 
   const { data: exportData, isLoading: loadingE } = useQuery({
-    queryKey: ['reports-export', params],
+    queryKey: ['reports-export', params, includeOpen],
     queryFn: async () => {
-      const res = await api.get(`/reports/timesheet-export/?${params}`)
-      return res.data as { employees: ExportEmployee[] }
+      const res = await api.get(`/reports/timesheet-export/?${params}${includeOpen ? '&include_open=1' : ''}`)
+      return res.data as { period: { from: string; to: string }; unapproved_entries: number; employees: ExportEmployee[] }
     },
     enabled: tab === 'export',
   })
@@ -89,12 +93,7 @@ export default function Reports() {
     setExportError('')
     try {
       const res = await api.get('/export/full/', { responseType: 'blob' })
-      const url = URL.createObjectURL(res.data)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `shifteroo-export-${new Date().toISOString().slice(0, 10)}.zip`
-      a.click()
-      URL.revokeObjectURL(url)
+      download(res.data, `shifteroo-export-${dayKey(new Date())}.zip`)
     } catch {
       setExportError('Der Export ist fehlgeschlagen. Bitte erneut versuchen.')
     } finally {
@@ -103,17 +102,14 @@ export default function Reports() {
   }
 
   function handleCSV() {
-    if (!exportData?.employees) return
-    const rows = [['Mitarbeiter', 'Stundenlohn', 'Gesamtstunden', 'Pausenminuten', 'Bruttolohn']]
-    for (const e of exportData.employees) {
-      rows.push([e.employee_name, e.hourly_wage, String(e.total_hours), String(e.total_break_minutes), e.gross_wages_eur])
-    }
-    const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n')
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url; a.download = `stundenexport_${new Date().toISOString().slice(0,10)}.csv`; a.click()
-    URL.revokeObjectURL(url)
+    if (!exportData) return
+    const rows = exportData.employees.map((e) => [
+      e.employee_name, Number(e.hourly_wage), e.total_hours, e.total_break_minutes, Number(e.gross_wages_eur), e.unapproved_entries,
+    ])
+    const header = ['Mitarbeiter', 'Stundenlohn (EUR)', 'Gesamtstunden', 'Pausenminuten', 'Bruttolohn (EUR)',
+      includeOpen ? 'davon nicht freigegebene Einträge' : 'Nicht freigegebene Einträge (nicht enthalten)']
+    download(new Blob([toCsv([header, ...rows])], { type: 'text/csv;charset=utf-8;' }),
+      `stundenexport_${exportData.period.from}_${exportData.period.to}.csv`)
   }
 
   return (
@@ -245,11 +241,22 @@ export default function Reports() {
             <div className="bg-white rounded-xl border p-8 text-center text-stone-400">Keine Daten im gewählten Zeitraum.</div>
           ) : (
             <>
-              <div className="flex justify-end mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <label className="flex items-center gap-2 text-sm text-stone-600">
+                  <input type="checkbox" checked={includeOpen} onChange={(e) => setIncludeOpen(e.target.checked)} />
+                  Auch nicht freigegebene Zeiten einrechnen
+                </label>
                 <button onClick={handleCSV} className="px-4 py-2 bg-accent text-white rounded-lg text-sm font-medium hover:bg-ink">
                   CSV-Export
                 </button>
               </div>
+              {!!exportData?.unapproved_entries && (
+                <p role="status" className="mb-4 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-900">
+                  {exportData.unapproved_entries} {exportData.unapproved_entries === 1 ? 'Eintrag ist' : 'Einträge sind'} noch nicht
+                  freigegeben und {includeOpen ? 'trotzdem eingerechnet (laufende Buchungen nicht)' : 'hier nicht eingerechnet'}.{' '}
+                  <Link to={`/timesheets?open=1&from=${exportData.period.from}`} className="font-semibold underline">Jetzt prüfen</Link>
+                </p>
+              )}
               <div className="bg-white rounded-xl border overflow-hidden">
                 <table className="w-full text-sm">
                   <thead>
@@ -259,6 +266,7 @@ export default function Reports() {
                       <th className="px-4 py-3 font-medium">Gesamtstunden</th>
                       <th className="px-4 py-3 font-medium">Pausen (min)</th>
                       <th className="px-4 py-3 font-medium">Bruttolohn</th>
+                      <th className="px-4 py-3 font-medium">Nicht freigegeben</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -269,6 +277,7 @@ export default function Reports() {
                         <td className="px-4 py-3 text-stone-600">{e.total_hours} h</td>
                         <td className="px-4 py-3 text-stone-600">{e.total_break_minutes}</td>
                         <td className="px-4 py-3 font-medium text-accent">{e.gross_wages_eur} €</td>
+                        <td className="px-4 py-3 text-stone-600">{e.unapproved_entries || '—'}</td>
                       </tr>
                     ))}
                   </tbody>

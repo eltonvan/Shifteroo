@@ -7,11 +7,10 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema, OpenApiParameter
-from config.compliance import STATUTORY_DEFAULTS
 from apps.companies.models import CompanyEmployeeProfile, TimeEntry
 from apps.companies.access import MANAGERS, OWNERS, get_membership, scope_queryset
 from apps.companies.params import check_range, parse_date_param
-from apps.companies.rules import find_violations
+from apps.companies.rules import LOOK_BACK, find_violations
 from apps.companies.permissions import IsTenantMember, require_roles
 from apps.companies.tenant import get_current_company
 
@@ -63,12 +62,12 @@ def compliance_violations(request):
 
     date_from, date_to = _parse_period(request)
     entries = scope_queryset(TimeEntry.objects.all(), get_membership(request)).filter(
-        clock_in__date__gte=date_from,
+        clock_in__date__gte=date_from - LOOK_BACK,
         clock_in__date__lte=date_to,
         is_void=False,
     ).select_related('employee__user').order_by('employee', 'clock_in')
 
-    violations = find_violations(entries)
+    violations = find_violations(entries, since=date_from)
     count = Counter(v['type'] for v in violations)
 
     return Response({
@@ -99,7 +98,6 @@ def minijob_status(request):
     _, date_to = _parse_period(request)
     date_from = date_to.replace(day=1)
 
-    default_limit = STATUTORY_DEFAULTS['MINIJOB_MONTHLY_LIMIT_EUR']
     employees = list(CompanyEmployeeProfile.objects.filter(
         company=company, contract_type='MINIJOB',
     ).select_related('user'))
@@ -116,7 +114,7 @@ def minijob_status(request):
     results = []
     for emp in employees:
         worked = hours[emp.id]
-        limit = emp.minijob_monthly_cap or default_limit
+        limit = emp.minijob_cap(date_to)
         gross = (worked * emp.hourly_wage).quantize(Decimal('0.01'))
         progress = float(gross / limit * 100) if limit > 0 else 0
 
@@ -140,22 +138,26 @@ def minijob_status(request):
         OpenApiParameter('period', str, OpenApiParameter.QUERY, description='this_week, last_week, this_month, last_month'),
         OpenApiParameter('start_date', str, OpenApiParameter.QUERY, description='YYYY-MM-DD'),
         OpenApiParameter('end_date', str, OpenApiParameter.QUERY, description='YYYY-MM-DD'),
+        OpenApiParameter('include_open', bool, OpenApiParameter.QUERY,
+                         description='Also count finished entries nobody has approved yet.'),
     ],
     responses={200: None},
 )
 @api_view(['GET'])
 @permission_classes([IsAuthenticated, IsTenantMember, require_roles(OWNERS)])
 def timesheet_export(request):
+    """Hours and gross pay per person. Only approved time is paid; the rest is counted separately,
+    so that nobody overlooks it."""
     company = get_current_company(request)
     if not company:
         return Response([])
 
     date_from, date_to = _parse_period(request)
+    include_open = request.query_params.get('include_open') in ('1', 'true')
     entries = TimeEntry.objects.filter(
         employee__company=company,
         clock_in__date__gte=date_from,
         clock_in__date__lte=date_to,
-        clock_out__isnull=False,
         is_void=False,
     ).select_related('employee__user').order_by('employee', 'clock_in')
 
@@ -169,9 +171,13 @@ def timesheet_export(request):
                 'hourly_wage': str(entry.employee.hourly_wage),
                 'total_hours': Decimal('0'),
                 'total_break_minutes': 0,
-                'overtime_hours': Decimal('0'),
+                'unapproved_entries': 0,
                 'entries': [],
             }
+        if entry.status != 'APPROVED':
+            per_employee[eid]['unapproved_entries'] += 1
+        if not entry.clock_out or (entry.status != 'APPROVED' and not include_open):
+            continue
         hours = paid_hours(entry)
         per_employee[eid]['total_hours'] += hours
         per_employee[eid]['total_break_minutes'] += entry.break_minutes
@@ -181,6 +187,7 @@ def timesheet_export(request):
             'clock_out': entry.clock_out.isoformat(),
             'hours': round(float(hours), 2),
             'break_minutes': entry.break_minutes,
+            'status': entry.status,
         })
 
     for row in per_employee.values():
@@ -190,5 +197,7 @@ def timesheet_export(request):
 
     return Response({
         'period': {'from': date_from.isoformat(), 'to': date_to.isoformat()},
+        'include_open': include_open,
+        'unapproved_entries': sum(row['unapproved_entries'] for row in per_employee.values()),
         'employees': list(per_employee.values()),
     })

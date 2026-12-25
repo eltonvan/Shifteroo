@@ -7,6 +7,8 @@ import hashlib
 import hmac
 from django.conf import settings
 
+from config.compliance import minijob_limit
+
 
 # The tablet repeats this derivation in the browser to check PINs while offline.
 OFFLINE_PIN_ITERATIONS = 100_000
@@ -74,7 +76,8 @@ class CompanyEmployeeProfile(models.Model):
     contract_type = models.CharField(max_length=20, choices=CONTRACT_TYPES)
     max_hours_per_week = models.FloatField(default=40.0)
     hourly_wage = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
-    minijob_monthly_cap = models.DecimalField(max_digits=10, decimal_places=2, default=633.00)
+    # A lower limit agreed with this person; 0 = the legal limit of the month in question.
+    minijob_monthly_cap = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -83,6 +86,11 @@ class CompanyEmployeeProfile(models.Model):
     pin_set_at = models.DateTimeField(null=True, blank=True)
     pin_offline = models.CharField(max_length=64, blank=True, default='')
     must_change_password = models.BooleanField(default=False)
+
+    def minijob_cap(self, on=None):
+        """What this person may earn in the month of `on` (default: this month)."""
+        legal = minijob_limit(on)
+        return min(self.minijob_monthly_cap, legal) if self.minijob_monthly_cap else legal
 
     def set_pin(self, raw_pin: str):
         if not raw_pin or not raw_pin.isdigit():

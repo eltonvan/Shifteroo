@@ -55,7 +55,7 @@ class VoidAndPayTests(RoleTestCase):
         return next((r for r in data['employees'] if r['employee_id'] == profile.id), None)
 
     def test_breaks_are_not_paid(self):
-        TimeEntry.objects.filter(pk=self.entry_emp1.pk).update(break_minutes=30)
+        TimeEntry.objects.filter(pk=self.entry_emp1.pk).update(break_minutes=30, status='APPROVED')
         row = self.export_row(self.emp1)
         self.assertEqual((row['total_hours'], row['gross_wages_eur']), (4.5, '67.50'))
 

@@ -2,13 +2,14 @@ from decimal import Decimal
 from django.db.models import Q
 from django.contrib.auth.models import User
 from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.exceptions import Throttled
 from apps.authentication.serializers import UserSerializer
-from config.compliance import STATUTORY_DEFAULTS
+from config.compliance import LAW, minimum_wage
 from .access import EMPLOYEE
 from .counters import counters
-from .rules import exceeds_daily_max, required_break_minutes, rest_short, worked_hours
+from .rules import WorkingDay, exceeds_daily_max, hours_text, required_break_minutes, span_hours, worked_hours
 from .base import ScopedPrimaryKeyRelatedField, TenantModelSerializer
 from .models import (
     Company, Location, CompanyEmployeeProfile, Shift, TimeEntry, TimeEntryCorrection,
@@ -32,7 +33,7 @@ class LocationSerializer(TenantModelSerializer):
 
 
 def validate_minimum_wage(value):
-    min_wage = STATUTORY_DEFAULTS['MINIMUM_WAGE_HOURLY_EUR']
+    min_wage = minimum_wage()
     if value < min_wage:
         raise serializers.ValidationError(
             f"Stundenlohn darf nicht unter dem gesetzlichen Mindestlohn von "
@@ -97,6 +98,9 @@ class CompanyEmployeeProfileSerializer(TenantModelSerializer):
         read_only_fields = ('company', 'pin_set_at', 'must_change_password')
 
     def validate_hourly_wage(self, value):
+        # Saving a PIN repeats the stored wage: that is no new decision.
+        if self.instance is not None and value == self.instance.hourly_wage:
+            return value
         return validate_minimum_wage(value)
 
     def update(self, instance, validated_data):
@@ -193,24 +197,30 @@ class ShiftSerializer(TenantModelSerializer):
         if end_time <= start_time:
             raise serializers.ValidationError("Endzeit muss nach der Startzeit liegen")
 
-        max_daily = STATUTORY_DEFAULTS['ARBZG_MAX_DAILY_HOURS']
-        if exceeds_daily_max(worked_hours(start_time, end_time, break_minutes)):
-            raise serializers.ValidationError(
-                f"Die tägliche Arbeitszeit darf {max_daily} Stunden nicht überschreiten (ArbZG § 3)"
-            )
-
-        needed = required_break_minutes(start_time, end_time)
+        needed = required_break_minutes(worked_hours(start_time, end_time, break_minutes))
         if break_minutes < needed:
             raise serializers.ValidationError(
                 f"Bei dieser Arbeitszeit sind mindestens {needed} Minuten Pause erforderlich (ArbZG § 4)"
             )
 
-        overlapping = Shift.objects.filter(
-            employee=self.merged(data, 'employee'), start_time__lt=end_time, end_time__gt=start_time)
+        others = Shift.objects.filter(employee=self.merged(data, 'employee'))
         if self.instance:
-            overlapping = overlapping.exclude(pk=self.instance.pk)
-        if overlapping.exists():
+            others = others.exclude(pk=self.instance.pk)
+        if others.filter(start_time__lt=end_time, end_time__gt=start_time).exists():
             raise serializers.ValidationError("Die Schicht überschneidet sich mit einer anderen Schicht")
+
+        # The limit is per day, not per shift.
+        same_day = others.filter(start_time__date=timezone.localdate(start_time))
+        day = WorkingDay(sorted([
+            (start_time, end_time, break_minutes), *same_day.values_list('start_time', 'end_time', 'break_minutes'),
+        ]))
+        if exceeds_daily_max(day.worked):
+            raise serializers.ValidationError(
+                f"Die tägliche Arbeitszeit darf {LAW['ARBZG_MAX_DAILY_HOURS']} Stunden nicht überschreiten (ArbZG § 3). "
+                f"Mit dieser Schicht wären es {hours_text(day.worked)}."
+            )
+        if day.break_problem:
+            raise serializers.ValidationError(f'{day.break_problem} (ArbZG § 4)')
 
         return data
 
@@ -243,32 +253,25 @@ class TimeEntrySerializer(TenantModelSerializer):
         clock_in = self.merged(data, 'clock_in')
         clock_out = self.merged(data, 'clock_out')
 
-        max_daily = STATUTORY_DEFAULTS['ARBZG_MAX_DAILY_HOURS']
         break_minutes = self.merged(data, 'break_minutes') or 0
 
+        # Only what cannot be true is refused. Too long, too little break or rest: that is reported
+        # (rules.warnings_for), because what was worked must be recorded as it was.
         times_changed = bool({'clock_in', 'clock_out', 'break_minutes'} & set(data))
         if times_changed and clock_out and clock_in:
             if clock_out <= clock_in:
-                raise serializers.ValidationError("Clock-out muss nach Clock-in liegen")
+                raise serializers.ValidationError('„Gehen“ muss nach „Kommen“ liegen')
+            if span_hours(clock_in, clock_out) > 24:
+                raise serializers.ValidationError('Eine Buchung kann höchstens 24 Stunden dauern')
+            if break_minutes and Decimal(break_minutes) / 60 >= span_hours(clock_in, clock_out):
+                raise serializers.ValidationError('Die Pause ist länger als die Arbeitszeit')
 
-            if exceeds_daily_max(worked_hours(clock_in, clock_out, break_minutes)):
-                raise serializers.ValidationError(
-                    f"Die tägliche Arbeitszeit darf {max_daily} Stunden nicht überschreiten (ArbZG § 3)"
-                )
-
-        if clock_in and self.instance is None:
-            # The entry before this one, not the newest: back-filling older days is legitimate.
-            previous = TimeEntry.objects.filter(
-                employee=data.get('employee'), clock_out__isnull=False, clock_out__lte=clock_in, is_void=False,
-            ).order_by('-clock_out').first()
-            if previous and rest_short(previous.clock_out, clock_in) is not None:
-                raise serializers.ValidationError(
-                    f"Zwischen zwei Schichten müssen mindestens {STATUTORY_DEFAULTS['ARBZG_MIN_REST_HOURS']} "
-                    "Stunden Ruhezeit liegen (ArbZG § 5)"
-                )
+        approves = data.get('status') == 'APPROVED'
+        if approves and not clock_out:
+            raise serializers.ValidationError('Eine laufende Buchung kann erst nach dem Ausstempeln freigegeben werden')
 
         employee = self.merged(data, 'employee')
-        if employee and clock_in and not self.merged(data, 'is_void'):
+        if (times_changed or approves or 'is_void' in data) and employee and clock_in and not self.merged(data, 'is_void'):
             others = TimeEntry.objects.filter(employee=employee, is_void=False)
             if self.instance:
                 others = others.exclude(pk=self.instance.pk)

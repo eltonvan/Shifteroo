@@ -92,7 +92,7 @@ class ShiftSerializerValidationTests(TestCase):
     def test_shift_over_9h_without_enough_break_returns_error(self):
         data = self._build_data(
             start_time=datetime(2026, 7, 24, 8, 0),
-            end_time=datetime(2026, 7, 24, 17, 5),
+            end_time=datetime(2026, 7, 24, 17, 35),  # 9h05 worked
             break_minutes=30,
         )
         serializer = ShiftSerializer(context=self.context, data=data)
@@ -131,14 +131,14 @@ class ShiftSerializerValidationTests(TestCase):
         serializer = ShiftSerializer(context=self.context, data=data)
         self.assertTrue(serializer.is_valid())
 
-    def test_9h_1min_shift_requires_45min_break(self):
-        data = self._build_data(
-            start_time=datetime(2026, 7, 24, 8, 0),
-            end_time=datetime(2026, 7, 24, 17, 1),
-            break_minutes=30,
-        )
-        serializer = ShiftSerializer(context=self.context, data=data)
-        self.assertFalse(serializer.is_valid())
+    def test_45min_break_is_needed_from_more_than_9h_worked(self):
+        for end_minute, valid in ((30, True), (31, False)):  # 9h00 and 9h01 worked
+            data = self._build_data(
+                start_time=datetime(2026, 7, 24, 8, 0),
+                end_time=datetime(2026, 7, 24, 17, end_minute),
+                break_minutes=30,
+            )
+            self.assertEqual(ShiftSerializer(context=self.context, data=data).is_valid(), valid)
 
     def test_5h_59min_shift_no_break_required(self):
         """Shifts under 6 hours don't need breaks per ArbZG SS4."""
@@ -152,7 +152,7 @@ class ShiftSerializerValidationTests(TestCase):
 
 
 class TimeEntrySerializerValidationTests(TestCase):
-    """ArbZG SS3 (10-hour daily) and SS5 (11-hour rest)."""
+    """Impossible times. Broken ArbZG rules are warnings, see test_rules.SavingTests."""
 
     def setUp(self):
         ctx = setup_full_test_context()
@@ -168,16 +168,6 @@ class TimeEntrySerializerValidationTests(TestCase):
         })
         self.assertTrue(serializer.is_valid())
 
-    def test_exceeds_10_hours_returns_error(self):
-        serializer = TimeEntrySerializer(context=self.context, data={
-            'reason': 'test',
-            'employee': self.profile.id,
-            'clock_in': datetime(2026, 7, 24, 7, 0),
-            'clock_out': datetime(2026, 7, 24, 17, 1),
-        })
-        self.assertFalse(serializer.is_valid())
-        self.assertIn('10.0 Stunden', str(serializer.errors))
-
     def test_clock_out_before_clock_in_returns_error(self):
         serializer = TimeEntrySerializer(context=self.context, data={
             'reason': 'test',
@@ -192,33 +182,6 @@ class TimeEntrySerializerValidationTests(TestCase):
             'reason': 'test',
             'employee': self.profile.id,
             'clock_in': datetime(2026, 7, 24, 9, 0),
-        })
-        self.assertTrue(serializer.is_valid())
-
-    def test_eleven_hour_rest_period_enforced(self):
-        """ArbZG SS5: 11 hours rest between shifts."""
-        # Create a previous time entry that ended 10 hours ago
-        prev_clock_out = datetime(2026, 7, 23, 22, 0)
-        create_time_entry(self.profile, clock_out=prev_clock_out)
-
-        # New entry starts only 10 hours later - violates 11-hour rest
-        serializer = TimeEntrySerializer(context=self.context, data={
-            'reason': 'test',
-            'employee': self.profile.id,
-            'clock_in': datetime(2026, 7, 24, 8, 0),
-        })
-        self.assertFalse(serializer.is_valid())
-        self.assertIn('11.0 Stunden', str(serializer.errors))
-
-    def test_11h_rest_boundary_works(self):
-        """Exactly 11 hours after previous shift should pass."""
-        prev_clock_out = datetime(2026, 7, 23, 21, 0)
-        create_time_entry(self.profile, clock_out=prev_clock_out)
-
-        serializer = TimeEntrySerializer(context=self.context, data={
-            'reason': 'test',
-            'employee': self.profile.id,
-            'clock_in': datetime(2026, 7, 24, 8, 0),
         })
         self.assertTrue(serializer.is_valid())
 

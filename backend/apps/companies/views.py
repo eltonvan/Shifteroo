@@ -17,7 +17,7 @@ from rest_framework.response import Response
 from decimal import Decimal
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 
-from config.compliance import STATUTORY_DEFAULTS
+from config.compliance import minimum_wage
 from .access import ALL_ROLES, MANAGERS, OWNERS, OWNER, EMPLOYEE, get_membership
 from .base import TenantViewSetMixin
 from .models import (
@@ -26,7 +26,7 @@ from .models import (
 )
 from .params import check_range, parse_date_param
 from .permissions import NotReadOnly
-from .rules import find_violations
+from .rules import LOOK_BACK, find_violations, warnings_for
 from .serializers import (
     CompanySerializer, LocationSerializer, CompanyEmployeeProfileSerializer,
     ShiftSerializer, TimeEntrySerializer, TimeEntryCorrectionSerializer, AuditLogSerializer,
@@ -183,7 +183,6 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
         if pin:
             validate_pin_free(membership.company, pin, membership=membership)
 
-        minijob = data['contract_type'] == 'MINIJOB'
         password = secrets.token_urlsafe(9)
         with transaction.atomic():
             user = User.objects.create_user(
@@ -197,8 +196,7 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
                 contract_type=data['contract_type'],
                 max_hours_per_week=data.get('max_hours_per_week', 40.0),
                 # Supervisors never see wages: start at minimum wage, an owner adjusts.
-                hourly_wage=data.get('hourly_wage', STATUTORY_DEFAULTS['MINIMUM_WAGE_HOURLY_EUR']),
-                minijob_monthly_cap=STATUTORY_DEFAULTS['MINIJOB_MONTHLY_LIMIT_EUR'] if minijob else 0,
+                hourly_wage=data.get('hourly_wage', minimum_wage()),
                 must_change_password=True,
             )
             if pin:
@@ -278,6 +276,24 @@ class ShiftViewSet(TenantViewSetMixin, viewsets.ModelViewSet):
     def scope_employee(self, queryset, membership):
         return queryset.filter(employee=membership.profile, status='PUBLISHED')
 
+    def _with_warnings(self, response):
+        """Adds what the plan breaks (rest between days), so the manager can still change it."""
+        shift = Shift.objects.get(pk=response.data['id'])
+        around = Shift.objects.filter(
+            employee=shift.employee_id, start_time__gte=shift.start_time - LOOK_BACK,
+            start_time__lte=shift.start_time + LOOK_BACK).select_related('employee__user')
+        # The rules are written for recorded time; a plan is checked as if it had been worked.
+        planned = [TimeEntry(id=s.id, employee=s.employee, clock_in=s.start_time, clock_out=s.end_time,
+                             break_minutes=s.break_minutes) for s in around]
+        response.data['warnings'] = warnings_for(planned, shift.start_time)
+        return response
+
+    def create(self, request, *args, **kwargs):
+        return self._with_warnings(super().create(request, *args, **kwargs))
+
+    def update(self, request, *args, **kwargs):
+        return self._with_warnings(super().update(request, *args, **kwargs))
+
     @extend_schema(request=PublishSerializer, responses={200: None})
     @action(detail=False, methods=['post'])
     def publish(self, request):
@@ -332,6 +348,24 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
+    def _with_warnings(self, response):
+        """Adds the working-time rules the saved time breaks. It is saved all the same."""
+        entry = TimeEntry.objects.get(pk=response.data['id'])
+        around = TimeEntry.objects.filter(
+            employee=entry.employee_id, is_void=False, clock_in__gte=entry.clock_in - LOOK_BACK,
+            clock_in__lte=entry.clock_in + LOOK_BACK).select_related('employee__user')
+        response.data['warnings'] = [] if entry.is_void else warnings_for(around, entry.clock_in)
+        return response
+
+    def create(self, request, *args, **kwargs):
+        return self._with_warnings(super().create(request, *args, **kwargs))
+
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        # Waits for a clock-out of the same person that is being saved, instead of overwriting it.
+        CompanyEmployeeProfile.objects.select_for_update().get(pk=self.get_object().employee_id)
+        return self._with_warnings(super().update(request, *args, **kwargs))
+
     def _check_may_manage(self, employee):
         if self.membership.is_supervisor and employee.role != EMPLOYEE:
             raise PermissionDenied('Supervisors may only edit or approve the hours of employees.')
@@ -368,6 +402,7 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
             if name in data and data[name] != getattr(entry, name)
         }
 
+        old_status = entry.status
         extra = {}
         # A full update (PUT) repeats the stored status: that is no new decision.
         status_changed = 'status' in data and data['status'] != entry.status
@@ -384,7 +419,8 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
             time_entry=instance,
             changed_by=self.request.user,
             action='UPDATE',
-            payload={'updated_fields': list(data.keys())},
+            payload={'updated_fields': list(data.keys()),
+                     **({'status': {'old': old_status, 'new': instance.status}} if old_status != instance.status else {})},
         )
 
     @extend_schema(
@@ -405,8 +441,9 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
 
         if date_from and date_to:
             check_range(parse_date_param(date_from, 'date_from'), parse_date_param(date_to, 'date_to'))
-        if date_from:
-            qs = qs.filter(clock_in__date__gte=parse_date_param(date_from, 'date_from'))
+        since = parse_date_param(date_from, 'date_from') if date_from else None
+        if since:
+            qs = qs.filter(clock_in__date__gte=since - LOOK_BACK)
         if date_to:
             qs = qs.filter(clock_in__date__lte=parse_date_param(date_to, 'date_to'))
         if employee_id:
@@ -415,7 +452,7 @@ class TimeEntryViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retriev
             qs = qs.filter(employee_id=employee_id)
 
         entries = qs.select_related('employee__user').order_by('employee', 'clock_in')
-        return Response(find_violations(entries))
+        return Response(find_violations(entries, since))
 
     @extend_schema(
         parameters=[
@@ -560,8 +597,7 @@ def onboard_company(request):
             location = Location.objects.create(company=company, **location_data)
             CompanyEmployeeProfile.objects.create(
                 user=request.user, company=company, location=location, role=OWNER,
-                contract_type='FULL_TIME', minijob_monthly_cap=0,
-                hourly_wage=STATUTORY_DEFAULTS['MINIMUM_WAGE_HOURLY_EUR'],
+                contract_type='FULL_TIME', hourly_wage=minimum_wage(),
             )
     except IntegrityError:
         return already

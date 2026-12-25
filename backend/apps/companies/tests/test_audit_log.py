@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from django.test import TestCase
 from rest_framework.test import APIClient
 from rest_framework import status
@@ -8,6 +10,10 @@ from .factory import (
     create_location, create_employee_profile, create_shift,
     create_time_entry,
 )
+
+
+# Only finished entries can be approved.
+FINISHED = (datetime(2026, 7, 20, 8, tzinfo=UTC), datetime(2026, 7, 20, 14, tzinfo=UTC))
 
 
 class AuditLogAutoCreationTests(TestCase):
@@ -42,7 +48,7 @@ class AuditLogAutoCreationTests(TestCase):
     def test_update_time_entry_creates_audit_log(self):
         from apps.companies.models import AuditLog
 
-        entry = create_time_entry(self.profile)
+        entry = create_time_entry(self.profile, *FINISHED)
         response = self.client.patch(
             f'/api/timeentries/{entry.id}/',
             {'status': 'APPROVED'},
@@ -55,7 +61,7 @@ class AuditLogAutoCreationTests(TestCase):
         ).exists())
 
     def test_approving_auto_sets_approved_by(self):
-        entry = create_time_entry(self.profile)
+        entry = create_time_entry(self.profile, *FINISHED)
         response = self.client.patch(
             f'/api/timeentries/{entry.id}/',
             {'status': 'APPROVED'},
@@ -98,7 +104,7 @@ class AuditLogAutoCreationTests(TestCase):
     def test_audit_log_has_user_info(self):
         from apps.companies.models import AuditLog
 
-        entry = create_time_entry(self.profile)
+        entry = create_time_entry(self.profile, *FINISHED)
         self.client.patch(
             f'/api/timeentries/{entry.id}/',
             {'status': 'APPROVED'},

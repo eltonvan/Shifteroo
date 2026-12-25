@@ -273,7 +273,7 @@ def my_overview(request):
     if profile.contract_type == 'MINIJOB':
         minijob = {
             'earned': round(month_hours * float(profile.hourly_wage), 2),
-            'cap': float(profile.minijob_monthly_cap),
+            'cap': float(profile.minijob_cap(today)),
         }
 
     running = open_entry(profile)
