@@ -13,7 +13,7 @@ const EMPLOYEE_PATHS = [
 ]
 
 // Paths a SUPERVISOR may not open. Everything else is allowed.
-const SUPERVISOR_DENIED_PATHS = ['/wages', '/settings', '/documents', '/onboarding', '/retirement', '/health-insurance']
+const SUPERVISOR_DENIED_PATHS = ['/wages', '/billing', '/settings', '/documents', '/onboarding', '/retirement', '/health-insurance']
 
 function isUnder(path: string, prefix: string) {
   return path === prefix || path.startsWith(`${prefix}/`)

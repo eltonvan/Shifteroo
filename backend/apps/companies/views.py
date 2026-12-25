@@ -25,6 +25,7 @@ from .models import (
     AuditLog, KioskDevice, DevicePairingCode,
 )
 from .params import check_range, parse_date_param
+from .permissions import NotReadOnly
 from .rules import find_violations
 from .serializers import (
     CompanySerializer, LocationSerializer, CompanyEmployeeProfileSerializer,
@@ -66,7 +67,7 @@ class CompanyViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Cr
                      mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """Companies are never deleted through the API. New ones come from onboarding."""
     serializer_class = CompanySerializer
-    permission_classes = [IsAuthenticated, CompanyPermission]
+    permission_classes = [IsAuthenticated, CompanyPermission, NotReadOnly]
     role_policy = {
         'list': ALL_ROLES, 'retrieve': ALL_ROLES,
         'update': OWNERS, 'partial_update': OWNERS,
@@ -136,6 +137,8 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
         'deactivate': OWNERS, 'reactivate': OWNERS,
         'reset_password': MANAGERS,
     }
+    # Someone who left must lose access, and someone locked out must get back in.
+    read_only_actions = ('deactivate', 'reset_password')
 
     @extend_schema(parameters=[_COMPANY_ID_PARAM])
     def list(self, request, *args, **kwargs):
@@ -504,6 +507,7 @@ class DevicePairingCodeViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins
     queryset = DevicePairingCode.objects.select_related('location', 'created_by').order_by('-created_at', '-id')
     serializer_class = DevicePairingCodeSerializer
     role_policy = {'list': MANAGERS, 'retrieve': MANAGERS, 'create': MANAGERS, 'destroy': MANAGERS}
+    read_only_actions = ('create', 'destroy')  # a broken tablet must be replaceable: clocking goes on
 
     @extend_schema(parameters=[_COMPANY_ID_PARAM])
     def list(self, request, *args, **kwargs):
@@ -524,6 +528,7 @@ class KioskDeviceViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.Retri
     queryset = KioskDevice.objects.select_related('location').order_by('-paired_at', '-id')
     serializer_class = KioskDeviceSerializer
     role_policy = {'list': MANAGERS, 'retrieve': MANAGERS, 'update': MANAGERS, 'partial_update': MANAGERS}
+    read_only_actions = ('update', 'partial_update')  # a lost tablet must be revocable
 
     @extend_schema(parameters=[_COMPANY_ID_PARAM])
     def list(self, request, *args, **kwargs):

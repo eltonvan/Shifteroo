@@ -7,6 +7,8 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 
+from apps.subscriptions.access import is_read_only
+
 from .models import AuthToken, TermsAcceptance
 from .password_reset import INVALID_LINK, user_for_link
 
@@ -180,6 +182,7 @@ def membership_of(user):
         'role': profile.role,
         'location_id': profile.location_id,
         'must_change_password': profile.must_change_password,
+        'read_only': is_read_only(profile.company),
     }
 
 

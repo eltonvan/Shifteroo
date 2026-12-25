@@ -7,6 +7,8 @@ interface Membership {
   role: 'OWNER' | 'SUPERVISOR' | 'EMPLOYEE'
   location_id: number | null
   must_change_password: boolean
+  // After the trial without a subscription.
+  read_only?: boolean
 }
 
 interface User {

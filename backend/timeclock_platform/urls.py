@@ -13,6 +13,7 @@ urlpatterns = [
     path('api/', include('apps.companies.urls')),
     path('api/', include('apps.authentication.urls')),
     path('api/', include('apps.tasks.urls')),
+    path('api/', include('apps.subscriptions.urls')),
 
     re_path(r'^(?!(?:api|admin|static)(?:/|$)).*$', spa),
 ]

@@ -1,5 +1,7 @@
 from rest_framework import permissions
 
+from apps.subscriptions.access import ReadOnly, is_read_only
+
 from .access import get_membership
 
 
@@ -29,6 +31,23 @@ class RolePermission(permissions.BasePermission):
         if view.action == 'metadata':
             return membership is not None
         return membership is not None and membership.role in allowed
+
+
+class NotReadOnly(permissions.BasePermission):
+    """After the trial, without a subscription, viewsets refuse changes.
+
+    Clocking, export, sign-in and billing do not use this class and keep working. A viewset lists
+    the actions that must stay possible in `read_only_actions`.
+    """
+
+    def has_permission(self, request, view):
+        if request.method in permissions.SAFE_METHODS or view.action in getattr(view, 'read_only_actions', ()):
+            return True
+        membership = get_membership(request)
+        # A superuser acting for a company (no profile) is the operator, not the customer.
+        if membership and membership.profile and is_read_only(membership.company):
+            raise ReadOnly()
+        return True
 
 
 def require_roles(roles):

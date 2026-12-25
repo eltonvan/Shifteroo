@@ -21,12 +21,12 @@ class CaptchaTests(TestCase):
 
     @override_settings(TURNSTILE_SITE_KEY='', TURNSTILE_SECRET_KEY='')
     def test_off_without_keys(self):
-        self.assertEqual(self.client.get('/api/auth/config/').data, {'turnstile_site_key': '', 'terms_version': ''})
+        self.assertEqual(self.client.get('/api/auth/config/').data, {'turnstile_site_key': '', 'terms_version': '', 'billing_live': False})
         self.assertEqual(self.register().status_code, 201)
 
     @override_settings(TURNSTILE_SITE_KEY='site', TURNSTILE_SECRET_KEY='secret')
     def test_sign_up_needs_a_valid_token(self):
-        self.assertEqual(self.client.get('/api/auth/config/').data, {'turnstile_site_key': 'site', 'terms_version': ''})
+        self.assertEqual(self.client.get('/api/auth/config/').data, {'turnstile_site_key': 'site', 'terms_version': '', 'billing_live': False})
         self.assertEqual(self.register().status_code, 400)
         with patch('apps.authentication.captcha.requests.post') as post:
             post.return_value.json.return_value = {'success': False}

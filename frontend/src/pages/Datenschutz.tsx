@@ -109,7 +109,17 @@ export default function Datenschutz() {
         </p>
       </LegalSection>
 
-      <LegalSection title="10. Ihre Rechte">
+      <LegalSection title="10. Zahlung (Stripe)">
+        <p>
+          Bestellt ein Betrieb kostenpflichtig, wickelt Stripe (Stripe Payments Europe, Ltd., Dublin, Irland) Zahlung und
+          Rechnung ab. Stripe erhält dazu Name, Anschrift und USt-IdNr. des Betriebs, die E-Mail-Adresse des Inhabers und die
+          Zahl der berechneten Mitarbeiter (Art. 6 Abs. 1 lit. b DSGVO). Zahlungsdaten geben Sie direkt bei Stripe ein; wir
+          sehen und speichern sie nicht. Daten einzelner Mitarbeiter und Arbeitszeiten gehen nicht an Stripe. Stripe kann Daten
+          an Stripe, Inc. (USA) übermitteln, die unter dem EU-US Data Privacy Framework zertifiziert ist.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="11. Ihre Rechte">
         <p>
           Sie haben das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18),
           Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21 DSGVO).

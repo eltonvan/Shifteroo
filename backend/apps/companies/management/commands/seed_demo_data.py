@@ -13,7 +13,6 @@ from apps.companies.models import (
     AuditLog, Company, CompanyEmployeeProfile, KioskDevice, Location,
     Shift, TimeEntry, TimeEntryCorrection,
 )
-from apps.subscriptions.models import Subscription
 from config.compliance import STATUTORY_DEFAULTS
 from apps.tasks.models import (
     Task, TaskAssignment, TaskAssignmentItem, TaskTemplate, TaskTemplateItem,
@@ -250,13 +249,6 @@ class Command(BaseCommand):
 
         def owner_user_for(profile):
             return owner_a.user if profile.company_id == company_a.id else owner_b.user
-
-        # Subscriptions
-        for label, emp_list in [('Company Alpha', employees_a), ('Company Beta', employees_b)]:
-            owner = next(e for e in emp_list if e.role == 'OWNER')
-            Subscription.objects.get_or_create(
-                user=owner.user, defaults={'plan': 'STARTER', 'status': 'ACTIVE'},
-            )
 
         # ── 5. Kiosk devices ────────────────────────────────────────────
         for company, location, name, key, last_seen in [

@@ -3,7 +3,6 @@ from apps.companies.models import (
     Company, Location, CompanyEmployeeProfile, Shift, TimeEntry,
     AuditLog, KioskDevice, DevicePairingCode,
 )
-from apps.subscriptions.models import Subscription
 from apps.tasks.models import Task
 from datetime import datetime, timedelta
 from django.utils import timezone
@@ -72,10 +71,6 @@ def create_task(assigned_to, created_by, title='Test Task', frequency='DAILY'):
         title=title, assigned_to=assigned_to,
         created_by=created_by, frequency=frequency,
     )
-
-
-def create_subscription(user, plan='FREE'):
-    return Subscription.objects.create(user=user, plan=plan)
 
 
 def setup_full_test_context():

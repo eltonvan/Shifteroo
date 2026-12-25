@@ -12,6 +12,7 @@ describe('canAccessPath', () => {
     expect(canAccessPath('SUPERVISOR', '/wages')).toBe(false)
     expect(canAccessPath('SUPERVISOR', '/settings/payroll/settings')).toBe(false)
     expect(canAccessPath('SUPERVISOR', '/health-insurance')).toBe(false)
+    expect(canAccessPath('SUPERVISOR', '/billing')).toBe(false)
     expect(canAccessPath('SUPERVISOR', '/employees')).toBe(true)
     expect(canAccessPath('SUPERVISOR', '/reports')).toBe(true)
   })

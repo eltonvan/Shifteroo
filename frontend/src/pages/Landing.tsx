@@ -6,6 +6,7 @@ import SocialLogin from '../components/SocialLogin'
 import Captcha from '../components/Captcha'
 import TermsConsent from '../components/TermsConsent'
 import { ContractLinks } from '../components/LegalLayout'
+import { usePublicConfig } from '../services/terms'
 
 const FEATURES = [
   {
@@ -77,6 +78,7 @@ const FAQS = [
 
 export default function Landing() {
   const [showAuth, setShowAuth] = useState<'login' | 'register' | null>(null)
+  const billingLive = usePublicConfig()?.billing_live
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [emailLead, setEmailLead] = useState('')
   const { login, register } = useAuth()
@@ -275,8 +277,10 @@ export default function Landing() {
           </div>
           <p className="mb-8 text-xs leading-relaxed text-ink/50">
             Preise zuzüglich 19 % USt., Mindestabnahme 5 Mitarbeiter. Der halbe Preis gilt für Neukunden, die bis zum
-            31.12.2027 bestellen, für die ersten 12 bezahlten Monate. Die kostenpflichtige Buchung ist noch nicht
-            freigeschaltet; bis dahin entstehen keine Kosten. Angebot nur für Unternehmen.
+            31.12.2027 bestellen, für die ersten 12 bezahlten Monate. {billingLive
+              ? 'Die 30-tägige Testphase endet automatisch.'
+              : 'Die kostenpflichtige Buchung ist noch nicht freigeschaltet; bis dahin entstehen keine Kosten.'}{' '}
+            Angebot nur für Unternehmen.
           </p>
           <button
             type="button"

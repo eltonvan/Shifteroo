@@ -5,6 +5,7 @@ import Sidebar from './components/Sidebar'
 import ProtectedRoute from './components/ProtectedRoute'
 import Landing from './pages/Landing'
 import CookieNotice from './components/CookieNotice'
+import ReadOnlyNotice from './components/ReadOnlyNotice'
 
 const Impressum = lazy(() => import('./pages/Impressum'))
 const Datenschutz = lazy(() => import('./pages/Datenschutz'))
@@ -27,6 +28,7 @@ const KioskDevices = lazy(() => import('./pages/KioskDevices'))
 const KioskPairing = lazy(() => import('./pages/KioskPairing'))
 const TodoTemplates = lazy(() => import('./pages/TodoTemplates'))
 const TodoAssignments = lazy(() => import('./pages/TodoAssignments'))
+const Billing = lazy(() => import('./pages/Billing'))
 const ComingSoon = lazy(() => import('./pages/ComingSoon'))
 
 function PageFallback() {
@@ -81,6 +83,7 @@ function App() {
         <Route path="/kiosk/pairing" element={<ProtectedRoute><KioskPairing /></ProtectedRoute>} />
         <Route path="/todo-templates" element={<ProtectedRoute><TodoTemplates /></ProtectedRoute>} />
         <Route path="/todo-assignments" element={<ProtectedRoute><TodoAssignments /></ProtectedRoute>} />
+        <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
         <Route path="/settings/*" element={<ProtectedRoute><ComingSoon title="Settings" description="Einstellungen in Vorbereitung. Standort und Mitarbeiter verwalten Sie unter Locations und Employees." /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
@@ -94,7 +97,7 @@ function App() {
   return (
     <div className="flex min-h-screen bg-paper">
       <Sidebar />
-      <main className="ml-64 flex-1 p-8">{routes}</main>
+      <main className="ml-64 flex-1 p-8"><ReadOnlyNotice />{routes}</main>
       <CookieNotice />
     </div>
   )

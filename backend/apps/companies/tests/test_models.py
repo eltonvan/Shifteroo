@@ -3,7 +3,6 @@ from django.db.utils import IntegrityError
 from .factory import (
     setup_full_test_context, create_user, create_company, create_location,
     create_employee_profile, create_shift, create_time_entry,
-    create_subscription,
 )
 from apps.companies.models import (
     Company, Location, CompanyEmployeeProfile,
@@ -160,37 +159,6 @@ class AuditLogModelTests(TestCase):
             time_entry=self.entry, action='CREATE', payload={'test': True},
         )
         self.assertIsNotNone(log.timestamp)
-
-
-class SubscriptionModelTests(TestCase):
-    def setUp(self):
-        self.user = create_user(username='subuser')
-
-    def test_creation(self):
-        sub = create_subscription(self.user)
-        self.assertIn('subuser', str(sub))
-
-    def test_default_plan_is_free(self):
-        sub = create_subscription(self.user)
-        self.assertEqual(sub.plan, 'FREE')
-
-    def test_plan_choices_match_plans_py(self):
-        from apps.subscriptions.models import PLAN_CHOICES
-        plan_keys = [k for k, v in PLAN_CHOICES]
-        self.assertIn('FREE', plan_keys)
-        self.assertIn('STARTER', plan_keys)
-        self.assertIn('PREMIUM', plan_keys)
-        self.assertNotIn('BASIC', plan_keys)
-        self.assertNotIn('ENTERPRISE', plan_keys)
-
-    def test_start_date_auto_defaults(self):
-        sub = create_subscription(self.user)
-        self.assertIsNotNone(sub.start_date)
-
-    def test_user_one_to_one_constraint(self):
-        create_subscription(self.user)
-        with self.assertRaises(Exception):
-            create_subscription(self.user)
 
 
 class TaskModelTests(TestCase):

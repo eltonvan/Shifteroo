@@ -331,6 +331,66 @@ paths:
               schema:
                 $ref: '#/components/schemas/CurrentUser'
           description: ''
+  /api/billing/:
+    get:
+      operationId: billing_retrieve
+      description: The owner's billing page. `?refresh=1` asks Stripe first, e.g.
+        right after an order.
+      tags:
+      - billing
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingStatus'
+          description: ''
+  /api/billing/checkout/:
+    post:
+      operationId: billing_checkout_create
+      description: Address of Stripe's order page for this company.
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillingOrderRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BillingOrderRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BillingOrderRequest'
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingRedirect'
+          description: ''
+  /api/billing/portal/:
+    post:
+      operationId: billing_portal_create
+      description: Address of Stripe's page for invoices, payment method and cancellation.
+      tags:
+      - billing
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingRedirect'
+          description: ''
   /api/companies/:
     get:
       operationId: companies_list
@@ -3259,6 +3319,86 @@ components:
       required:
       - token
       - user
+    BillingOrderRequest:
+      type: object
+      properties:
+        accept_terms:
+          type: boolean
+    BillingRedirect:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+      required:
+      - url
+    BillingStatus:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        test_mode:
+          type: boolean
+        status:
+          type: string
+        subscribed:
+          type: boolean
+        read_only:
+          type: boolean
+        trial_ends_at:
+          type: string
+          format: date-time
+        active_employees:
+          type: integer
+        billed_employees:
+          type: integer
+        min_employees:
+          type: integer
+        intro:
+          type: boolean
+          description: The introductory price applies to the next invoice, or to an
+            order placed now.
+        intro_ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        intro_monthly_cents:
+          type: integer
+        regular_monthly_cents:
+          type: integer
+        vat_percent:
+          type: integer
+        current_period_end:
+          type: string
+          format: date-time
+          nullable: true
+        cancel_at:
+          type: string
+          format: date-time
+          nullable: true
+        has_customer:
+          type: boolean
+        terms_required:
+          type: boolean
+      required:
+      - active_employees
+      - billed_employees
+      - cancel_at
+      - current_period_end
+      - enabled
+      - has_customer
+      - intro
+      - intro_ends_at
+      - intro_monthly_cents
+      - min_employees
+      - read_only
+      - regular_monthly_cents
+      - status
+      - subscribed
+      - terms_required
+      - test_mode
+      - trial_ends_at
+      - vat_percent
     ChangePasswordRequest:
       type: object
       properties:

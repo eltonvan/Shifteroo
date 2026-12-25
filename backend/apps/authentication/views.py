@@ -9,6 +9,7 @@ from drf_spectacular.utils import extend_schema
 from django.conf import settings
 from rest_framework.decorators import authentication_classes, throttle_classes
 from rest_framework.throttling import SimpleRateThrottle
+from apps.subscriptions.access import billing_enabled, live_mode
 from .captcha import captcha_enabled, captcha_passed
 from .password_reset import GENERIC_ANSWER, send_reset_mails
 from .serializers import (
@@ -29,6 +30,8 @@ def public_config(request):
     return Response({
         'turnstile_site_key': settings.TURNSTILE_SITE_KEY if captcha_enabled() else '',
         'terms_version': settings.TERMS_VERSION,
+        # Real orders are possible (not Stripe's test mode).
+        'billing_live': billing_enabled() and live_mode(),
     })
 
 

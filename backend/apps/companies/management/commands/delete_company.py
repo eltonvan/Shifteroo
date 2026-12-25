@@ -14,6 +14,8 @@ from apps.companies.models import (
     AuditLog, Company, CompanyEmployeeProfile, KioskPunch, Location, Shift, TimeEntry, TimeEntryCorrection,
 )
 
+from apps.subscriptions.models import Subscription
+
 
 class Command(BaseCommand):
     help = 'Deletes a company with all its data and accounts. Dry run without --confirm.'
@@ -30,6 +32,10 @@ class Command(BaseCommand):
         user_ids = list(CompanyEmployeeProfile.objects.filter(company=company).values_list('user_id', flat=True))
         if User.objects.filter(pk__in=user_ids, is_superuser=True).exists():
             raise CommandError('A superuser belongs to this company. Remove that membership first.')
+
+        subscription = Subscription.objects.filter(company=company).first()
+        if subscription and subscription.status in Subscription.LIVE_STATUSES:
+            raise CommandError('The subscription is still running. Cancel it in Stripe first, or it keeps charging.')
 
         # Order matters: working time is protected against being deleted along with a person.
         entries = TimeEntry.objects.filter(employee__company=company)

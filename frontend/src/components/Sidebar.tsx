@@ -108,6 +108,12 @@ const Sidebar = () => {
       ],
     },
     {
+      id: 'billing',
+      title: 'Abo & Rechnung',
+      icon: '💳',
+      path: '/billing',
+    },
+    {
       id: 'settings',
       title: 'Settings',
       icon: '🔧',
@@ -118,7 +124,6 @@ const Sidebar = () => {
           subItems: [
             { path: '/settings/location/basic-info', title: 'Basic info' },
             { path: '/settings/location/pos-connection', title: 'POS connection' },
-            { path: '/settings/location/plan-billing', title: 'Plan & billing' },
           ],
         },
         {

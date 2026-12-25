@@ -1,15 +1,25 @@
 import { useEffect, useState } from 'react'
 import api from './api'
 
-/** Version of the published AGB/AVV; '' while they are drafts, undefined while loading. */
-export function useTermsVersion() {
-  const [version, setVersion] = useState<string>()
+interface PublicConfig {
+  /** Version of the published AGB/AVV; '' while they are drafts. */
+  terms_version: string
+  /** Real, paid orders are possible. */
+  billing_live: boolean
+}
+
+/** Undefined while loading. */
+export function usePublicConfig() {
+  const [config, setConfig] = useState<PublicConfig>()
   useEffect(() => {
     let gone = false
-    Promise.resolve(api.get('/auth/config/'))
-      .then((res) => { if (!gone) setVersion(res?.data?.terms_version ?? '') })
-      .catch(() => { if (!gone) setVersion('') })
+    const set = (data?: Partial<PublicConfig>) => {
+      if (!gone) setConfig({ terms_version: data?.terms_version ?? '', billing_live: data?.billing_live ?? false })
+    }
+    Promise.resolve(api.get('/auth/config/')).then((res) => set(res?.data)).catch(() => set())
     return () => { gone = true }
   }, [])
-  return version
+  return config
 }
+
+export const useTermsVersion = () => usePublicConfig()?.terms_version

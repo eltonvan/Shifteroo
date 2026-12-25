@@ -4,7 +4,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 
 from .access import get_membership, scope_queryset
-from .permissions import IsTenantMember, RolePermission
+from .permissions import IsTenantMember, NotReadOnly, RolePermission
 
 
 class ScopedPrimaryKeyRelatedField(serializers.PrimaryKeyRelatedField):
@@ -66,8 +66,10 @@ class TenantViewSetMixin:
     `own_path` names the field linking a row to an employee; without it
     employees see no rows.
     """
-    permission_classes = [IsAuthenticated, IsTenantMember, RolePermission]
+    permission_classes = [IsAuthenticated, IsTenantMember, RolePermission, NotReadOnly]
     role_policy = {}
+    # Changes that stay possible after the trial, see NotReadOnly.
+    read_only_actions = ()
     # Explicit opt-in: DRF's default allows sorting by hidden fields such as wages.
     ordering_fields = ()
     own_path = None

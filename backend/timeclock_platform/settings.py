@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 import ipaddress
 import logging
 import os
+from datetime import date
 from pathlib import Path
 from corsheaders.defaults import default_headers
 from django.core.exceptions import ImproperlyConfigured
@@ -49,12 +50,20 @@ SEND_EMAIL_IN_BACKGROUND = True
 # A password reset link is valid for one hour.
 PASSWORD_RESET_TIMEOUT = 3600
 
-# Cloudflare Turnstile protects sign-up once both keys are set.
 # Version of the published AGB/AVV, e.g. '2027-01'. While empty the legal texts count as drafts:
 # they are not shown and sign-up does not ask for them.
 TERMS_VERSION = os.environ.get('TERMS_VERSION', '').strip()
+# Cloudflare Turnstile protects sign-up once both keys are set.
 TURNSTILE_SITE_KEY = os.environ.get('TURNSTILE_SITE_KEY', '')
 TURNSTILE_SECRET_KEY = os.environ.get('TURNSTILE_SECRET_KEY', '')
+
+# Stripe. Orders are possible once both are set (live keys: only together with TERMS_VERSION).
+STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', '').strip()
+STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET', '').strip()
+# First day (YYYY-MM-DD) on which accounts without a subscription become read-only after their
+# 30-day trial. Companies that signed up earlier get 30 days from this date. Empty: never.
+PAYWALL_FROM = os.environ.get('PAYWALL_FROM', '').strip()
+PAYWALL_FROM = date.fromisoformat(PAYWALL_FROM) if PAYWALL_FROM else None
 
 if DJANGO_ENV == 'production':
     if not SECRET_KEY or SECRET_KEY.startswith('django-insecure'):
@@ -132,6 +141,7 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
         'apps.companies.permissions.IsTenantMember',
         'apps.companies.permissions.RolePermission',
+        'apps.companies.permissions.NotReadOnly',
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 50,
@@ -167,7 +177,6 @@ SPECTACULAR_SETTINGS = {
         'ShiftStatusEnum': 'apps.companies.models.Shift.SHIFT_STATUS_CHOICES',
         'TimeEntryStatusEnum': 'apps.companies.models.TimeEntry.TIME_ENTRY_STATUS_CHOICES',
         'TaskStatusEnum': 'apps.tasks.models.Task.STATUS_CHOICES',
-        'SubscriptionStatusEnum': 'apps.subscriptions.models.Subscription.STATUS_CHOICES',
     },
 }
 

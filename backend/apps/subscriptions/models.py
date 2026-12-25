@@ -1,33 +1,38 @@
 from django.db import models
-from django.utils import timezone
-from django.contrib.auth.models import User
-from config.plans import PLANS
-
-PLAN_CHOICES = [(key, data['name']) for key, data in PLANS.items()]
 
 
 class Subscription(models.Model):
+    """What we know about a company's paid subscription: a copy of Stripe's record.
 
+    Stripe is the source of truth. `billing.sync` overwrites this; nothing else sets it.
+    """
     STATUS_CHOICES = [
-        ('ACTIVE', 'Active'),
-        ('INACTIVE', 'Inactive'),
-        ('PENDING', 'Pending'),
-        ('CANCELLED', 'Cancelled'),
-        ('EXPIRED', 'Expired'),
+        ('', 'Never ordered'),
+        ('incomplete', 'First payment open'),
+        ('incomplete_expired', 'First payment failed'),
+        ('trialing', 'Ordered, trial still running'),
+        ('active', 'Active'),
+        ('past_due', 'Payment overdue'),
+        ('unpaid', 'Unpaid'),
+        ('canceled', 'Cancelled'),
+        ('paused', 'Paused'),
     ]
+    # Full access. While a payment is overdue Stripe still retries and reminds.
+    LIVE_STATUSES = ('trialing', 'active', 'past_due')
 
-    user = models.OneToOneField(User, on_delete=models.CASCADE)
-    plan = models.CharField(max_length=20, choices=PLAN_CHOICES, default='FREE')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ACTIVE')
-    stripe_customer_id = models.CharField(max_length=255, blank=True, null=True)
-    stripe_subscription_id = models.CharField(max_length=255, blank=True, null=True)
-    stripe_price_id = models.CharField(max_length=255, blank=True, null=True)
-    start_date = models.DateTimeField(default=timezone.now)
-    end_date = models.DateTimeField(blank=True, null=True)
-    is_trial = models.BooleanField(default=False)
-    trial_end_date = models.DateTimeField(blank=True, null=True)
+    company = models.OneToOneField('companies.Company', on_delete=models.CASCADE, related_name='subscription')
+    # Test-mode and live-mode ids are different worlds: a test order never counts once live keys are set.
+    livemode = models.BooleanField(default=False)
+    stripe_customer_id = models.CharField(max_length=255, blank=True, default='', db_index=True)
+    stripe_subscription_id = models.CharField(max_length=255, blank=True, default='')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, blank=True, default='')
+    seats = models.PositiveIntegerField(default=0)
+    current_period_end = models.DateTimeField(null=True, blank=True)
+    cancel_at = models.DateTimeField(null=True, blank=True)
+    intro_ends_at = models.DateTimeField(null=True, blank=True)
+    intro_reminder_sent_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.user.username} - {self.plan}"
+        return f'{self.company} - {self.status or "never ordered"}'

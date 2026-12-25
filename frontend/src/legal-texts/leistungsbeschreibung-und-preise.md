@@ -35,7 +35,7 @@ Alle Preise netto pro Monat, zuzüglich 19 % USt.
 - **Testphase:** 30 Tage kostenlos, ohne Zahlungsdaten, endet automatisch
 - **Einrichtungsgebühr:** keine
 - **Laufzeit:** monatlich kündbar; nach dem Einführungsjahr auf Wunsch Jahreszahlung mit 10 % Nachlass
-- **Zahlungsarten:** [Karte, SEPA-Lastschrift]
+- **Zahlungsarten:** Karte oder SEPA-Lastschrift
 
 ## Beispiele (netto pro Monat)
 
