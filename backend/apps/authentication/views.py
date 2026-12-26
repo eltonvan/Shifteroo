@@ -2,21 +2,25 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from .models import AuthToken
 from django.contrib.auth import logout
 from django.contrib.auth.models import User
+from django.core import signing
+from django.db import IntegrityError, transaction
 from drf_spectacular.utils import extend_schema
 from django.conf import settings
 from rest_framework.decorators import authentication_classes, throttle_classes
 from rest_framework.throttling import SimpleRateThrottle
 from apps.companies.throttling import VisitorIdent
+from apps.companies.utils import unused_username
 from apps.subscriptions.access import billing_enabled, live_mode
 from .captcha import captcha_enabled, captcha_passed
+from .google import GoogleError, claims_for_code, google_enabled, redirect_uri
+from .models import AuthToken, GoogleIdentity
 from .password_reset import GENERIC_ANSWER, send_reset_mails
 from .serializers import (
     UserSerializer, RegisterSerializer, LoginSerializer, ChangePasswordSerializer,
     AuthTokenResponseSerializer, MessageSerializer, ForcePasswordResetSerializer,
-    GoogleLoginSerializer, CurrentUserSerializer,
+    GoogleErrorSerializer, GoogleLinkSerializer, GoogleLoginSerializer, CurrentUserSerializer,
     PasswordResetRequestSerializer, PasswordResetConfirmSerializer, TERMS_REQUIRED, record_terms,
 )
 
@@ -31,6 +35,8 @@ def public_config(request):
     return Response({
         'turnstile_site_key': settings.TURNSTILE_SITE_KEY if captcha_enabled() else '',
         'terms_version': settings.TERMS_VERSION,
+        'google_client_id': settings.GOOGLE_CLIENT_ID if google_enabled() else '',
+        'google_redirect_uri': redirect_uri() if google_enabled() else '',
         # Real orders are possible (not Stripe's test mode).
         'billing_live': billing_enabled() and live_mode(),
     })
@@ -65,92 +71,17 @@ def register(request):
 def login_view(request):
     serializer = LoginSerializer(data=request.data, context={'request': request})
     if serializer.is_valid():
-        user = serializer.validated_data['user']
-        token = AuthToken.objects.create(user=user)
-        profile = getattr(user, 'company_employeeprofile', None)
-        return Response({
-            'token': token.raw_key,
-            'user': UserSerializer(user).data,
-            'must_change_password': profile.must_change_password if profile else False,
-        })
+        return _session(serializer.validated_data['user'])
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@extend_schema(
-    request=GoogleLoginSerializer,
-    responses={200: AuthTokenResponseSerializer, 400: GoogleLoginSerializer},
-)
-@api_view(['POST'])
-@permission_classes([AllowAny])
-def google_login(request):
-    """Exchange a Google ID token for a Shifteroo auth token / user."""
-    serializer = GoogleLoginSerializer(data=request.data)
-    serializer.is_valid(raise_exception=True)
-    id_token = serializer.validated_data['id_token']
+# How long somebody may take to type the password that connects Google to their account.
+LINK_SECONDS = 10 * 60
+LINK_SALT = 'google-link'
 
-    if not settings.GOOGLE_CLIENT_ID:
-        return Response(
-            {'detail': 'Google OAuth is not configured (set GOOGLE_CLIENT_ID).'},
-            status=status.HTTP_501_NOT_IMPLEMENTED,
-        )
 
-    try:
-        from google.auth.transport import requests as google_requests
-        from google.oauth2 import id_token as google_id_token
-        idinfo = google_id_token.verify_oauth2_token(
-            id_token,
-            google_requests.Request(),
-            settings.GOOGLE_CLIENT_ID,
-        )
-    except ValueError:
-        return Response(
-            {'detail': 'Ungültiges Google-Token.'},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    if idinfo.get('aud') != settings.GOOGLE_CLIENT_ID:
-        return Response(
-            {'detail': 'Ungültiger Google-Absender.'},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    email = idinfo.get('email')
-    if not email or not idinfo.get('email_verified'):
-        return Response(
-            {'detail': 'Keine bestätigte E-Mail im Google-Konto gefunden.'},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
-
-    user = User.objects.filter(email__iexact=email).first()
-    if user:
-        # Password sign-ups never prove they own the address, so do not hand
-        # such an account to whoever does. Invited staff are the exception.
-        profile = getattr(user, 'company_employeeprofile', None)
-        invited = profile is not None and profile.must_change_password
-        if not user.is_active or user.is_superuser or (user.has_usable_password() and not invited):
-            return Response(
-                {'detail': 'Zu dieser E-Mail gibt es ein Konto. Bitte mit Passwort anmelden.'},
-                status=status.HTTP_409_CONFLICT,
-            )
-    else:
-        if settings.TERMS_VERSION and not serializer.validated_data['accept_terms']:
-            return Response({'detail': TERMS_REQUIRED}, status=status.HTTP_400_BAD_REQUEST)
-        username = email.split('@')[0]
-        base = username
-        n = 1
-        while User.objects.filter(username=username).exists():
-            n += 1
-            username = f'{base}{n}'
-        user = User.objects.create_user(
-            username=username,
-            email=email,
-            first_name=idinfo.get('given_name', ''),
-            last_name=idinfo.get('family_name', ''),
-        )
-        user.set_unusable_password()
-        user.save(update_fields=['password'])
-        record_terms(user)
-
+def _session(user):
+    """Signs this device in."""
     token = AuthToken.objects.create(user=user)
     profile = getattr(user, 'company_employeeprofile', None)
     return Response({
@@ -158,6 +89,111 @@ def google_login(request):
         'user': UserSerializer(user).data,
         'must_change_password': profile.must_change_password if profile else False,
     })
+
+
+def _refuse(code, detail, http_status, **extra):
+    return Response({'code': code, 'detail': detail, **extra}, status=http_status)
+
+
+def _existing_account(accounts, sub):
+    """Nobody ever proved to us that a password account's address is theirs, so the address alone
+    does not open it: the password is asked for once, then Google is connected."""
+    user = accounts[0]
+    if len(accounts) > 1 or not user.is_active or user.is_superuser or hasattr(user, 'google_identity'):
+        return _refuse('use_password', 'Zu dieser E-Mail gibt es ein Konto. Bitte mit Passwort anmelden.',
+                       status.HTTP_409_CONFLICT)
+    if not user.has_usable_password():
+        return _refuse('use_password', 'Bitte zuerst über „Passwort vergessen“ ein Passwort festlegen.',
+                       status.HTTP_409_CONFLICT)
+    return _refuse(
+        'link', 'Zu dieser E-Mail gibt es schon ein Konto. Bitte einmal das Shifteroo-Passwort eingeben, '
+        'um Google damit zu verbinden.', status.HTTP_409_CONFLICT,
+        link_token=signing.dumps({'user': user.pk, 'sub': sub}, salt=LINK_SALT))
+
+
+@extend_schema(
+    request=GoogleLoginSerializer,
+    responses={200: AuthTokenResponseSerializer, 400: GoogleErrorSerializer, 403: GoogleErrorSerializer,
+               404: GoogleErrorSerializer, 409: GoogleErrorSerializer},
+)
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def google_login(request):
+    """Exchange the one-time code from Google for a Shifteroo session."""
+    if not google_enabled():
+        return _refuse('off', 'Die Anmeldung mit Google ist nicht eingerichtet.', status.HTTP_404_NOT_FOUND)
+    serializer = GoogleLoginSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    data = serializer.validated_data
+    try:
+        claims = claims_for_code(data['code'], data['code_verifier'])
+    except GoogleError as error:
+        return _refuse('failed', str(error), status.HTTP_400_BAD_REQUEST)
+
+    identity = GoogleIdentity.objects.select_related('user').filter(sub=claims['sub']).first()
+    if identity:
+        if not identity.user.is_active or identity.user.is_superuser:
+            return _refuse('blocked', 'Dieses Konto ist gesperrt.', status.HTTP_403_FORBIDDEN)
+        return _session(identity.user)
+
+    accounts = list(User.objects.filter(email__iexact=claims['email'])[:2])
+    if accounts:
+        return _existing_account(accounts, claims['sub'])
+    if not data['sign_up']:
+        return _refuse('no_account', 'Zu diesem Google-Konto gibt es noch kein Shifteroo-Konto. Bitte zuerst registrieren.',
+                       status.HTTP_404_NOT_FOUND)
+    if settings.TERMS_VERSION and not data['accept_terms']:
+        return _refuse('terms', TERMS_REQUIRED, status.HTTP_400_BAD_REQUEST)
+    try:
+        with transaction.atomic():
+            # Without a password argument the account gets an unusable one.
+            user = User.objects.create_user(
+                username=unused_username(claims['email']),
+                email=claims['email'],
+                first_name=(claims.get('given_name') or '')[:150],
+                last_name=(claims.get('family_name') or '')[:150],
+            )
+            GoogleIdentity.objects.create(user=user, sub=claims['sub'])
+            record_terms(user)
+    except IntegrityError:  # the same sign-up twice at the same moment
+        return _refuse('failed', 'Bitte noch einmal versuchen.', status.HTTP_409_CONFLICT)
+    return _session(user)
+
+
+@extend_schema(
+    request=GoogleLinkSerializer,
+    responses={200: AuthTokenResponseSerializer, 400: GoogleErrorSerializer, 409: GoogleErrorSerializer},
+)
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def google_link(request):
+    """Connects Google to an existing account, once its password is typed, and signs in."""
+    serializer = GoogleLinkSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    try:
+        link = signing.loads(serializer.validated_data['link_token'], salt=LINK_SALT, max_age=LINK_SECONDS)
+    except signing.BadSignature:
+        return _refuse('failed', 'Die Google-Anmeldung ist abgelaufen. Bitte noch einmal versuchen.',
+                       status.HTTP_400_BAD_REQUEST)
+    account = User.objects.filter(pk=link['user'], is_active=True, is_superuser=False).first()
+    if account is None:
+        return _refuse('blocked', 'Dieses Konto ist gesperrt.', status.HTTP_403_FORBIDDEN)
+    # The normal login: wrong passwords count towards the same lock.
+    login = LoginSerializer(data={'username': account.username, 'password': serializer.validated_data['password']},
+                            context={'request': request})
+    if not login.is_valid() or login.validated_data['user'].pk != account.pk:
+        return _refuse('wrong_password', 'Das Passwort ist falsch.', status.HTTP_400_BAD_REQUEST)
+    try:
+        with transaction.atomic():
+            identity, _ = GoogleIdentity.objects.get_or_create(user=account, defaults={'sub': link['sub']})
+    except IntegrityError:
+        identity = None
+    if identity is None or identity.sub != link['sub']:
+        return _refuse('use_password', 'Dieses Konto ist schon mit einem anderen Google-Konto verbunden.',
+                       status.HTTP_409_CONFLICT)
+    return _session(account)
 
 
 @extend_schema(request=None, responses={200: MessageSerializer})

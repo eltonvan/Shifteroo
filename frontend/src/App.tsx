@@ -16,6 +16,7 @@ const Login = lazy(() => import('./pages/Login'))
 const Register = lazy(() => import('./pages/Register'))
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
+const GoogleCallback = lazy(() => import('./pages/GoogleCallback'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Timesheets = lazy(() => import('./pages/Timesheets'))
 const Schedule = lazy(() => import('./pages/Schedule'))
@@ -32,7 +33,7 @@ const Billing = lazy(() => import('./pages/Billing'))
 
 // Pages without the sidebar.
 const PUBLIC_PATHS = new Set([
-  '/', '/login', '/register', '/forgot-password', '/reset-password', '/kiosk', '/app', '/tap',
+  '/', '/login', '/register', '/forgot-password', '/reset-password', '/google-callback', '/kiosk', '/app', '/tap',
   '/impressum', '/datenschutz', '/agb', '/av-vertrag', '/anbieterwechsel', '/leistungen',
 ])
 
@@ -59,6 +60,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/google-callback" element={<GoogleCallback />} />
         <Route path="/kiosk" element={<Kiosk />} />
         <Route path="/app" element={<MyApp />} />
         <Route path="/tap" element={<MyApp />} />

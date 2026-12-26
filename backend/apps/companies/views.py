@@ -20,6 +20,7 @@ from drf_spectacular.utils import extend_schema, OpenApiParameter
 from config.compliance import minimum_wage
 from .access import ALL_ROLES, MANAGERS, OWNERS, OWNER, EMPLOYEE, get_membership
 from .base import TenantViewSetMixin
+from .utils import unused_username
 from .models import (
     Company, Location, CompanyEmployeeProfile, Shift, TimeEntry, TimeEntryCorrection,
     AuditLog, KioskDevice, DevicePairingCode,
@@ -114,15 +115,6 @@ class LocationViewSet(TenantViewSetMixin, viewsets.ModelViewSet):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-def _unused_username(email):
-    base = email.split('@')[0][:140]
-    username, n = base, 1
-    while User.objects.filter(username__iexact=username).exists():
-        n += 1
-        username = f'{base}{n}'
-    return username
-
-
 class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
                                     mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """Employees are added via `invite` and removed via `deactivate`, never deleted."""
@@ -186,7 +178,7 @@ class CompanyEmployeeProfileViewSet(TenantViewSetMixin, mixins.ListModelMixin, m
         password = secrets.token_urlsafe(9)
         with transaction.atomic():
             user = User.objects.create_user(
-                username=data.get('username') or _unused_username(data['email']),
+                username=data.get('username') or unused_username(data['email']),
                 email=data['email'], password=password,
                 first_name=data['first_name'], last_name=data['last_name'],
             )

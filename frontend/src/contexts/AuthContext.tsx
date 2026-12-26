@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
 import api from '../services/api'
 import { queryClient } from '../services/queryClient'
+import type { GoogleReturn } from '../services/google'
 
 interface Membership {
   company_id: number
@@ -27,7 +28,9 @@ interface AuthContextType {
   token: string | null
   login: (username: string, password: string) => Promise<void>
   register: (data: RegisterData) => Promise<void>
-  loginWithGoogle: (idToken: string, acceptTerms?: boolean) => Promise<void>
+  loginWithGoogle: (back: GoogleReturn) => Promise<void>
+  /** Connects Google to an existing account with its password, and signs in. */
+  linkGoogle: (linkToken: string, password: string) => Promise<void>
   logout: () => void
   refreshUser: () => Promise<void>
   isLoading: boolean
@@ -107,8 +110,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await startSession(res.data.token, res.data.user)
   }
 
-  const loginWithGoogle = async (idToken: string, acceptTerms = false) => {
-    const res = await api.post('/auth/google/', { id_token: idToken, accept_terms: acceptTerms })
+  const loginWithGoogle = async (back: GoogleReturn) => {
+    const res = await api.post('/auth/google/', back)
+    await startSession(res.data.token, res.data.user)
+  }
+
+  const linkGoogle = async (linkToken: string, password: string) => {
+    const res = await api.post('/auth/google/link/', { link_token: linkToken, password })
     await startSession(res.data.token, res.data.user)
   }
 
@@ -118,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, loginWithGoogle, logout, refreshUser, isLoading }}>
+    <AuthContext.Provider value={{ user, token, login, register, loginWithGoogle, linkGoogle, logout, refreshUser, isLoading }}>
       {children}
     </AuthContext.Provider>
   )

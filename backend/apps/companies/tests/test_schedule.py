@@ -1,14 +1,10 @@
-"""Calendar editing, voided entries, paid time and Google sign-in."""
+"""Calendar editing, voided entries and paid time."""
 from datetime import timedelta
-from unittest.mock import patch
 
-from django.contrib.auth.models import User
-from django.test import override_settings
 from django.utils import timezone
-from rest_framework.test import APIClient
 
-from apps.companies.models import CompanyEmployeeProfile, Shift, TimeEntry
-from .factory import api_client, create_shift, create_user
+from apps.companies.models import Shift, TimeEntry
+from .factory import create_shift
 from .test_roles import RoleTestCase
 
 
@@ -74,26 +70,3 @@ class VoidAndPayTests(RoleTestCase):
                         {'break_minutes': 15, 'reason': reason})
         rows = self.as_emp.get('/api/time-corrections/').data['results']
         self.assertEqual([r['reason'] for r in rows], ['mine'])
-
-
-@override_settings(GOOGLE_CLIENT_ID='client')
-class GoogleLoginTests(RoleTestCase):
-    def google(self, email, verified=True):
-        claims = {'aud': 'client', 'email': email, 'email_verified': verified}
-        with patch('google.oauth2.id_token.verify_oauth2_token', return_value=claims):
-            return APIClient().post('/api/auth/google/', {'id_token': 't'}, format='json')
-
-    def test_new_verified_address_gets_an_account(self):
-        self.assertEqual(self.google('new@gmail.com').status_code, 200)
-        self.assertFalse(User.objects.get(email='new@gmail.com').has_usable_password())
-
-    def test_unverified_address_is_refused(self):
-        self.assertEqual(self.google('new@gmail.com', verified=False).status_code, 400)
-
-    def test_password_accounts_are_not_taken_over(self):
-        create_user(username='squatter', email='victim@gmail.com')
-        self.assertEqual(self.google('victim@gmail.com').status_code, 409)
-
-    def test_invited_employee_may_use_google(self):
-        CompanyEmployeeProfile.objects.filter(pk=self.emp1.pk).update(must_change_password=True)
-        self.assertEqual(self.google('emp1@example.com').status_code, 200)

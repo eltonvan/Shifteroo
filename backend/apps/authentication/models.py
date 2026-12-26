@@ -39,6 +39,16 @@ class AuthToken(models.Model):
         return f'{self.user_id}:{self.key[:6]}'
 
 
+class GoogleIdentity(models.Model):
+    """The Google account somebody signs in with. Google's `sub` never changes; an address can."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='google_identity')
+    sub = models.CharField(max_length=255, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f'{self.user_id}: Google'
+
+
 class TermsAcceptance(models.Model):
     """Which version of the AGB and AVV somebody agreed to when signing up, and when."""
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='terms_acceptances')

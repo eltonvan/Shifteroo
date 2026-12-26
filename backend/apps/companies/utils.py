@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.contrib.auth.models import User
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
@@ -39,3 +40,12 @@ def find_employee_by_pin(company, pin, location=None):
             employee.save(update_fields=['pin_offline'])
         return employee
     return None
+
+
+def unused_username(email):
+    base = email.split('@')[0][:140]
+    username, n = base, 1
+    while User.objects.filter(username__iexact=username).exists():
+        n += 1
+        username = f'{base}{n}'
+    return username

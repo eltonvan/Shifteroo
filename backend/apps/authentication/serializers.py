@@ -212,8 +212,23 @@ class MessageSerializer(serializers.Serializer):
 
 
 class GoogleLoginSerializer(serializers.Serializer):
-    id_token = serializers.CharField(write_only=True)
+    code = serializers.CharField(write_only=True, max_length=2000)
+    code_verifier = serializers.CharField(write_only=True, min_length=43, max_length=128)
+    # Only the sign-up form creates accounts: a mistaken click on "Anmelden" must not.
+    sign_up = serializers.BooleanField(write_only=True, default=False)
     accept_terms = serializers.BooleanField(write_only=True, default=False)
+
+
+class GoogleErrorSerializer(serializers.Serializer):
+    # link (password needed once), no_account, terms, use_password, wrong_password, blocked, failed, off
+    code = serializers.CharField()
+    detail = serializers.CharField()
+    link_token = serializers.CharField(required=False)
+
+
+class GoogleLinkSerializer(serializers.Serializer):
+    link_token = serializers.CharField(write_only=True)
+    password = serializers.CharField(write_only=True)
 
 
 class ForcePasswordResetSerializer(serializers.Serializer):

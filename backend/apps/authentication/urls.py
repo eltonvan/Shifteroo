@@ -6,6 +6,7 @@ urlpatterns = [
     path('auth/register/', views.register, name='register'),
     path('auth/login/', views.login_view, name='login'),
     path('auth/google/', views.google_login, name='google_login'),
+    path('auth/google/link/', views.google_link, name='google_link'),
     path('auth/logout/', views.logout_view, name='logout'),
     path('auth/user/', views.get_user, name='get_user'),
     path('auth/change-password/', views.change_password, name='change_password'),

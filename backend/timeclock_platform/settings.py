@@ -29,9 +29,10 @@ load_dotenv(BASE_DIR.parent / '.env')
 DJANGO_ENV = os.environ.get('DJANGO_ENV', 'development')
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 
-# Google OAuth (Sign in with Google) — set your OAuth Client ID from
-# https://console.cloud.google.com/apis/credentials
-GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
+# Sign in with Google, off until both are set: https://console.cloud.google.com/auth/clients
+# (type "Web application", redirect address PUBLIC_URL + /google-callback).
+GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '').strip()
+GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '').strip()
 
 # Email. Without EMAIL_HOST (local development) mails are printed to the console.
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
@@ -200,15 +201,15 @@ if 'test' in sys.argv:
     # The database is rolled back after each test, so throttles do not leak from one to the next.
     CACHES['default'] = CACHES['counters']
 
-# Pages may only load their own files plus Cloudflare Turnstile and Google sign-in.
+# Pages may only load their own files plus Cloudflare Turnstile. (Google sign-in is a plain redirect.)
 CONTENT_SECURITY_POLICY = '; '.join([
     "default-src 'self'",
-    "script-src 'self' https://challenges.cloudflare.com https://accounts.google.com",
-    "style-src 'self' 'unsafe-inline' https://accounts.google.com",
+    "script-src 'self' https://challenges.cloudflare.com",
+    "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self' https://accounts.google.com",
-    "frame-src https://challenges.cloudflare.com https://accounts.google.com",
+    "connect-src 'self'",
+    "frame-src https://challenges.cloudflare.com",
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",

@@ -418,7 +418,7 @@ export default function Landing() {
               </button>
             </div>
 
-            <SocialLogin onSuccess={() => navigate('/dashboard')} acceptTerms={showAuth === 'register' && accepted} />
+            <SocialLogin signUp={showAuth === 'register'} acceptTerms={showAuth === 'register' && accepted} />
 
             {showAuth === 'login' ? (
               <form onSubmit={handleLogin} className="space-y-4">

@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
 import LegalLayout, { Fill, LegalSection } from '../components/LegalLayout'
 import { operator, updated } from '../legal'
+import { usePublicConfig } from '../services/terms'
 
 export default function Datenschutz() {
+  const google = Boolean(usePublicConfig()?.google_client_id)
   return (
     <LegalLayout title="Datenschutzerklärung">
       <p className="mt-2 text-sm text-ink/55">Stand: {updated}</p>
@@ -49,6 +51,17 @@ export default function Datenschutz() {
           Zum Schutz vor Missbrauch zählen wir fehlgeschlagene Anmeldungen je Konto und Netzwerkadresse für 15 Minuten
           (Art. 6 Abs. 1 lit. f DSGVO).
         </p>
+        {google && (
+          <p>
+            <strong>Anmeldung mit Google (freiwillig):</strong> Statt mit einem Passwort können Sie sich mit Ihrem Google-Konto
+            anmelden (Google Ireland Limited, Dublin, Irland). Erst wenn Sie auf „Mit Google“ klicken, wechselt Ihr Browser zu Google;
+            vorher werden keine Daten an Google übertragen. Google erfährt dabei, dass Sie sich bei Shifteroo anmelden, und
+            verarbeitet unter anderem Ihre IP-Adresse. Wir erhalten von Google Ihren Namen, Ihre E-Mail-Adresse, Ihr Profilbild (das wir
+            nicht speichern) und eine Kennung Ihres Google-Kontos, die wir mit Ihrem Konto speichern
+            (Art. 6 Abs. 1 lit. b DSGVO). Google kann Daten in die USA übermitteln; Google LLC ist unter dem EU-US Data Privacy
+            Framework zertifiziert. Während der Anmeldung liegt ein einmaliger Prüfwert im Sitzungsspeicher Ihres Browsers.
+          </p>
+        )}
       </LegalSection>
 
       <LegalSection title="4. Zeiterfassung und Schichtplanung">

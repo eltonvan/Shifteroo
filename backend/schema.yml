@@ -155,7 +155,7 @@ paths:
   /api/auth/google/:
     post:
       operationId: auth_google_create
-      description: Exchange a Google ID token for a Shifteroo auth token / user.
+      description: Exchange the one-time code from Google for a Shifteroo session.
       tags:
       - auth
       requestBody:
@@ -171,8 +171,6 @@ paths:
               $ref: '#/components/schemas/GoogleLoginRequest'
         required: true
       security:
-      - tokenAuth: []
-      - cookieAuth: []
       - {}
       responses:
         '200':
@@ -182,7 +180,69 @@ paths:
                 $ref: '#/components/schemas/AuthTokenResponse'
           description: ''
         '400':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleError'
+          description: ''
+  /api/auth/google/link/:
+    post:
+      operationId: auth_google_link_create
+      description: Connects Google to an existing account, once its password is typed,
+        and signs in.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleLinkRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GoogleLinkRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GoogleLinkRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleError'
+          description: ''
   /api/auth/login/:
     post:
       operationId: auth_login_create
@@ -3891,19 +3951,56 @@ components:
         * `DAILY` - Daily
         * `WEEKLY` - Weekly
         * `MONTHLY` - Monthly
-    GoogleLoginRequest:
+    GoogleError:
       type: object
       properties:
-        id_token:
+        code:
+          type: string
+        detail:
+          type: string
+        link_token:
+          type: string
+      required:
+      - code
+      - detail
+    GoogleLinkRequest:
+      type: object
+      properties:
+        link_token:
           type: string
           writeOnly: true
           minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - link_token
+      - password
+    GoogleLoginRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 2000
+        code_verifier:
+          type: string
+          writeOnly: true
+          minLength: 43
+          maxLength: 128
+        sign_up:
+          type: boolean
+          writeOnly: true
+          default: false
         accept_terms:
           type: boolean
           writeOnly: true
           default: false
       required:
-      - id_token
+      - code
+      - code_verifier
     KioskDevice:
       type: object
       properties:
